@@ -1,0 +1,150 @@
+// Think Fuel: Golf solitaire, Four Down and the Think Fuel progress system.
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace ThinkFuel.Core
+{
+    public struct Card
+    {
+        public int Rank;  // 1 = Ace ... 13 = King
+        public int Suit;  // 0 spades, 1 hearts, 2 diamonds, 3 clubs
+        public bool Red { get { return Suit == 1 || Suit == 2; } }
+        public override string ToString() { return new[] { "", "A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K" }[Rank] + "♠♥♦♣"[Suit]; }
+    }
+
+    /// <summary>Golf solitaire: clear 7 columns by playing cards one higher or lower than the pile.</summary>
+    public class Golf
+    {
+        public List<Card>[] Columns = new List<Card>[7];
+        public List<Card> Stock, Waste;
+        readonly Stack<string> history = new Stack<string>();
+
+        public Golf(long seed)
+        {
+            var r = new Rng(seed);
+            var deck = r.Shuffle(Enumerable.Range(0, 52).Select(x => new Card { Rank = x % 13 + 1, Suit = x / 13 }).ToList());
+            for (int c = 0; c < 7; c++) Columns[c] = deck.Skip(c * 5).Take(5).ToList();
+            Stock = deck.Skip(35).Take(16).ToList();
+            Waste = new List<Card> { deck[51] };
+        }
+        public Card Top { get { return Waste[Waste.Count - 1]; } }
+        public int CardsLeft { get { return Columns.Sum(c => c.Count); } }
+        public bool IsWon { get { return CardsLeft == 0; } }
+        public bool CanPlay(int col) { var c = Columns[col]; return c.Count > 0 && Math.Abs(c[c.Count - 1].Rank - Top.Rank) == 1; }
+        public bool IsStuck { get { return Stock.Count == 0 && !Enumerable.Range(0, 7).Any(CanPlay); } }
+
+        public bool Play(int col)
+        {
+            if (!CanPlay(col)) return false; Snapshot();
+            var c = Columns[col]; Waste.Add(c[c.Count - 1]); c.RemoveAt(c.Count - 1); return true;
+        }
+        public bool Draw()
+        {
+            if (Stock.Count == 0) return false; Snapshot();
+            Waste.Add(Stock[Stock.Count - 1]); Stock.RemoveAt(Stock.Count - 1); return true;
+        }
+        /// <summary>Undo (behind a rewarded ad in the app).</summary>
+        public bool Undo(int moves = 1)
+        {
+            if (history.Count == 0) return false;
+            string s = null; for (int k = 0; k < moves && history.Count > 0; k++) s = history.Pop();
+            Restore(s); return true;
+        }
+        static string Enc(IEnumerable<Card> cs) { return string.Join(",", cs.Select(c => c.Rank + ":" + c.Suit)); }
+        static List<Card> Dec(string s)
+        {
+            if (s.Length == 0) return new List<Card>();
+            return s.Split(',').Select(t => { var p = t.Split(':'); return new Card { Rank = int.Parse(p[0]), Suit = int.Parse(p[1]) }; }).ToList();
+        }
+        void Snapshot() { history.Push(string.Join("|", Columns.Select(Enc)) + "#" + Enc(Stock) + "#" + Enc(Waste)); }
+        void Restore(string s)
+        {
+            var parts = s.Split('#'); var cols = parts[0].Split('|');
+            for (int c = 0; c < 7; c++) Columns[c] = Dec(cols[c]);
+            Stock = Dec(parts[1]); Waste = Dec(parts[2]);
+        }
+    }
+
+    /// <summary>Four Down: four in a row on a 7x6 board. Player 1 = you, 2 = opponent.</summary>
+    public class FourDown
+    {
+        public const int W = 7, H = 6;
+        public int[] Board = new int[W * H];   // row-major, row 0 at the top
+        public int Turn = 1;
+        public int Winner;                     // 0 none, 1 or 2, 3 draw
+
+        public int Drop(int col, int player) { return DropOn(Board, col, player); }
+        static int DropOn(int[] b, int col, int p)
+        {
+            for (int r = H - 1; r >= 0; r--) if (b[r * W + col] == 0) { b[r * W + col] = p; return r * W + col; }
+            return -1;
+        }
+        public static bool Wins(int[] b, int p)
+        {
+            int[][] dirs = { new[] { 0, 1 }, new[] { 1, 0 }, new[] { 1, 1 }, new[] { 1, -1 } };
+            for (int r = 0; r < H; r++) for (int c = 0; c < W; c++) foreach (var d in dirs)
+                    {
+                        int k = 0;
+                        while (k < 4) { int rr = r + d[0] * k, cc = c + d[1] * k; if (rr < 0 || rr >= H || cc < 0 || cc >= W || b[rr * W + cc] != p) break; k++; }
+                        if (k == 4) return true;
+                    }
+            return false;
+        }
+        /// <summary>Plays a move for the current player and updates Turn and Winner. Returns the cell index, or -1.</summary>
+        public int Move(int col)
+        {
+            if (Winner != 0 || Board[col] != 0) return -1;
+            int cell = Drop(col, Turn);
+            if (Wins(Board, Turn)) Winner = Turn; else if (!Board.Contains(0)) Winner = 3; else Turn = 3 - Turn;
+            return cell;
+        }
+        /// <summary>Computer opponent for practice games and onboarding.</summary>
+        public int AiColumn(Rng r)
+        {
+            var order = new[] { 3, 2, 4, 1, 5, 0, 6 }.Where(c => Board[c] == 0).ToList();
+            foreach (var p in new[] { 2, 1 })
+                foreach (var c in order) { var t = (int[])Board.Clone(); DropOn(t, c, p); if (Wins(t, p)) return c; }
+            var safe = order.Where(c =>
+            {
+                var t = (int[])Board.Clone(); DropOn(t, c, 2);
+                return !order.Any(o => { var u = (int[])t.Clone(); return DropOn(u, o, 1) >= 0 && Wins(u, 1); });
+            }).ToList();
+            var pool = safe.Count > 0 ? safe : order;
+            return r.Next() < .7 ? pool[0] : r.Pick(pool);
+        }
+    }
+
+    /// <summary>Think Fuel tank, hero level and daily progress. Serialize with JsonUtility and PlayerPrefs.</summary>
+    [Serializable]
+    public class PlayerProgress
+    {
+        public int Fuel;            // 0..99
+        public int Level = 1;
+        public int DailyDate;       // yyyymmdd of the saved daily progress
+        public bool[] DailyDone = new bool[5];
+        public int[] DailySeconds = new int[5];
+        public int FreePuzzlesLeft = 3;
+        public bool HeroChosen;
+        public string PlayerName = "";
+        public string HeroGender = "m";
+        public int HeroLook = 2;
+        // Prototype friend game (until the server is live): record and whose turn it is.
+        public int SarahWins = 3, SarahLosses = 2;
+        public bool SarahYourTurn = true;
+
+        /// <summary>Adds fuel; returns true if the hero levelled up.</summary>
+        public bool AddFuel(int amount)
+        {
+            Fuel += amount; bool up = false;
+            while (Fuel >= 100) { Fuel -= 100; Level++; up = true; }
+            return up;
+        }
+        public void RollDay(DateTime today)
+        {
+            int d = Daily.DateSeed(today);
+            if (d != DailyDate) { DailyDate = d; DailyDone = new bool[5]; DailySeconds = new int[5]; FreePuzzlesLeft = 3; }
+        }
+        public int DailyScore() { int s = 0; for (int k = 0; k < 5; k++) if (DailyDone[k]) s += Daily.Score(DailySeconds[k]); return s; }
+    }
+}

@@ -1,0 +1,25 @@
+# Unity
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Bb]uild/
+/[Bb]uilds/
+/[Ll]ogs/
+/[Uu]ser[Ss]ettings/
+/[Mm]emoryCaptures/
+*.csproj
+*.sln
+*.suo
+*.user
+*.pidb
+*.booproj
+.vs/
+.idea/
+.DS_Store
+# Never commit signing keys
+*.p8
+*.p12
+*.mobileprovision
+# Server key: written by C:\Server\games\thinkfuel\LINK-GAME.cmd locally, and from a secret in the cloud build
+Assets/Resources/server_key.txt
+Assets/Resources/server_key.txt.meta

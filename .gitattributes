@@ -1,0 +1,6 @@
+# Normalise line endings; Unity files are text.
+* text=auto
+*.png binary
+*.jpg binary
+*.ttf binary
+*.dll binary

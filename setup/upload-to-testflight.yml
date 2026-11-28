@@ -1,0 +1,63 @@
+# Think Fuel: upload an iPhone build (.ipa) from Unity Build Automation to TestFlight.
+# (The same route as Static Frontier's.)
+#
+# How to use:
+#  1. Download the .ipa from Unity Build Automation (Build History > ... > Download .IPA file).
+#  2. On GitHub: Releases > Draft a new release > new tag such as build-1 > attach the .ipa >
+#     tick "Set as a pre-release" > Publish. (The repository is private, so the release is too.)
+#  3. Actions > Upload to TestFlight > Run workflow > type the tag (build-1) > Run.
+#
+# Needs three repository secrets (Settings > Secrets and variables > Actions), the same values as Static Frontier's:
+#   ASC_KEY_ID      the App Store Connect API key ID
+#   ASC_ISSUER_ID   the issuer ID shown above the keys list
+#   ASC_KEY_P8      the whole text of the AuthKey .p8 file
+#
+# Runs on a GitHub macOS machine because Apple's upload tool only runs on a Mac. One upload takes a few minutes.
+
+name: Upload to TestFlight
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag that has the .ipa attached (for example build-1)"
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  upload:
+    runs-on: macos-15-intel
+    timeout-minutes: 30
+    steps:
+      - name: Download the .ipa from the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          mkdir -p ipa
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern "*.ipa" --dir ipa
+          ls -lh ipa
+          count=$(ls ipa/*.ipa | wc -l | tr -d ' ')
+          if [ "$count" != "1" ]; then echo "Expected exactly one .ipa on release $TAG, found $count."; exit 1; fi
+
+      - name: Install the App Store Connect API key
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          mkdir -p ~/.appstoreconnect/private_keys
+          printf '%s\n' "$ASC_KEY_P8" > ~/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8
+
+      - name: Upload to App Store Connect
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          xcrun altool --upload-app -t ios -f ipa/*.ipa --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID"
+          echo "Uploaded. Apple usually takes 10-30 minutes to process it before it shows in TestFlight."
+
+      - name: Remove the key
+        if: always()
+        run: rm -rf ~/.appstoreconnect/private_keys

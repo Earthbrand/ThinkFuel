@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Think Fuel Prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: gritty 90s adult comic: heavy blacks, hard shadows, dramatic angles, a vigilante hero.
+   IDEA: the app is a dark comic issue; every screen a hard-cut panel, every win a sound effect.
+   PICTURE: the masked brain hero with glowing eyes and a torn cape, set on speed lines.
+   COLOUR and TYPE: ink black, blood red, warning yellow, one saturated colour per section; Anton for lettering, Barlow Condensed for text.
+   LAYOUT: one phone-width column; header with fuel tank, angled panels, banner ad slot, bottom nav. */
+:root{color-scheme:dark;--paper:#0b0b10;--panel:#181a23;--ink:#f3efe6;--soft:#aaa4b9;--news:#ece6d6;
+--daily:#ff4d1a;--cards:#12b5a2;--puzzles:#2f6bff;--friends:#d61f69;--pow:#c8102e;--yel:#ffcc00}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;color:var(--ink);font:600 17px/1.4 "Barlow Condensed","Arial Narrow",system-ui,sans-serif;overflow-x:clip;
+background:radial-gradient(ellipse at 50% 0,#2a1018 0,transparent 60%),radial-gradient(rgba(255,255,255,.05) 1.2px,transparent 1.7px) 0 0/9px 9px,var(--paper)}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+.app{max-width:470px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;padding-bottom:132px}
+header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;padding:10px 14px;background:linear-gradient(100deg,#000 0 58%,var(--pow) 58% 61%,#000 61%);border-bottom:3px solid var(--pow)}
+.logo{font-family:Anton,Impact,sans-serif;font-size:31px;line-height:1;color:var(--yel);-webkit-text-stroke:1px #000;text-shadow:3px 3px 0 var(--pow),5px 5px 0 #000;transform:skewX(-10deg);letter-spacing:.02em;white-space:nowrap}
+.fuel{margin-left:auto;display:flex;align-items:center;gap:6px;color:var(--ink);font-size:14px;text-transform:uppercase;letter-spacing:.06em;white-space:nowrap}
+.tank{width:84px;height:14px;border:2px solid var(--ink);background:#000;overflow:hidden;transform:skewX(-14deg)}
+.tank i{display:block;height:100%;background:repeating-linear-gradient(-45deg,var(--yel) 0 5px,#ff8a00 5px 10px);box-shadow:0 0 10px var(--yel);transition:width .5s}
+main{padding:18px 14px;display:grid;gap:18px}
+.panel{position:relative;background:var(--panel);border:3px solid #000;box-shadow:6px 6px 0 #000,inset 0 0 0 1px rgba(255,255,255,.06);padding:14px}
+.panel::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(135deg,rgba(255,255,255,.025) 0 1px,transparent 1px 5px)}
+h2{font-family:Anton,Impact,sans-serif;font-weight:400;font-size:40px;line-height:1.02;margin:0;text-transform:uppercase;letter-spacing:.01em;color:var(--c,var(--ink));text-shadow:3px 3px 0 #000;transform:skewX(-6deg);transform-origin:left}
+.sub{margin:-8px 0 0;color:var(--soft);font-size:16px;text-transform:uppercase;letter-spacing:.05em}
+.hero{display:grid;grid-template-columns:150px 1fr;gap:12px;align-items:center;overflow:hidden;clip-path:polygon(0 0,100% 0,100% 86%,94% 100%,0 100%);
+background:repeating-conic-gradient(from 0deg at 18% 55%,rgba(200,16,46,.28) 0 5deg,transparent 5deg 14deg),linear-gradient(160deg,#20111a,#07070b)}
+.hero>*{position:relative;z-index:1}
+.mascot{width:150px;height:150px;filter:drop-shadow(4px 4px 0 #000)}
+.bubble{background:var(--yel);color:#111;border:3px solid #000;padding:9px 11px;font-size:17px;line-height:1.3;box-shadow:4px 4px 0 #000}
+.bubble b{display:block;font-family:Anton,Impact,sans-serif;font-weight:400;font-size:20px;text-transform:uppercase;letter-spacing:.03em;margin-bottom:2px}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.tile{text-align:left;border:3px solid #000;box-shadow:5px 5px 0 #000;color:#fff;padding:12px;min-height:124px;display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden;
+background:linear-gradient(150deg,var(--c) 0,color-mix(in srgb,var(--c) 45%,#000) 70%,#000 120%);clip-path:polygon(0 0,100% 0,100% 84%,88% 100%,0 100%);transition:transform .12s}
+.tile:hover{transform:translate(-2px,-2px)}
+.tile::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(45deg,rgba(0,0,0,.22) 0 1px,transparent 1px 4px);pointer-events:none}
+.tile strong{font-family:Anton,Impact,sans-serif;font-weight:400;font-size:25px;line-height:1;text-transform:uppercase;text-shadow:2px 2px 0 #000;position:relative;z-index:1;transform:skewX(-6deg)}
+.tile span{font-size:15px;text-transform:uppercase;letter-spacing:.04em;position:relative;z-index:1}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.btn{border:3px solid #000;box-shadow:3px 3px 0 #000;background:var(--news);color:#111;padding:8px 14px;min-height:44px;text-transform:uppercase;letter-spacing:.05em;font-weight:700}
+.btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #000}
+.btn.go{background:var(--c,var(--daily));color:#fff;text-shadow:1px 1px 0 #000}
+.btn.ad{background:var(--yel);color:#111}
+.btn.ad::before{content:"AD";font-size:12px;background:#000;color:var(--yel);padding:1px 5px;margin-right:7px;vertical-align:1px}
+.list{display:grid;gap:12px}
+.item{position:relative;display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--panel);border:3px solid #000;box-shadow:4px 4px 0 #000;padding:10px 12px;min-height:62px;
+background-image:linear-gradient(90deg,color-mix(in srgb,var(--c) 22%,transparent),transparent 55%)}
+.num{flex:none;width:40px;height:40px;border:3px solid #000;display:grid;place-items:center;font-family:Anton,Impact,sans-serif;font-size:21px;background:var(--c);color:#fff;text-shadow:1px 1px 0 #000;transform:skewX(-8deg)}
+.item .t{flex:1;text-transform:uppercase;letter-spacing:.03em}.item .t small{display:block;color:var(--soft);font-weight:500;font-size:15px;text-transform:none;letter-spacing:0}
+.tag{font-family:Anton,Impact,sans-serif;font-size:16px;letter-spacing:.06em;padding:3px 10px;border:2px solid #000;background:var(--c);color:#fff;white-space:nowrap;transform:skewX(-10deg)}
+.tag.done{background:#000;color:var(--soft);border-color:var(--soft)}
+.note{font-size:14px;color:var(--soft);font-weight:500;margin:0}
+table{width:100%;border-collapse:collapse;text-transform:uppercase;letter-spacing:.03em}td{padding:7px 4px;border-top:1px solid rgba(255,255,255,.14)}td:last-child{text-align:right;font-variant-numeric:tabular-nums}
+tr.me td{color:var(--yel)}
+.playhead{display:flex;align-items:center;gap:10px}
+.playhead h2{font-size:32px;flex:1}
+#timer{font-family:Anton,Impact,sans-serif;font-size:22px;letter-spacing:.05em;background:#000;color:var(--yel);padding:2px 10px;border:2px solid var(--yel);font-variant-numeric:tabular-nums;white-space:nowrap}
+.rules{margin:0;font-weight:500;font-size:16px;color:var(--soft)}
+.board{background:var(--news);color:#111;border:3px solid #000;box-shadow:6px 6px 0 #000;padding:10px}
+.grid{display:grid;grid-template-columns:repeat(var(--n),1fr);aspect-ratio:1;border:3px solid #000}
+.cell{border:1px solid #000;background:#f6f1e4;color:#111;display:grid;place-items:center;padding:0;position:relative;font-family:Anton,Impact,sans-serif;font-size:clamp(20px,6vw,30px)}
+.cell.fx{background:#d6cfbd}
+.dot{width:60%;height:60%;border:3px solid #000;transform:rotate(45deg)}.d0{background:var(--daily)}.d1{background:var(--puzzles)}.d-1{display:none}
+.xm{font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:clamp(16px,4.5vw,22px);color:rgba(0,0,0,.4)}
+.spark{width:72%;height:72%}
+.pathwrap{position:relative}
+.pathwrap .cell.on{background:#f5c9b6}
+.pathwrap .cell.head{background:#ff8a65}
+.pnum{width:62%;height:62%;background:#000;color:var(--yel);display:grid;place-items:center;position:relative;z-index:2;font-size:clamp(17px,5vw,24px);transform:rotate(45deg)}
+.pnum>*{transform:rotate(-45deg)}
+.pline{position:absolute;inset:3px;width:calc(100% - 6px);height:calc(100% - 6px);pointer-events:none;z-index:1}
+.nono{display:grid;grid-template-columns:52px repeat(5,1fr);grid-template-rows:auto repeat(5,1fr)}
+.clue{display:flex;align-items:center;justify-content:flex-end;gap:5px;padding:2px 6px;font-family:Anton,Impact,sans-serif;font-size:19px}
+.clue.c{flex-direction:column;justify-content:flex-end;gap:0;line-height:1.08;padding-bottom:4px}
+.nono .cell{aspect-ratio:1}.cell.f{background:#111}
+.cage{position:absolute;top:2px;left:4px;font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:13px;line-height:1}
+.golf{display:grid;gap:14px}
+.gcols{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;min-height:260px}
+.gcol{display:flex;flex-direction:column}
+.card{aspect-ratio:5/7;width:100%;border:2px solid #000;border-radius:3px;background:var(--news);color:#111;display:flex;flex-direction:column;justify-content:space-between;padding:3px 4px;font-family:Anton,Impact,sans-serif;font-size:clamp(14px,4.2vw,20px);line-height:1;box-shadow:2px 2px 0 #000;text-align:left}
+.gcol .card+.card{margin-top:-78%}
+.card .s{align-self:flex-end;font-family:system-ui,sans-serif;font-size:clamp(14px,4vw,20px)}
+.card.red{color:var(--pow)}
+.card.play{outline:3px solid var(--cards);outline-offset:-1px;box-shadow:0 0 12px var(--cards)}
+.card.back{background:repeating-linear-gradient(45deg,#000 0 2px,transparent 2px 6px),repeating-linear-gradient(-45deg,#000 0 2px,transparent 2px 6px),var(--pow);color:#fff;justify-content:center;align-items:center;text-shadow:2px 2px 0 #000;font-size:24px}
+.gbot{display:flex;gap:14px;justify-content:center;align-items:center}.gbot .card{width:74px}
+.f4{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;background:linear-gradient(160deg,#3a0d22,#12040b);padding:8px;border:3px solid #000;box-shadow:6px 6px 0 #000}
+.f4 button{aspect-ratio:1;border-radius:50%;border:3px solid #000;background:#0a0a0f;padding:0;box-shadow:inset 2px 2px 0 rgba(255,255,255,.08)}
+.f4 .p1{background:var(--daily);box-shadow:0 0 10px var(--daily)}.f4 .p2{background:var(--yel);box-shadow:0 0 10px var(--yel)}
+.f4 .new{animation:drop .35s ease-in}
+@keyframes drop{from{transform:translateY(-240%)}}
+.status{font-family:Anton,Impact,sans-serif;font-size:24px;text-transform:uppercase;letter-spacing:.03em;text-align:center;margin:0;color:var(--yel);text-shadow:2px 2px 0 #000}
+pre{white-space:pre-wrap;background:var(--news);color:#111;border:2px solid #000;padding:10px;margin:8px 0;font:600 15px/1.4 "Barlow Condensed",monospace}
+.banner{position:fixed;left:50%;transform:translateX(-50%);bottom:68px;width:min(470px,100%);height:50px;background:repeating-linear-gradient(45deg,#2a2a32 0 10px,#22222a 10px 20px);border-top:2px solid #000;display:grid;place-items:center;color:#8b8796;font-size:14px;text-transform:uppercase;letter-spacing:.06em;z-index:6}
+nav{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:min(470px,100%);display:grid;grid-template-columns:repeat(5,1fr);background:#000;border-top:3px solid #222;z-index:6}
+nav button{background:none;border:0;color:#77727f;min-height:68px;font-family:Anton,Impact,sans-serif;font-size:15px;letter-spacing:.06em;text-transform:uppercase;border-top:4px solid transparent;line-height:1.05;padding:4px 2px}
+nav button.on{color:#fff;border-top-color:var(--c);background:linear-gradient(color-mix(in srgb,var(--c) 25%,transparent),transparent)}
+.ov{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:rgba(0,0,0,.8);padding:20px}
+.ov[hidden]{display:none}
+.adbox{background:var(--panel);color:var(--ink);border:3px solid #000;box-shadow:8px 8px 0 var(--pow);max-width:340px;width:100%;padding:18px;text-align:center}
+.adbox .big{font-family:Anton,Impact,sans-serif;font-size:64px;line-height:1;color:var(--yel);text-shadow:4px 4px 0 var(--pow),6px 6px 0 #000;transform:skewX(-8deg)}
+.prog{height:12px;border:2px solid var(--ink);overflow:hidden;margin:12px 0}.prog i{display:block;height:100%;width:0;background:var(--yel);transition:width 4s linear}
+.burst{position:relative;width:min(340px,88vw);aspect-ratio:1;display:grid;place-items:center;animation:pop .4s cubic-bezier(.2,1.6,.5,1)}
+.burst svg{position:absolute;inset:0;width:100%;height:100%}
+.burst span{position:relative;font-family:Anton,Impact,sans-serif;font-size:clamp(50px,15vw,74px);color:var(--yel);-webkit-text-stroke:2px #000;text-shadow:4px 4px 0 var(--pow),7px 7px 0 #000;transform:rotate(-8deg) skewX(-10deg);text-transform:uppercase}
+@keyframes pop{from{transform:scale(.2) rotate(-25deg)}}
+.toast{position:fixed;left:50%;bottom:132px;transform:translateX(-50%);background:#000;color:var(--yel);border:2px solid var(--yel);padding:10px 16px;z-index:21;max-width:90vw;text-transform:uppercase;letter-spacing:.04em}
+.toast[hidden]{display:none}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* HERO ART PASS: painted hero art, grunge tiles in cream lettering, hero picker. */
+.hero{display:block;padding:0;min-height:0;aspect-ratio:505/556;max-height:none;clip-path:polygon(0 0,100% 0,100% 94%,95% 100%,0 100%);background:#000}
+.hero::before{display:none}
+.heroimg{display:block;width:100%;height:100%;object-fit:cover;object-position:left top}
+.hero .bubble{position:absolute;right:10px;top:12%;width:min(56%,250px);background:#e0b43a;color:#141414;transform:rotate(-1deg);box-shadow:5px 5px 0 #000;
+ background-image:repeating-linear-gradient(115deg,rgba(0,0,0,.07) 0 1px,transparent 1px 4px)}
+.hero .bubble b{font-size:24px}
+.herobtn{position:absolute;left:10px;bottom:16px;z-index:2}
+.tile{color:#efe3c8;background:color-mix(in srgb,var(--c) 70%,#000);
+ background-image:repeating-linear-gradient(120deg,rgba(0,0,0,.28) 0 1px,transparent 1px 3px),repeating-linear-gradient(30deg,rgba(255,255,255,.05) 0 1px,transparent 1px 7px),linear-gradient(160deg,rgba(255,255,255,.08),rgba(0,0,0,.45))}
+.tile strong{color:#efe3c8;text-shadow:3px 3px 0 #000;font-size:28px}
+.tile span{color:#efe3c8}
+.picker{display:grid;gap:14px}
+.pick-art{position:relative;border:3px solid #000;box-shadow:7px 7px 0 var(--pow);overflow:hidden;aspect-ratio:505/556}
+.pick-art img{width:100%;height:100%;object-fit:cover;display:block}
+.pick-art .ribbon{position:absolute;left:0;right:0;bottom:0;background:rgba(0,0,0,.78);color:var(--yel);padding:8px 12px;font-size:15px;text-transform:uppercase;letter-spacing:.04em}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.seg .btn[aria-pressed=true]{background:var(--yel)}
+.tones{display:flex;flex-wrap:wrap;gap:10px}
+.tone{width:48px;height:48px;border-radius:50%;border:3px solid #000;box-shadow:3px 3px 0 #000;padding:0}
+.tone[aria-pressed=true]{outline:3px solid var(--yel);outline-offset:3px}
+.lbl{font-family:Anton,Impact,sans-serif;text-transform:uppercase;letter-spacing:.04em;font-size:18px;margin:0 0 6px}
+/* ONE-SCREEN HOME */
+body.onhome .app{padding-bottom:0;min-height:0}
+main.home{height:calc(100dvh - 54px - 118px);min-height:440px;padding:10px 12px;gap:10px;grid-template-rows:minmax(0,1fr) minmax(0,1.15fr) auto;overflow:hidden}
+.hrow{display:grid;grid-template-columns:46% minmax(0,1fr);gap:10px;min-height:0}
+.hpic{border:3px solid #000;box-shadow:5px 5px 0 #000;overflow:hidden;min-height:0;background:#000}
+.hpic img{width:100%;height:100%;object-fit:cover;object-position:50% 10%;display:block}
+.hcap{display:flex;flex-direction:column;gap:8px;min-height:0}
+.hcap .bubble{flex:1;min-height:0;overflow:hidden;background:#e0b43a;color:#141414;font-size:clamp(14px,2.5vh,20px);line-height:1.25;display:flex;flex-direction:column;justify-content:center;box-shadow:5px 5px 0 #000;
+ background-image:repeating-linear-gradient(115deg,rgba(0,0,0,.07) 0 1px,transparent 1px 4px)}
+.hcap .bubble b{font-size:clamp(19px,3.6vh,30px);line-height:1.05;margin-bottom:6px}
+.herobtn{min-height:40px;padding:5px 10px;font-size:14px}
+main.home .tiles{min-height:0;grid-template-rows:1fr 1fr;gap:10px}
+main.home .tile{min-height:0;padding:10px}
+main.home .tile strong{font-size:clamp(19px,5.6vw,27px)}
+main.home .tile span{font-size:13px}
+main.home .item{min-height:52px;padding:6px 10px}
+nav button{font-size:clamp(12px,3.5vw,15px);letter-spacing:.03em}
+/* MOCKUP HERO FLOW + ACCOUNT */
+.hrow{position:relative;display:block;min-height:0}
+.hrow::before{content:"";position:absolute;inset:-10px -12px;background:radial-gradient(circle at 30% 38%,rgba(90,170,255,.2),transparent 58%);pointer-events:none}
+.hpic{position:absolute;left:-12px;top:-10px;bottom:0;width:70%;border:0;box-shadow:none;background:none;overflow:visible}
+.hpic img{width:100%;height:100%;object-fit:cover;object-position:50% 0;
+ -webkit-mask-image:linear-gradient(to right,#000 64%,transparent),linear-gradient(to bottom,#000 78%,transparent);-webkit-mask-composite:source-in;
+ mask-image:linear-gradient(to right,#000 64%,transparent),linear-gradient(to bottom,#000 78%,transparent);mask-composite:intersect}
+.hcap{position:absolute;right:0;top:10%;width:53%;z-index:2;display:block}
+.hcap .bubble{flex:none;transform:rotate(-1.5deg);padding:10px 12px;border:3px solid #000;box-shadow:6px 6px 0 #000;display:block;overflow:visible}
+.av{width:42px;height:42px;border-radius:50%;border:3px solid var(--yel);box-shadow:0 0 0 2px #000;background-color:#222;background-repeat:no-repeat;flex:none;padding:0}
+#menu{position:fixed;top:62px;right:max(8px,calc(50% - 227px));width:min(270px,calc(100vw - 16px));z-index:15;background:var(--panel);border:3px solid #000;box-shadow:6px 6px 0 var(--pow);padding:12px;display:grid;gap:8px}
+#menu[hidden]{display:none}
+.mhead{display:flex;gap:12px;align-items:center;margin-bottom:4px}
+.mhead .av{width:62px;height:62px}
+.mhead b{display:block;font-family:Anton,Impact,sans-serif;font-weight:400;font-size:22px;text-transform:uppercase}
+.mi{display:block;width:100%;text-align:left;background:none;border:2px solid rgba(255,255,255,.16);padding:10px 12px;min-height:44px;text-transform:uppercase;letter-spacing:.04em;color:var(--ink)}
+.mi:hover,.mi:focus-visible{border-color:var(--yel)}
+/* FIT + MOCKUP NAV */
+.logo{font-size:clamp(24px,7.2vw,31px)}
+.tank{width:clamp(54px,17vw,84px)}
+.fuel{gap:5px}
+main.home{grid-template-rows:minmax(0,1.12fr) minmax(0,1fr) auto}
+.hcap{top:5%}
+.hcap .bubble{font-size:clamp(13px,2.2vh,19px);line-height:1.22;padding:8px 10px}
+.hcap .bubble b{font-size:clamp(17px,3.1vh,28px)}
+.banner{color:#cdbf9c;background:repeating-linear-gradient(135deg,#1c1c1f 0 12px,#141416 12px 24px);border-top:2px solid #000;border-bottom:2px solid #000;letter-spacing:.08em}
+nav{background:#0d0d0f;background-image:repeating-linear-gradient(120deg,rgba(255,255,255,.03) 0 1px,transparent 1px 4px);border-top:2px solid #000;padding:6px 6px calc(6px + env(safe-area-inset-bottom));gap:4px}
+nav button{color:#cdbf9c;font-size:clamp(15px,4.4vw,20px);letter-spacing:.02em;border:2px solid transparent;min-height:54px;text-shadow:2px 2px 0 #000}
+nav button.on{color:#efe3c8;border-color:#000;border-top-color:#000;background:color-mix(in srgb,var(--c) 70%,#000);
+ background-image:repeating-linear-gradient(120deg,rgba(0,0,0,.28) 0 1px,transparent 1px 3px),linear-gradient(160deg,rgba(255,255,255,.08),rgba(0,0,0,.4));box-shadow:3px 3px 0 #000}
+main.home .tile strong{font-size:clamp(17px,3.1vh,27px)}
+main.home .tile span{font-size:clamp(11.5px,1.8vh,14px)}
+main.home .item .t{font-size:clamp(14px,2.4vh,17px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+main.home .item .t small{font-size:13px}
+nav button{font-size:clamp(13px,3.9vw,20px)}
+/* BEAT-UP PASS: worn print texture, rough edges, mockup title */
+header{background:url(grunge.png) center/cover,linear-gradient(100deg,#0e0d0c 0 57%,#8e1a1a 57% 60%,#0e0d0c 60%);border-bottom:3px solid #8e1a1a}
+.logo{color:transparent;-webkit-text-stroke:1.2px #2a0705;text-shadow:none;
+ background:url(grunge.png) center/160px,linear-gradient(180deg,#ffdc55 0,#f3ad22 55%,#cf6f18 100%);-webkit-background-clip:text;background-clip:text;
+ filter:url(#rough) drop-shadow(2px 2px 0 #a3171b) drop-shadow(2px 2px 0 #000)}
+.tile{clip-path:none;filter:url(#rough);box-shadow:5px 5px 0 #000,inset 0 0 30px rgba(0,0,0,.7);background-color:color-mix(in srgb,var(--c) 66%,#000)}
+.tile::after{display:block;background:url(grunge.png) center/cover;opacity:.9;z-index:2}
+.hcap .bubble{position:relative;filter:url(#rough);background-color:#d9a82e;box-shadow:6px 6px 0 #000,inset 0 0 26px rgba(80,40,0,.6)}
+.hcap .bubble::after{content:"";position:absolute;inset:0;background:url(grunge.png) center/cover;opacity:.85;pointer-events:none}
+nav button.on{filter:url(#rough);background:url(grunge.png) center/cover,color-mix(in srgb,var(--c) 66%,#000);box-shadow:3px 3px 0 #000,inset 0 0 16px rgba(0,0,0,.7)}
+main.home .item{background:url(grunge.png) center/cover,#1c191d;box-shadow:4px 4px 0 #000,inset 0 0 24px rgba(0,0,0,.7)}
+.num,.tag{background-image:url(grunge.png);background-size:cover;background-position:center}
+.banner{background:url(grunge.png) center/cover,repeating-linear-gradient(135deg,#1c1c1f 0 12px,#141416 12px 24px)}
+/* rough edges on the background layer only, crisp lettering on top */
+.logo{filter:url(#rough2) drop-shadow(2px 2px 0 #a3171b) drop-shadow(2px 2px 0 #000)}
+.tile,.hcap .bubble,nav button.on{filter:none;isolation:isolate;position:relative;overflow:visible;background:transparent;box-shadow:none}
+.tile::after,.hcap .bubble::after{display:none}
+.tile::before,.hcap .bubble::before,nav button.on::before{content:"";position:absolute;inset:0;z-index:-1;filter:url(#rough);pointer-events:none}
+.tile::before{background:url(grunge.png) center/cover,color-mix(in srgb,var(--c) 66%,#000);box-shadow:5px 5px 0 #000,inset 0 0 30px rgba(0,0,0,.7);border:3px solid #000}
+.tile{border:0}
+.hcap .bubble{border:0}
+.hcap .bubble::before{background:url(grunge.png) center/cover,#d9a82e;box-shadow:6px 6px 0 #000,inset 0 0 26px rgba(80,40,0,.6);border:3px solid #000}
+nav button.on{border:0}
+nav button.on::before{background:url(grunge.png) center/cover,color-mix(in srgb,var(--c) 66%,#000);box-shadow:3px 3px 0 #000,inset 0 0 16px rgba(0,0,0,.7);border:2px solid #000}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+ <symbol id="hero" viewBox="0 0 200 200">
+  <defs>
+   <radialGradient id="hBrain" cx="38%" cy="30%" r="80%"><stop offset="0" stop-color="#f2b3bf"/><stop offset=".55" stop-color="#cf7186"/><stop offset="1" stop-color="#7d2a3e"/></radialGradient>
+   <radialGradient id="hShade" cx="34%" cy="22%" r="85%"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".55"/></radialGradient>
+   <linearGradient id="hCape" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b3142b"/><stop offset=".6" stop-color="#6a0818"/><stop offset="1" stop-color="#2a0208"/></linearGradient>
+   <linearGradient id="hStem" x1="0" x2="1"><stop offset="0" stop-color="#c46a7d"/><stop offset="1" stop-color="#5e1a2b"/></linearGradient>
+   <linearGradient id="hMask" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a3a46"/><stop offset=".35" stop-color="#121218"/><stop offset="1" stop-color="#000"/></linearGradient>
+   <linearGradient id="hGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3a6"/><stop offset=".45" stop-color="#ffcc00"/><stop offset="1" stop-color="#a86a00"/></linearGradient>
+   <filter id="hGlow" x="-60%" y="-200%" width="220%" height="500%"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+   <clipPath id="hL"><path d="M98 26 C70 16 34 26 25 60 C17 92 29 122 60 134 C76 140 92 137 98 128 Z"/></clipPath><clipPath id="hR"><path d="M102 26 C130 16 166 26 175 60 C183 92 171 122 140 134 C124 140 108 137 102 128 Z"/></clipPath>
+  </defs>
+  <path d="M68 140 C38 150 18 172 4 199 L196 199 C186 170 166 148 132 140 C118 152 82 152 68 140Z" fill="url(#hCape)" stroke="#000" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M58 150 C46 168 36 184 30 198 M82 154 C78 170 74 186 72 198 M124 154 C132 170 140 186 146 198 M144 148 C160 164 172 180 182 198" fill="none" stroke="#1c0105" stroke-width="3.5" stroke-linecap="round"/>
+  <path d="M52 152 C42 166 32 182 24 196 M118 156 C124 172 130 186 134 198" fill="none" stroke="#e8455c" stroke-width="1.6" opacity=".7" stroke-linecap="round"/>
+  <path d="M86 126 C86 146 91 158 100 166 C109 158 114 146 114 126Z" fill="url(#hStem)" stroke="#000" stroke-width="3.5"/>
+  <path d="M98 26 C70 16 34 26 25 60 C17 92 29 122 60 134 C76 140 92 137 98 128 Z" fill="url(#hBrain)"/><path d="M102 26 C130 16 166 26 175 60 C183 92 171 122 140 134 C124 140 108 137 102 128 Z" fill="url(#hBrain)"/>
+  <g clip-path="url(#hL)"><g fill="none" stroke="#f9d0d8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".6" transform="translate(-1.4 -1.6)"><path d="M96.9 90.9 L96.3 92.3 L96.4 93.9 L97.7 95.9 L99.1 98.0 L100.2 100.1 L101.5 102.4 L102.6 104.8 L103.2 107.0 L103.3 109.0 L101.7 110.1 L99.7 110.9 L97.6 111.5 L95.5 112.0 L92.8 111.9 L90.6 112.0 L89.5 112.9 L88.2 113.5 L88.1 115.2 L87.8 116.8 L88.6 119.6 L89.1 122.1 L89.3 124.6 L89.9 127.8 L89.0 129.1 L88.5 131.1 L87.2 131.9 L85.0 131.2 L83.0 130.5 L80.9 129.6 L78.9 128.3 L77.3 128.0 L75.8 127.3 L74.5 127.0 L73.9 128.7 L73.0 129.5 L72.6 132.4 L71.9 134.4 L71.1 136.5 L70.2 139.0 L69.2 141.1 L67.8 141.1 L66.4 141.1 L65.0 140.5 L63.5 138.6 L62.2 136.6 L61.1 134.5 L60.0 132.0"/><path d="M53.4 133.7 L51.9 134.9 L50.0 136.7 L48.4 137.5 L46.7 137.9 L45.1 138.1 L44.1 136.8 L43.7 134.2 L43.3 131.7 L43.1 129.2 L43.2 126.5 L43.1 124.2 L42.5 122.9 L41.9 121.5 L40.5 121.4 L38.9 121.4 L36.6 122.1 L34.8 122.0 L32.4 122.5 L29.8 122.9 L28.4 122.0 L27.2 120.9 L26.5 119.3 L27.2 116.7 L27.7 114.3 L28.6 111.7 L29.6 109.3 L30.8 106.8 L31.3 104.9 L30.9 103.4 L29.5 102.6 L28.5 101.4 L26.1 100.8 L23.8 99.9 L21.6 99.0 L19.4 97.9"/><path d="M24.7 83.7 L26.4 82.1 L26.5 80.6 L26.5 79.0 L25.5 77.4 L24.3 75.8 L22.2 73.9 L20.0 72.0 L18.9 70.0 L17.2 67.9 L16.5 65.9 L17.8 64.3 L18.4 62.6 L20.8 61.5 L23.2 60.6 L25.3 59.6 L28.0 59.1 L29.0 57.9 L30.5 57.0 L30.7 55.5 L30.9 54.0 L30.2 51.9 L28.5 49.0 L27.7 46.6 L27.3 44.3 L26.3 41.4 L27.0 39.8 L28.1 38.6 L29.5 37.8 L31.8 37.8"/><path d="M42.0 37.7 L42.7 36.5 L43.1 34.8 L42.9 32.0 L42.8 28.9 L43.2 26.5 L43.8 24.6 L44.7 23.1 L45.9 22.1 L47.3 21.7 L49.2 23.2 L50.8 23.9 L52.6 25.9 L54.3 27.9 L55.6 28.5 L56.8 29.3 L58.0 30.0 L58.9 28.9 L59.9 27.4 L61.0 25.4 L62.2 23.2 L63.5 21.6 L64.9 19.3 L66.3 18.8 L67.8 18.5 L69.0 19.9 L70.1 21.3 L71.1 23.2 L71.8 25.6 L72.5 27.9 L72.9 30.6"/><path d="M87.4 28.0 L88.4 29.4 L89.0 31.1 L89.7 32.7 L89.3 35.6 L89.0 38.1 L88.2 41.1 L87.7 43.5 L87.7 45.3 L88.4 46.5 L89.6 47.2 L91.1 47.8 L93.2 48.0 L95.7 48.0 L98.7 48.0 L100.4 48.9 L102.5 49.6 L102.8 51.5 L103.5 53.0 L102.6 55.4 L101.3 57.8 L99.8 60.2 L98.0 62.5 L97.5 64.3 L95.9 66.4 L96.0 67.9 L97.2 69.1 L98.0 70.5 L99.8 71.8 L102.7 73.1 L104.7 74.6 L106.8 76.2 L108.3 78.0"/><path d="M92.7 94.9 L94.9 97.1 L95.6 98.9 L97.1 101.2 L97.8 103.2 L97.5 104.7 L97.4 106.4 L95.7 107.1 L94.4 108.0 L92.5 108.5 L90.2 108.5 L87.4 108.0 L86.1 108.5 L84.1 108.2 L83.7 109.4 L82.9 110.1 L82.9 111.7 L83.2 113.6 L83.6 115.9 L84.3 118.6 L84.2 120.5 L84.2 122.8 L84.1 124.9 L83.0 125.7 L81.8 126.2 L80.5 126.5 L78.7 125.7 L76.9 124.6 L75.1 123.2 L73.4 121.9 L72.2 121.5 L71.0 120.7 L70.0 120.7 L69.3 121.7 L68.8 123.4 L68.3 125.8 L67.5 127.3 L66.7 129.5 L65.8 131.2 L64.7 132.8 L63.6 133.7 L62.4 133.6 L61.2 132.8 L60.1 131.0 L59.1 129.3 L58.2 127.3 L57.5 124.9 L56.8 123.1 L56.1 121.7 L55.2 121.7 L54.3 121.5 L53.3 121.8 L51.9 122.8"/><path d="M41.4 122.7 L41.2 120.8 L41.7 118.0 L42.1 115.6 L42.0 114.0 L42.3 112.0 L41.9 110.8 L40.8 110.4 L39.7 110.0 L37.5 110.3 L35.9 110.1 L33.4 110.5 L31.1 110.4 L29.6 109.7 L28.3 108.9 L27.8 107.4 L26.9 106.2 L27.9 104.0 L28.4 102.1 L30.4 99.6 L32.0 97.5 L32.6 95.8 L33.2 94.2 L34.2 92.6 L34.1 91.3 L33.1 90.3 L31.3 89.4 L29.3 88.4 L27.0 87.4 L25.3 86.1 L23.3 84.8 L22.5 83.3 L21.6 81.7 L21.5 80.1 L22.5 78.5 L24.5 77.0 L26.3 75.7 L27.9 74.4 L30.3 73.3 L31.6 72.2 L32.7 71.1 L33.2 69.9 L33.8 68.7"/><path d="M27.1 59.4 L26.3 57.4 L26.0 55.5 L27.0 54.3 L27.7 53.1 L29.1 52.1 L31.0 51.7 L33.7 52.0 L36.0 52.1 L37.6 51.8 L39.1 51.5 L40.7 51.4 L40.9 50.1 L41.3 49.1 L40.9 47.0 L40.3 44.5 L39.9 42.2 L39.5 39.7 L39.3 37.2 L39.8 35.6 L40.4 34.1 L41.5 33.5 L43.2 33.8 L44.8 34.2 L46.6 35.1 L48.3 36.2 L50.1 37.8 L51.5 38.5 L52.8 39.5 L53.8 39.7 L54.4 38.2 L55.0 37.1 L55.6 35.2 L56.3 33.2 L57.0 31.2 L57.9 29.3"/><path d="M65.6 31.4 L66.3 34.0 L67.0 36.0 L67.7 37.4 L68.3 38.8 L69.3 38.5 L70.3 38.5 L71.5 37.8 L72.9 36.6 L74.9 34.4 L76.4 33.7 L78.2 32.7 L79.6 32.7 L81.0 32.7 L82.0 33.6 L82.4 35.5 L82.5 37.6 L82.7 39.5 L82.5 41.8 L81.7 44.8 L81.9 46.2 L82.1 47.7 L82.3 49.0 L83.0 49.8 L84.3 50.2 L86.1 50.1 L88.7 49.5 L90.3 49.9 L92.5 49.9 L94.6 50.1 L96.1 51.0 L96.9 52.2 L96.5 54.2 L96.3 56.0 L94.8 58.3 L93.8 60.4 L92.5 62.4 L90.7 64.5 L89.9 66.1 L90.2 67.3 L90.3 68.6 L91.2 69.7 L93.0 70.6 L95.3 71.5 L96.6 72.8 L98.8 73.9 L100.8 75.3 L102.1 76.8 L102.2 78.4"/><path d="M88.6 86.0 L91.0 87.6 L92.7 89.2 L93.8 90.8 L94.7 92.4 L94.8 93.8 L94.3 95.0 L92.3 95.6 L90.7 96.3 L88.3 96.6 L85.5 96.5 L84.1 96.9 L82.3 97.0 L81.6 97.7 L82.1 99.1 L82.4 100.5 L83.9 102.8 L84.8 104.8 L85.8 107.0 L86.8 109.5 L86.5 110.8 L86.5 112.5 L85.0 112.7 L83.6 112.7 L82.2 112.8 L80.0 111.7 L77.7 110.4 L76.0 109.4 L75.2 109.7 L74.2 109.6 L73.8 110.6 L73.4 111.5 L73.7 114.1 L73.8 116.2 L73.8 118.6 L73.6 120.8 L73.2 122.7 L72.3 123.4 L71.2 123.5 L69.9 122.5 L68.7 121.8 L67.3 119.8 L66.2 118.0 L65.1 115.9"/><path d="M58.4 123.2 L57.2 124.4 L56.1 125.1 L55.1 124.4 L54.4 123.0 L53.9 121.1 L53.5 118.9 L53.4 116.4 L53.0 114.9 L53.0 112.7 L52.5 111.9 L52.2 110.8 L50.9 111.5 L49.4 112.8 L47.8 113.7 L46.0 114.8 L44.1 115.8 L42.7 116.0 L41.3 115.9 L40.5 115.1 L40.1 113.8 L40.4 111.8 L40.7 109.8 L42.2 106.9 L43.0 104.8 L43.7 102.9 L44.0 101.5 L43.5 100.7 L42.5 100.3 L40.6 100.4 L38.9 100.3 L35.9 100.9 L34.1 100.5 L31.7 100.3 L30.7 99.4 L30.2 98.2 L30.6 96.6 L31.2 95.0 L33.5 92.9 L34.8 91.3 L36.9 89.5 L37.9 88.1 L38.7 86.9"/><path d="M34.4 82.7 L31.9 81.6 L30.1 80.4 L28.3 79.1 L27.1 77.7 L27.8 76.3 L28.9 75.1 L30.4 74.0 L32.8 73.1 L34.6 72.2 L36.7 71.5 L38.9 71.0 L39.8 70.2 L39.5 69.1 L38.7 67.7 L37.8 66.2 L36.4 64.5 L34.3 62.2 L33.8 60.6 L32.9 58.8 L32.0 56.8 L32.9 55.8 L34.4 55.4 L35.8 54.9 L37.6 54.8 L40.3 55.4 L42.5 56.0 L44.3 56.4 L45.4 56.2 L45.4 54.9 L45.7 54.0 L44.9 51.8 L44.9 50.2"/><path d="M44.9 40.7 L46.4 41.2 L47.9 41.8 L49.5 43.0 L51.2 44.6 L52.8 46.2 L54.0 47.2 L54.6 46.7 L55.5 47.1 L55.9 45.7 L56.3 44.0 L56.6 41.6 L57.2 39.7 L57.8 37.4 L58.6 35.9 L59.5 34.6 L60.5 34.1 L61.6 35.2 L62.6 36.5 L63.4 39.2 L64.1 41.7 L64.8 43.2 L65.3 45.0 L65.9 45.9 L66.6 46.3 L67.5 45.5 L68.6 44.2 L70.0 42.4 L71.3 41.3"/><path d="M77.3 41.7 L77.1 44.0 L76.9 46.3 L76.3 48.9 L76.4 50.4 L76.4 51.9 L76.4 53.2 L77.2 53.6 L78.5 53.3 L80.5 52.6 L82.4 52.0 L84.8 51.2 L86.9 50.9 L88.2 51.3 L89.0 52.3 L89.7 53.3 L88.7 55.4 L87.9 57.4 L86.6 59.6 L85.3 61.6 L83.8 63.5 L83.3 64.9 L83.2 66.0 L84.2 66.6 L85.5 67.3 L87.7 67.6 L89.8 68.1 L92.2 68.7 L94.0 69.5 L95.3 70.6 L96.3 71.8 L96.0 73.2 L95.2 74.6 L93.4 76.2 L91.3 77.6 L88.8 78.8"/><path d="M82.0 85.6 L84.1 86.9 L85.7 88.3 L86.9 89.7 L88.5 91.3 L89.1 92.6 L88.2 93.5 L87.4 94.3 L86.7 95.1 L84.6 95.2 L82.2 95.0 L80.0 94.8 L78.8 95.0 L76.7 94.5 L76.4 95.2 L75.8 95.6 L76.2 96.8 L77.1 98.5 L77.9 100.2 L79.3 102.6 L79.8 104.3 L80.9 106.8 L80.5 107.8 L80.3 109.1 L79.4 109.5 L77.9 109.0 L76.7 108.8 L74.8 107.5 L73.2 106.3 L71.7 105.1 L70.5 104.3 L69.6 103.7 L69.2 104.1 L68.7 104.5 L68.6 105.8 L68.8 108.3"/><path d="M67.1 116.8 L66.1 116.5 L65.2 116.1 L64.4 115.6 L63.5 113.7 L62.6 111.3 L62.0 109.2 L61.4 108.4 L60.9 106.5 L60.4 106.4 L59.9 106.2 L59.2 107.1 L58.4 108.1 L57.3 110.3 L56.3 111.6 L55.1 113.4 L53.8 114.8 L52.7 115.4 L51.9 114.9 L51.1 114.6 L50.7 113.2 L50.7 111.1 L50.8 109.2 L51.6 106.2 L51.7 104.6 L52.1 102.8 L52.2 101.5 L51.8 101.0 L50.9 101.1 L49.9 101.4 L48.2 102.3 L46.1 103.4 L44.5 103.8 L42.3 104.7 L40.9 104.7 L39.9 104.3 L39.6 103.2 L39.7 101.8 L40.3 100.2 L41.7 98.1 L42.9 96.2"/><path d="M41.6 89.5 L39.5 89.2 L37.2 88.8 L36.2 88.0 L34.2 87.4 L33.6 86.3 L33.8 85.2 L34.6 84.0 L35.9 82.8 L37.6 81.7 L39.8 80.6 L41.4 79.7 L43.1 78.9 L43.8 78.1 L44.5 77.4 L44.7 76.6 L43.6 75.6 L41.9 74.5 L39.6 73.1 L38.7 71.9 L36.5 70.2 L35.9 68.9 L35.3 67.6 L35.7 66.6 L35.9 65.5 L37.5 65.1 L39.2 64.8 L41.2 64.7 L43.7 65.1 L45.0 65.0"/><path d="M47.7 63.0 L47.1 61.6 L46.0 59.6 L44.4 57.0 L44.1 55.4 L43.5 53.5 L43.2 51.7 L43.6 50.6 L44.7 50.5 L46.0 50.7 L47.6 51.5 L49.5 52.9 L51.1 54.1 L52.4 55.0 L53.4 55.5 L54.4 56.2 L54.7 55.5 L55.1 54.9 L55.3 53.7 L55.2 51.5 L55.3 49.5 L55.5 47.7 L55.7 45.3 L56.3 44.1 L57.0 43.3 L57.8 42.7 L58.8 43.3 L59.7 44.7 L60.6 46.2 L61.4 48.8 L62.1 50.9 L62.7 52.4 L63.2 53.0 L63.7 53.5 L64.2 54.0 L65.0 52.4 L65.6 51.9 L66.7 49.9 L67.8 48.4 L69.1 46.4 L70.3 45.3 L71.4 44.7 L72.3 44.8 L72.9 45.8 L73.1 47.4 L73.1 49.5 L73.0 51.4 L72.7 53.5 L72.1 55.8 L71.9 57.3 L71.8 58.6 L72.6 58.5 L73.1 58.9 L74.4 58.3 L75.9 57.8"/><path d="M84.3 56.2 L84.4 57.4 L83.9 59.0 L82.9 60.9 L82.3 62.4 L80.5 64.5 L79.0 66.3 L78.8 67.3 L77.6 68.8 L78.1 69.4 L78.4 70.0 L79.8 70.3 L81.9 70.5 L83.9 70.8 L86.5 71.0 L88.4 71.6 L89.5 72.5 L90.5 73.4 L90.6 74.5 L89.1 75.8 L88.5 77.0 L86.2 78.2 L84.5 79.2"/><path d="M77.3 85.9 L78.1 86.8 L80.0 88.2 L80.8 89.2 L81.7 90.4 L82.6 91.7 L82.8 92.7 L82.2 93.4 L82.0 94.2 L80.6 94.4 L79.6 94.6 L78.1 94.5 L77.2 94.8 L75.7 94.5 L74.1 94.0 L72.4 93.3 L71.8 93.5 L70.6 93.0 L69.8 92.8 L70.2 93.9 L70.1 94.5 L69.8 94.8 L70.1 95.9 L70.7 97.7 L71.1 99.2 L71.7 101.2 L71.9 102.6 L72.2 104.5 L71.9 105.6 L71.3 105.9 L71.1 107.3 L70.5 107.7 L69.6 107.2 L68.5 106.1 L67.6 105.4 L66.6 104.1 L65.9 103.5"/><path d="M62.2 98.0 L61.9 98.7 L61.5 99.9 L60.9 101.7 L60.4 102.1 L59.7 103.9 L59.0 105.1 L58.0 107.0 L57.3 107.2 L56.4 108.2 L55.8 107.8 L54.9 108.4 L54.5 107.3 L54.2 106.2 L54.1 104.7 L53.8 103.7 L53.9 102.1 L54.5 99.9 L54.7 98.5 L55.1 96.8 L55.3 95.6 L55.0 95.4 L55.3 94.3 L54.5 94.6 L54.4 94.0 L53.2 94.7 L51.8 95.5 L50.6 95.9 L49.7 95.9 L47.6 97.0 L46.7 96.8 L44.9 97.3 L44.5 96.6 L43.3 96.5 L42.4 96.1 L42.6 95.0 L42.6 94.0 L43.5 92.7 L44.8 91.2 L45.7 89.9 L46.3 88.9 L47.8 87.7 L48.5 86.7 L49.4 85.9 L50.2 85.0 L50.6 84.4 L50.5 83.8 L50.4 83.3 L49.3 82.9 L47.9 82.5"/><path d="M39.4 76.5 L39.2 75.5 L40.8 74.9 L41.0 74.1 L43.0 73.8 L44.3 73.3 L46.0 73.1 L47.6 72.9 L48.4 72.6 L50.4 72.7 L51.0 72.4 L51.6 72.1 L52.0 71.7 L51.9 71.1 L51.2 70.2 L50.9 69.3 L49.5 67.7 L48.5 66.2 L47.6 64.8 L47.3 63.7 L46.3 61.9 L46.4 61.0 L46.1 59.6 L46.5 59.0 L46.8 58.1 L47.5 57.8 L48.7 58.1 L50.0 58.6 L51.2 59.2 L52.5 60.0 L53.9 61.2 L54.9 61.8 L55.7 62.4 L56.7 63.5 L57.0 63.0 L57.6 63.6 L57.9 63.2 L57.8 61.9 L58.0 61.1 L58.0 59.9 L58.1 58.3 L58.1 56.0 L58.3 54.5 L58.8 53.3 L59.2 52.4 L59.8 51.7 L60.4 50.9 L61.1 50.9 L61.8 50.6 L62.4 51.7 L63.0 52.9 L63.6 53.9"/><path d="M65.8 63.0 L66.4 62.5 L67.3 61.4 L68.1 60.6 L69.3 59.2 L70.2 58.7 L71.4 57.8 L72.6 56.9 L73.7 56.5 L74.9 56.0 L75.4 56.6 L75.9 57.1 L76.5 57.7 L76.0 59.3 L76.0 60.4 L75.7 61.7 L74.9 63.4 L74.0 65.1 L73.1 66.6 L72.2 68.0 L71.7 69.0 L72.0 69.3 L71.8 70.1 L71.9 70.6 L72.9 70.6 L74.0 70.7 L75.1 70.7 L76.5 70.7 L78.5 70.6 L79.9 70.8 L81.4 71.1"/><path d="M81.6 77.1 L80.7 77.9 L78.7 78.8 L77.7 79.5"/><path d="M48.6 62.9 L49.8 61.7 L51.0 61.2 L52.2 62.1 L53.4 64.4 L54.6 66.6 L55.8 68.3 L57.0 70.3 L58.2 70.2 L59.4 70.1 L60.6 68.0 L61.8 65.8 L63.0 64.0 L64.2 62.2 L65.4 61.2 L66.6 61.7 L67.8 63.2 L69.0 65.1 L70.2 67.5 L71.4 69.3 L72.6 70.7 L73.8 70.4 L75.0 69.1"/><path d="M48.6 78.4 L49.8 79.6 L51.0 79.5 L52.2 78.5 L53.4 76.9 L54.6 74.3 L55.8 72.0 L57.0 70.9 L58.2 70.7 L59.4 71.3 L60.6 73.0 L61.8 75.2 L63.0 76.9 L64.2 78.8 L65.4 79.4 L66.6 79.0 L67.8 77.5 L69.0 75.5 L70.2 73.3 L71.4 71.6 L72.6 70.7 L73.8 70.9 L75.0 72.1"/><path d="M48.6 88.5 L49.8 87.1 L51.0 85.4 L52.2 83.2 L53.4 81.4 L54.6 80.2 L55.8 79.7 L57.0 80.2 L58.2 82.0 L59.4 84.1 L60.6 86.4 L61.8 87.8 L63.0 88.8 L64.2 87.8 L65.4 86.5 L66.6 84.2 L67.8 81.9 L69.0 80.4 L70.2 79.9 L71.4 79.7 L72.6 81.3 L73.8 83.2 L75.0 85.2"/><path d="M48.6 97.6 L49.8 97.0 L51.0 95.7 L52.2 93.5 L53.4 91.1 L54.6 89.9 L55.8 88.3 L57.0 88.7 L58.2 90.3 L59.4 91.8 L60.6 93.8 L61.8 96.1 L63.0 97.3 L64.2 97.4 L65.4 96.8 L66.6 94.4 L67.8 92.2 L69.0 90.0 L70.2 88.9 L71.4 88.3 L72.6 89.1 L73.8 91.0 L75.0 92.9"/></g><g fill="none" stroke="#5a1628" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M96.9 90.9 L96.3 92.3 L96.4 93.9 L97.7 95.9 L99.1 98.0 L100.2 100.1 L101.5 102.4 L102.6 104.8 L103.2 107.0 L103.3 109.0 L101.7 110.1 L99.7 110.9 L97.6 111.5 L95.5 112.0 L92.8 111.9 L90.6 112.0 L89.5 112.9 L88.2 113.5 L88.1 115.2 L87.8 116.8 L88.6 119.6 L89.1 122.1 L89.3 124.6 L89.9 127.8 L89.0 129.1 L88.5 131.1 L87.2 131.9 L85.0 131.2 L83.0 130.5 L80.9 129.6 L78.9 128.3 L77.3 128.0 L75.8 127.3 L74.5 127.0 L73.9 128.7 L73.0 129.5 L72.6 132.4 L71.9 134.4 L71.1 136.5 L70.2 139.0 L69.2 141.1 L67.8 141.1 L66.4 141.1 L65.0 140.5 L63.5 138.6 L62.2 136.6 L61.1 134.5 L60.0 132.0"/><path d="M53.4 133.7 L51.9 134.9 L50.0 136.7 L48.4 137.5 L46.7 137.9 L45.1 138.1 L44.1 136.8 L43.7 134.2 L43.3 131.7 L43.1 129.2 L43.2 126.5 L43.1 124.2 L42.5 122.9 L41.9 121.5 L40.5 121.4 L38.9 121.4 L36.6 122.1 L34.8 122.0 L32.4 122.5 L29.8 122.9 L28.4 122.0 L27.2 120.9 L26.5 119.3 L27.2 116.7 L27.7 114.3 L28.6 111.7 L29.6 109.3 L30.8 106.8 L31.3 104.9 L30.9 103.4 L29.5 102.6 L28.5 101.4 L26.1 100.8 L23.8 99.9 L21.6 99.0 L19.4 97.9"/><path d="M24.7 83.7 L26.4 82.1 L26.5 80.6 L26.5 79.0 L25.5 77.4 L24.3 75.8 L22.2 73.9 L20.0 72.0 L18.9 70.0 L17.2 67.9 L16.5 65.9 L17.8 64.3 L18.4 62.6 L20.8 61.5 L23.2 60.6 L25.3 59.6 L28.0 59.1 L29.0 57.9 L30.5 57.0 L30.7 55.5 L30.9 54.0 L30.2 51.9 L28.5 49.0 L27.7 46.6 L27.3 44.3 L26.3 41.4 L27.0 39.8 L28.1 38.6 L29.5 37.8 L31.8 37.8"/><path d="M42.0 37.7 L42.7 36.5 L43.1 34.8 L42.9 32.0 L42.8 28.9 L43.2 26.5 L43.8 24.6 L44.7 23.1 L45.9 22.1 L47.3 21.7 L49.2 23.2 L50.8 23.9 L52.6 25.9 L54.3 27.9 L55.6 28.5 L56.8 29.3 L58.0 30.0 L58.9 28.9 L59.9 27.4 L61.0 25.4 L62.2 23.2 L63.5 21.6 L64.9 19.3 L66.3 18.8 L67.8 18.5 L69.0 19.9 L70.1 21.3 L71.1 23.2 L71.8 25.6 L72.5 27.9 L72.9 30.6"/><path d="M87.4 28.0 L88.4 29.4 L89.0 31.1 L89.7 32.7 L89.3 35.6 L89.0 38.1 L88.2 41.1 L87.7 43.5 L87.7 45.3 L88.4 46.5 L89.6 47.2 L91.1 47.8 L93.2 48.0 L95.7 48.0 L98.7 48.0 L100.4 48.9 L102.5 49.6 L102.8 51.5 L103.5 53.0 L102.6 55.4 L101.3 57.8 L99.8 60.2 L98.0 62.5 L97.5 64.3 L95.9 66.4 L96.0 67.9 L97.2 69.1 L98.0 70.5 L99.8 71.8 L102.7 73.1 L104.7 74.6 L106.8 76.2 L108.3 78.0"/><path d="M92.7 94.9 L94.9 97.1 L95.6 98.9 L97.1 101.2 L97.8 103.2 L97.5 104.7 L97.4 106.4 L95.7 107.1 L94.4 108.0 L92.5 108.5 L90.2 108.5 L87.4 108.0 L86.1 108.5 L84.1 108.2 L83.7 109.4 L82.9 110.1 L82.9 111.7 L83.2 113.6 L83.6 115.9 L84.3 118.6 L84.2 120.5 L84.2 122.8 L84.1 124.9 L83.0 125.7 L81.8 126.2 L80.5 126.5 L78.7 125.7 L76.9 124.6 L75.1 123.2 L73.4 121.9 L72.2 121.5 L71.0 120.7 L70.0 120.7 L69.3 121.7 L68.8 123.4 L68.3 125.8 L67.5 127.3 L66.7 129.5 L65.8 131.2 L64.7 132.8 L63.6 133.7 L62.4 133.6 L61.2 132.8 L60.1 131.0 L59.1 129.3 L58.2 127.3 L57.5 124.9 L56.8 123.1 L56.1 121.7 L55.2 121.7 L54.3 121.5 L53.3 121.8 L51.9 122.8"/><path d="M41.4 122.7 L41.2 120.8 L41.7 118.0 L42.1 115.6 L42.0 114.0 L42.3 112.0 L41.9 110.8 L40.8 110.4 L39.7 110.0 L37.5 110.3 L35.9 110.1 L33.4 110.5 L31.1 110.4 L29.6 109.7 L28.3 108.9 L27.8 107.4 L26.9 106.2 L27.9 104.0 L28.4 102.1 L30.4 99.6 L32.0 97.5 L32.6 95.8 L33.2 94.2 L34.2 92.6 L34.1 91.3 L33.1 90.3 L31.3 89.4 L29.3 88.4 L27.0 87.4 L25.3 86.1 L23.3 84.8 L22.5 83.3 L21.6 81.7 L21.5 80.1 L22.5 78.5 L24.5 77.0 L26.3 75.7 L27.9 74.4 L30.3 73.3 L31.6 72.2 L32.7 71.1 L33.2 69.9 L33.8 68.7"/><path d="M27.1 59.4 L26.3 57.4 L26.0 55.5 L27.0 54.3 L27.7 53.1 L29.1 52.1 L31.0 51.7 L33.7 52.0 L36.0 52.1 L37.6 51.8 L39.1 51.5 L40.7 51.4 L40.9 50.1 L41.3 49.1 L40.9 47.0 L40.3 44.5 L39.9 42.2 L39.5 39.7 L39.3 37.2 L39.8 35.6 L40.4 34.1 L41.5 33.5 L43.2 33.8 L44.8 34.2 L46.6 35.1 L48.3 36.2 L50.1 37.8 L51.5 38.5 L52.8 39.5 L53.8 39.7 L54.4 38.2 L55.0 37.1 L55.6 35.2 L56.3 33.2 L57.0 31.2 L57.9 29.3"/><path d="M65.6 31.4 L66.3 34.0 L67.0 36.0 L67.7 37.4 L68.3 38.8 L69.3 38.5 L70.3 38.5 L71.5 37.8 L72.9 36.6 L74.9 34.4 L76.4 33.7 L78.2 32.7 L79.6 32.7 L81.0 32.7 L82.0 33.6 L82.4 35.5 L82.5 37.6 L82.7 39.5 L82.5 41.8 L81.7 44.8 L81.9 46.2 L82.1 47.7 L82.3 49.0 L83.0 49.8 L84.3 50.2 L86.1 50.1 L88.7 49.5 L90.3 49.9 L92.5 49.9 L94.6 50.1 L96.1 51.0 L96.9 52.2 L96.5 54.2 L96.3 56.0 L94.8 58.3 L93.8 60.4 L92.5 62.4 L90.7 64.5 L89.9 66.1 L90.2 67.3 L90.3 68.6 L91.2 69.7 L93.0 70.6 L95.3 71.5 L96.6 72.8 L98.8 73.9 L100.8 75.3 L102.1 76.8 L102.2 78.4"/><path d="M88.6 86.0 L91.0 87.6 L92.7 89.2 L93.8 90.8 L94.7 92.4 L94.8 93.8 L94.3 95.0 L92.3 95.6 L90.7 96.3 L88.3 96.6 L85.5 96.5 L84.1 96.9 L82.3 97.0 L81.6 97.7 L82.1 99.1 L82.4 100.5 L83.9 102.8 L84.8 104.8 L85.8 107.0 L86.8 109.5 L86.5 110.8 L86.5 112.5 L85.0 112.7 L83.6 112.7 L82.2 112.8 L80.0 111.7 L77.7 110.4 L76.0 109.4 L75.2 109.7 L74.2 109.6 L73.8 110.6 L73.4 111.5 L73.7 114.1 L73.8 116.2 L73.8 118.6 L73.6 120.8 L73.2 122.7 L72.3 123.4 L71.2 123.5 L69.9 122.5 L68.7 121.8 L67.3 119.8 L66.2 118.0 L65.1 115.9"/><path d="M58.4 123.2 L57.2 124.4 L56.1 125.1 L55.1 124.4 L54.4 123.0 L53.9 121.1 L53.5 118.9 L53.4 116.4 L53.0 114.9 L53.0 112.7 L52.5 111.9 L52.2 110.8 L50.9 111.5 L49.4 112.8 L47.8 113.7 L46.0 114.8 L44.1 115.8 L42.7 116.0 L41.3 115.9 L40.5 115.1 L40.1 113.8 L40.4 111.8 L40.7 109.8 L42.2 106.9 L43.0 104.8 L43.7 102.9 L44.0 101.5 L43.5 100.7 L42.5 100.3 L40.6 100.4 L38.9 100.3 L35.9 100.9 L34.1 100.5 L31.7 100.3 L30.7 99.4 L30.2 98.2 L30.6 96.6 L31.2 95.0 L33.5 92.9 L34.8 91.3 L36.9 89.5 L37.9 88.1 L38.7 86.9"/><path d="M34.4 82.7 L31.9 81.6 L30.1 80.4 L28.3 79.1 L27.1 77.7 L27.8 76.3 L28.9 75.1 L30.4 74.0 L32.8 73.1 L34.6 72.2 L36.7 71.5 L38.9 71.0 L39.8 70.2 L39.5 69.1 L38.7 67.7 L37.8 66.2 L36.4 64.5 L34.3 62.2 L33.8 60.6 L32.9 58.8 L32.0 56.8 L32.9 55.8 L34.4 55.4 L35.8 54.9 L37.6 54.8 L40.3 55.4 L42.5 56.0 L44.3 56.4 L45.4 56.2 L45.4 54.9 L45.7 54.0 L44.9 51.8 L44.9 50.2"/><path d="M44.9 40.7 L46.4 41.2 L47.9 41.8 L49.5 43.0 L51.2 44.6 L52.8 46.2 L54.0 47.2 L54.6 46.7 L55.5 47.1 L55.9 45.7 L56.3 44.0 L56.6 41.6 L57.2 39.7 L57.8 37.4 L58.6 35.9 L59.5 34.6 L60.5 34.1 L61.6 35.2 L62.6 36.5 L63.4 39.2 L64.1 41.7 L64.8 43.2 L65.3 45.0 L65.9 45.9 L66.6 46.3 L67.5 45.5 L68.6 44.2 L70.0 42.4 L71.3 41.3"/><path d="M77.3 41.7 L77.1 44.0 L76.9 46.3 L76.3 48.9 L76.4 50.4 L76.4 51.9 L76.4 53.2 L77.2 53.6 L78.5 53.3 L80.5 52.6 L82.4 52.0 L84.8 51.2 L86.9 50.9 L88.2 51.3 L89.0 52.3 L89.7 53.3 L88.7 55.4 L87.9 57.4 L86.6 59.6 L85.3 61.6 L83.8 63.5 L83.3 64.9 L83.2 66.0 L84.2 66.6 L85.5 67.3 L87.7 67.6 L89.8 68.1 L92.2 68.7 L94.0 69.5 L95.3 70.6 L96.3 71.8 L96.0 73.2 L95.2 74.6 L93.4 76.2 L91.3 77.6 L88.8 78.8"/><path d="M82.0 85.6 L84.1 86.9 L85.7 88.3 L86.9 89.7 L88.5 91.3 L89.1 92.6 L88.2 93.5 L87.4 94.3 L86.7 95.1 L84.6 95.2 L82.2 95.0 L80.0 94.8 L78.8 95.0 L76.7 94.5 L76.4 95.2 L75.8 95.6 L76.2 96.8 L77.1 98.5 L77.9 100.2 L79.3 102.6 L79.8 104.3 L80.9 106.8 L80.5 107.8 L80.3 109.1 L79.4 109.5 L77.9 109.0 L76.7 108.8 L74.8 107.5 L73.2 106.3 L71.7 105.1 L70.5 104.3 L69.6 103.7 L69.2 104.1 L68.7 104.5 L68.6 105.8 L68.8 108.3"/><path d="M67.1 116.8 L66.1 116.5 L65.2 116.1 L64.4 115.6 L63.5 113.7 L62.6 111.3 L62.0 109.2 L61.4 108.4 L60.9 106.5 L60.4 106.4 L59.9 106.2 L59.2 107.1 L58.4 108.1 L57.3 110.3 L56.3 111.6 L55.1 113.4 L53.8 114.8 L52.7 115.4 L51.9 114.9 L51.1 114.6 L50.7 113.2 L50.7 111.1 L50.8 109.2 L51.6 106.2 L51.7 104.6 L52.1 102.8 L52.2 101.5 L51.8 101.0 L50.9 101.1 L49.9 101.4 L48.2 102.3 L46.1 103.4 L44.5 103.8 L42.3 104.7 L40.9 104.7 L39.9 104.3 L39.6 103.2 L39.7 101.8 L40.3 100.2 L41.7 98.1 L42.9 96.2"/><path d="M41.6 89.5 L39.5 89.2 L37.2 88.8 L36.2 88.0 L34.2 87.4 L33.6 86.3 L33.8 85.2 L34.6 84.0 L35.9 82.8 L37.6 81.7 L39.8 80.6 L41.4 79.7 L43.1 78.9 L43.8 78.1 L44.5 77.4 L44.7 76.6 L43.6 75.6 L41.9 74.5 L39.6 73.1 L38.7 71.9 L36.5 70.2 L35.9 68.9 L35.3 67.6 L35.7 66.6 L35.9 65.5 L37.5 65.1 L39.2 64.8 L41.2 64.7 L43.7 65.1 L45.0 65.0"/><path d="M47.7 63.0 L47.1 61.6 L46.0 59.6 L44.4 57.0 L44.1 55.4 L43.5 53.5 L43.2 51.7 L43.6 50.6 L44.7 50.5 L46.0 50.7 L47.6 51.5 L49.5 52.9 L51.1 54.1 L52.4 55.0 L53.4 55.5 L54.4 56.2 L54.7 55.5 L55.1 54.9 L55.3 53.7 L55.2 51.5 L55.3 49.5 L55.5 47.7 L55.7 45.3 L56.3 44.1 L57.0 43.3 L57.8 42.7 L58.8 43.3 L59.7 44.7 L60.6 46.2 L61.4 48.8 L62.1 50.9 L62.7 52.4 L63.2 53.0 L63.7 53.5 L64.2 54.0 L65.0 52.4 L65.6 51.9 L66.7 49.9 L67.8 48.4 L69.1 46.4 L70.3 45.3 L71.4 44.7 L72.3 44.8 L72.9 45.8 L73.1 47.4 L73.1 49.5 L73.0 51.4 L72.7 53.5 L72.1 55.8 L71.9 57.3 L71.8 58.6 L72.6 58.5 L73.1 58.9 L74.4 58.3 L75.9 57.8"/><path d="M84.3 56.2 L84.4 57.4 L83.9 59.0 L82.9 60.9 L82.3 62.4 L80.5 64.5 L79.0 66.3 L78.8 67.3 L77.6 68.8 L78.1 69.4 L78.4 70.0 L79.8 70.3 L81.9 70.5 L83.9 70.8 L86.5 71.0 L88.4 71.6 L89.5 72.5 L90.5 73.4 L90.6 74.5 L89.1 75.8 L88.5 77.0 L86.2 78.2 L84.5 79.2"/><path d="M77.3 85.9 L78.1 86.8 L80.0 88.2 L80.8 89.2 L81.7 90.4 L82.6 91.7 L82.8 92.7 L82.2 93.4 L82.0 94.2 L80.6 94.4 L79.6 94.6 L78.1 94.5 L77.2 94.8 L75.7 94.5 L74.1 94.0 L72.4 93.3 L71.8 93.5 L70.6 93.0 L69.8 92.8 L70.2 93.9 L70.1 94.5 L69.8 94.8 L70.1 95.9 L70.7 97.7 L71.1 99.2 L71.7 101.2 L71.9 102.6 L72.2 104.5 L71.9 105.6 L71.3 105.9 L71.1 107.3 L70.5 107.7 L69.6 107.2 L68.5 106.1 L67.6 105.4 L66.6 104.1 L65.9 103.5"/><path d="M62.2 98.0 L61.9 98.7 L61.5 99.9 L60.9 101.7 L60.4 102.1 L59.7 103.9 L59.0 105.1 L58.0 107.0 L57.3 107.2 L56.4 108.2 L55.8 107.8 L54.9 108.4 L54.5 107.3 L54.2 106.2 L54.1 104.7 L53.8 103.7 L53.9 102.1 L54.5 99.9 L54.7 98.5 L55.1 96.8 L55.3 95.6 L55.0 95.4 L55.3 94.3 L54.5 94.6 L54.4 94.0 L53.2 94.7 L51.8 95.5 L50.6 95.9 L49.7 95.9 L47.6 97.0 L46.7 96.8 L44.9 97.3 L44.5 96.6 L43.3 96.5 L42.4 96.1 L42.6 95.0 L42.6 94.0 L43.5 92.7 L44.8 91.2 L45.7 89.9 L46.3 88.9 L47.8 87.7 L48.5 86.7 L49.4 85.9 L50.2 85.0 L50.6 84.4 L50.5 83.8 L50.4 83.3 L49.3 82.9 L47.9 82.5"/><path d="M39.4 76.5 L39.2 75.5 L40.8 74.9 L41.0 74.1 L43.0 73.8 L44.3 73.3 L46.0 73.1 L47.6 72.9 L48.4 72.6 L50.4 72.7 L51.0 72.4 L51.6 72.1 L52.0 71.7 L51.9 71.1 L51.2 70.2 L50.9 69.3 L49.5 67.7 L48.5 66.2 L47.6 64.8 L47.3 63.7 L46.3 61.9 L46.4 61.0 L46.1 59.6 L46.5 59.0 L46.8 58.1 L47.5 57.8 L48.7 58.1 L50.0 58.6 L51.2 59.2 L52.5 60.0 L53.9 61.2 L54.9 61.8 L55.7 62.4 L56.7 63.5 L57.0 63.0 L57.6 63.6 L57.9 63.2 L57.8 61.9 L58.0 61.1 L58.0 59.9 L58.1 58.3 L58.1 56.0 L58.3 54.5 L58.8 53.3 L59.2 52.4 L59.8 51.7 L60.4 50.9 L61.1 50.9 L61.8 50.6 L62.4 51.7 L63.0 52.9 L63.6 53.9"/><path d="M65.8 63.0 L66.4 62.5 L67.3 61.4 L68.1 60.6 L69.3 59.2 L70.2 58.7 L71.4 57.8 L72.6 56.9 L73.7 56.5 L74.9 56.0 L75.4 56.6 L75.9 57.1 L76.5 57.7 L76.0 59.3 L76.0 60.4 L75.7 61.7 L74.9 63.4 L74.0 65.1 L73.1 66.6 L72.2 68.0 L71.7 69.0 L72.0 69.3 L71.8 70.1 L71.9 70.6 L72.9 70.6 L74.0 70.7 L75.1 70.7 L76.5 70.7 L78.5 70.6 L79.9 70.8 L81.4 71.1"/><path d="M81.6 77.1 L80.7 77.9 L78.7 78.8 L77.7 79.5"/><path d="M48.6 62.9 L49.8 61.7 L51.0 61.2 L52.2 62.1 L53.4 64.4 L54.6 66.6 L55.8 68.3 L57.0 70.3 L58.2 70.2 L59.4 70.1 L60.6 68.0 L61.8 65.8 L63.0 64.0 L64.2 62.2 L65.4 61.2 L66.6 61.7 L67.8 63.2 L69.0 65.1 L70.2 67.5 L71.4 69.3 L72.6 70.7 L73.8 70.4 L75.0 69.1"/><path d="M48.6 78.4 L49.8 79.6 L51.0 79.5 L52.2 78.5 L53.4 76.9 L54.6 74.3 L55.8 72.0 L57.0 70.9 L58.2 70.7 L59.4 71.3 L60.6 73.0 L61.8 75.2 L63.0 76.9 L64.2 78.8 L65.4 79.4 L66.6 79.0 L67.8 77.5 L69.0 75.5 L70.2 73.3 L71.4 71.6 L72.6 70.7 L73.8 70.9 L75.0 72.1"/><path d="M48.6 88.5 L49.8 87.1 L51.0 85.4 L52.2 83.2 L53.4 81.4 L54.6 80.2 L55.8 79.7 L57.0 80.2 L58.2 82.0 L59.4 84.1 L60.6 86.4 L61.8 87.8 L63.0 88.8 L64.2 87.8 L65.4 86.5 L66.6 84.2 L67.8 81.9 L69.0 80.4 L70.2 79.9 L71.4 79.7 L72.6 81.3 L73.8 83.2 L75.0 85.2"/><path d="M48.6 97.6 L49.8 97.0 L51.0 95.7 L52.2 93.5 L53.4 91.1 L54.6 89.9 L55.8 88.3 L57.0 88.7 L58.2 90.3 L59.4 91.8 L60.6 93.8 L61.8 96.1 L63.0 97.3 L64.2 97.4 L65.4 96.8 L66.6 94.4 L67.8 92.2 L69.0 90.0 L70.2 88.9 L71.4 88.3 L72.6 89.1 L73.8 91.0 L75.0 92.9"/></g><rect width="200" height="200" fill="url(#hShade)"/></g><g clip-path="url(#hR)"><g fill="none" stroke="#f9d0d8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".6" transform="translate(-1.4 -1.6)"><path d="M176.6 110.7 L174.5 111.3 L172.4 111.9 L169.4 111.7 L167.8 112.3 L165.7 112.4 L164.3 113.0 L164.0 114.4 L163.9 116.2 L163.9 118.0 L163.9 120.0 L164.9 123.3 L164.8 125.5 L165.0 128.1 L164.6 130.2 L163.5 131.3 L162.3 132.3 L160.7 132.4 L158.7 131.8 L156.7 130.9 L155.0 130.4 L153.0 129.1 L151.6 128.7 L149.9 127.5 L148.9 127.9 L148.0 128.6 L147.4 130.8 L146.7 132.6 L145.9 134.9 L145.0 136.8 L143.9 138.5 L142.8 140.4 L141.5 141.2 L140.2 141.3 L138.8 141.3"/><path d="M132.7 131.6 L131.8 130.7 L130.8 130.0 L129.8 129.6 L128.6 129.8 L126.9 131.5 L125.4 132.2 L123.4 133.9 L121.7 134.6 L119.6 136.1 L118.1 135.7 L116.9 134.9 L116.0 133.5 L115.2 131.8 L114.8 129.8 L115.1 126.7 L115.4 124.0 L115.3 121.9 L115.0 120.2 L115.0 118.2 L114.0 117.4 L112.6 117.1 L111.3 116.5 L108.8 116.9 L106.7 116.7 L104.7 116.4 L102.7 116.0 L100.3 115.7 L99.4 114.2 L98.9 112.5"/><path d="M104.1 94.6 L103.1 93.4 L100.9 92.3 L99.3 91.0 L96.9 89.8 L94.5 88.4 L93.0 86.8 L92.4 85.0 L92.0 83.2 L92.0 81.3 L93.0 79.5 L95.3 77.8 L96.5 76.1 L99.4 74.7 L101.3 73.3 L102.8 71.9 L103.4 70.5 L103.5 69.0 L102.9 67.3 L102.6 65.6 L100.7 63.4 L99.8 61.4 L98.0 58.9 L97.2 56.8 L96.5 54.6 L96.9 52.8 L97.0 50.9 L99.0 50.0 L100.3 48.9 L102.9 48.6 L105.1 48.2 L107.3 47.9 L109.3 47.7 L110.5 46.9 L111.5 46.0 L112.4 45.1 L112.4 43.2 L111.7 40.6 L111.8 38.6 L111.3 35.8 L111.1 33.3 L111.0 30.6 L112.1 29.5 L112.8 27.9"/><path d="M126.7 32.5 L127.4 31.1 L128.4 30.6 L129.0 28.4 L129.7 26.5 L130.6 24.4 L131.4 21.8 L132.5 20.1 L133.8 19.1 L135.1 18.0 L136.5 18.4 L137.9 19.1 L139.2 20.7 L140.4 22.4 L141.5 25.2 L142.5 26.9 L143.3 29.1 L144.3 29.6 L145.3 30.2 L146.5 30.0 L147.6 30.1 L149.2 28.6 L150.9 27.3 L152.6 26.3 L154.5 25.2 L156.6 23.9 L158.2 24.1 L159.2 25.3 L160.4 26.2 L160.9 28.4 L160.9 31.0 L161.0 33.4 L160.6 36.3 L160.5 38.6 L160.4 40.7 L161.3 41.7 L162.0 42.7 L163.5 43.1 L165.1 43.4 L167.1 43.4 L169.3 43.4 L172.0 43.3 L173.8 43.9 L175.6 44.6 L176.9 45.8 L177.1 47.7 L177.2 49.6 L176.0 52.3 L175.1 54.6"/><path d="M175.1 68.2 L177.2 69.4 L180.2 70.6 L181.4 72.2 L183.3 73.8 L184.1 75.6 L184.5 77.4 L183.5 79.3"/><path d="M173.5 101.3 L172.1 102.2 L170.4 103.0 L168.8 103.7 L167.0 104.2 L164.7 104.3 L163.6 105.0 L162.2 105.4 L161.2 106.2 L160.9 107.4 L160.4 108.3 L159.9 109.4 L160.2 111.3 L160.6 113.4 L160.4 114.8 L160.7 117.1 L160.6 118.9 L160.6 120.9 L160.3 122.8 L160.2 124.9 L159.1 125.6 L158.3 126.8 L156.7 126.6 L155.4 126.9 L153.8 126.4 L152.2 125.8 L151.0 125.7 L149.2 124.0 L148.1 123.9 L146.6 122.5 L145.5 122.1 L144.4 121.5 L143.6 122.0 L142.8 122.5 L141.9 122.6 L141.1 123.5 L140.3 125.0 L139.4 126.6 L138.4 128.5 L137.3 130.0 L136.1 131.4 L134.9 132.2 L133.6 133.1 L132.4 133.3 L131.2 133.2 L130.1 132.1"/><path d="M125.6 122.6 L125.6 120.2 L124.8 119.4 L124.2 118.4 L123.9 116.9 L122.9 116.8 L121.8 116.7 L120.7 116.5 L119.0 117.0 L117.5 117.1 L116.0 117.1 L114.0 117.5 L112.1 117.6 L110.3 117.6 L109.0 116.9 L107.9 116.0 L107.2 114.7 L106.4 113.5 L106.1 111.9 L106.4 109.9 L106.7 108.0 L107.6 105.7 L108.5 103.7 L108.7 102.0 L109.7 100.1 L110.6 98.3 L110.4 97.0 L110.9 95.4 L110.3 94.4 L109.3 93.4 L108.8 92.2 L106.8 91.4 L105.8 90.3 L104.2 89.2 L102.4 88.0 L100.4 86.8 L100.0 85.3 L98.5 83.9 L98.2 82.3 L97.5 80.7 L97.5 79.1 L98.4 77.5 L99.8 76.1 L100.5 74.6 L102.4 73.3 L104.3 72.1 L105.7 71.0 L107.4 70.0 L108.5 68.9"/><path d="M108.4 58.6 L107.4 56.6 L106.6 54.5 L106.0 52.5 L105.7 50.6 L105.5 48.7 L105.9 47.2 L107.0 46.2 L107.7 44.9 L108.6 43.8 L110.6 43.8 L112.2 43.5 L113.9 43.5 L115.6 43.5 L117.3 43.8 L118.7 43.7 L120.4 44.2 L121.4 43.8 L122.4 43.5 L123.3 43.1 L124.1 42.6 L124.4 41.1 L124.8 39.5 L125.2 38.0 L125.4 35.7 L126.0 33.9 L126.3 31.5 L127.1 30.0"/><path d="M134.0 28.2 L135.2 28.8 L136.4 30.4 L137.5 32.3 L138.6 32.9 L139.5 34.6 L140.4 35.6 L141.2 36.9 L142.1 37.3 L142.8 38.2 L143.8 38.0 L144.9 37.3 L145.9 37.0 L147.2 36.1 L148.4 35.6 L150.0 34.2 L151.7 33.0 L153.1 32.8 L154.5 32.7 L156.1 32.2 L157.5 32.4 L158.1 33.9 L158.9 35.1 L159.6 36.4 L159.8 38.5 L160.3 39.8 L160.0 42.2 L160.2 43.9 L159.5 46.5 L159.2 48.4"/><path d="M161.7 53.5 L162.9 54.1 L164.5 54.4 L165.6 55.2 L168.2 55.1 L169.5 56.0 L171.2 56.6 L172.9 57.4 L174.1 58.5 L175.2 59.7 L175.7 61.2 L176.2 62.6 L175.9 64.4 L175.7 66.1 L174.4 68.0 L173.1 69.8 L171.9 71.5 L170.6 73.1 L168.9 74.7 L168.3 76.1 L168.2 77.4 L167.7 78.7"/><path d="M171.8 90.1 L170.5 91.1 L168.2 91.8 L166.5 92.6 L164.5 93.1 L161.7 93.3 L160.7 94.0 L159.6 94.6 L158.9 95.3 L158.9 96.5 L159.6 97.9 L160.8 99.9 L162.5 102.2 L163.2 104.0 L163.9 106.0 L164.6 108.0 L164.3 109.4 L163.7 110.5 L162.3 110.9 L160.6 110.7 L158.5 110.1 L157.0 110.0 L155.0 109.2 L153.1 108.3 L152.0 108.2 L151.2 108.5 L150.7 109.2 L150.8 110.9 L150.8 112.7 L150.8 114.5 L150.9 116.8 L151.0 119.3 L150.5 120.8 L150.2 122.9 L149.0 122.7 L148.0 123.2 L146.7 122.3 L145.4 121.3 L144.0 119.2 L142.8 117.6 L141.9 116.8 L140.9 115.4 L140.1 114.1 L139.4 114.4 L138.7 114.6 L138.0 116.0 L137.2 117.8 L136.2 120.5 L135.2 121.7 L134.1 123.2 L132.9 124.1"/><path d="M129.3 121.7 L128.8 119.8 L128.7 117.4 L128.5 115.2 L128.6 112.8 L128.4 111.4 L127.9 110.7 L127.2 110.4 L126.0 110.9 L124.3 112.2 L122.7 113.0 L121.1 113.6 L119.1 114.6 L117.1 115.4 L115.8 115.2 L115.0 114.3 L114.6 113.0 L114.6 111.3 L115.4 109.0 L116.3 106.6 L117.1 104.6 L118.2 102.4 L119.0 100.6 L118.9 99.5 L118.4 98.8 L117.6 98.2 L116.1 97.9 L114.0 97.9 L111.8 97.8 L109.1 97.7 L107.6 97.0 L105.9 96.3 L105.1 95.2 L105.2 93.8 L106.0 92.1 L107.2 90.5 L108.8 88.8 L110.3 87.3 L111.8 85.9 L113.3 84.6 L114.6 83.4 L115.0 82.3 L114.7 81.3 L113.0 80.3 L111.7 79.2 L110.1 78.0 L107.8 76.6 L106.2 75.2 L105.0 73.7 L103.9 72.2 L104.1 70.8 L105.2 69.7 L106.2 68.6 L108.7 68.0 L110.1 67.2 L113.0 67.0 L114.5 66.4"/><path d="M113.1 56.5 L111.8 54.2 L111.5 52.4 L111.4 50.8 L112.4 50.1 L113.5 49.4 L114.8 49.1 L116.7 49.4 L118.9 50.3 L120.4 50.6 L122.4 51.5 L123.7 51.8 L124.6 51.7 L125.0 50.8 L125.5 50.0 L125.3 48.1 L125.1 45.9 L125.0 43.5 L125.1 41.6 L125.3 39.6 L125.8 37.9 L126.5 36.9 L127.6 36.6 L129.0 37.6 L130.2 38.4 L131.5 39.9 L132.9 41.9 L134.0 43.7 L134.8 44.2 L135.8 45.9 L136.4 45.7 L137.1 45.4 L137.8 44.5 L138.6 42.6 L139.5 40.8 L140.5 38.7 L141.7 36.5 L142.8 36.2 L143.9 35.3 L145.0 35.2 L145.9 36.2 L146.4 38.3 L146.8 40.1 L147.1 42.3 L147.5 44.0 L147.4 46.4 L147.5 48.1 L148.0 48.9 L148.7 49.2"/><path d="M156.0 45.5 L157.7 45.0 L159.2 44.8 L160.6 45.1 L161.4 45.9 L161.3 47.7 L160.6 50.0 L160.3 51.9 L159.5 54.0 L158.3 56.4 L157.8 58.0 L157.2 59.7 L157.4 60.6 L158.1 61.3 L159.4 61.7 L161.3 61.7 L163.2 62.0 L165.4 62.2 L167.5 62.5 L168.8 63.4 L170.3 64.1 L170.9 65.4 L170.2 67.0 L170.0 68.4 L168.1 70.2 L166.6 71.8 L164.9 73.3 L163.5 74.7 L162.3 75.9 L161.4 77.0 L161.9 78.0 L162.1 79.1"/><path d="M158.8 93.2 L160.6 95.1 L161.5 96.6 L162.0 98.1 L162.5 99.5 L162.3 100.7 L161.1 101.1 L160.3 101.8 L159.1 102.1 L157.5 102.1 L156.0 101.9 L154.2 101.4 L152.6 101.0 L150.8 100.1 L149.9 100.1 L149.5 100.6 L149.1 101.1 L148.8 101.8 L148.6 102.7 L149.1 104.6 L149.2 106.2 L149.5 108.2 L149.7 110.1 L149.7 112.1 L149.4 113.4 L149.0 114.8 L148.2 115.1 L147.3 115.2 L146.3 115.1 L145.2 114.2 L143.9 112.6 L143.1 112.1 L141.9 110.0 L141.1 108.8 L140.3 107.2 L139.6 106.5 L139.1 106.7 L138.6 106.1 L138.0 106.6 L137.5 108.1 L136.8 108.8 L136.1 110.7 L135.2 112.1 L134.2 113.9 L133.3 114.8 L132.3 115.6 L131.4 116.0 L130.4 116.0 L129.8 115.1 L129.2 114.2 L128.8 112.8 L128.6 111.3 L128.4 109.8 L128.4 108.0 L128.7 105.7 L128.9 104.1"/><path d="M126.2 102.1 L125.1 102.3 L123.3 103.2 L121.9 103.7 L120.3 104.0 L118.3 104.7 L117.5 104.2 L116.2 104.0 L115.3 103.4 L115.2 102.2 L115.1 101.0 L116.1 99.1 L116.4 97.8 L118.3 95.6 L118.7 94.4 L120.1 92.7 L121.4 91.2 L121.7 90.3 L121.2 89.7 L121.2 88.8 L120.4 88.3 L119.2 87.8 L118.5 87.1 L116.5 86.7 L114.5 86.1 L112.4 85.5 L110.9 84.6 L110.5 83.6 L109.0 82.6 L109.3 81.4 L109.9 80.3 L111.0 79.2 L111.9 78.2 L113.3 77.3 L115.1 76.5 L117.0 75.8 L117.9 75.0 L119.7 74.5 L120.8 73.9 L120.8 73.1 L121.3 72.5 L120.7 71.5 L120.2 70.4 L119.0 69.1 L117.1 67.3 L116.2 65.9"/><path d="M115.4 58.1 L116.9 58.0 L118.6 58.1 L120.4 58.6 L122.2 59.1 L123.7 59.5 L124.9 59.7 L126.3 60.2 L126.6 59.6 L127.3 59.4 L127.5 58.7 L127.4 57.4 L127.1 55.8 L127.0 54.2 L126.4 51.8 L126.4 50.2 L126.6 48.8 L126.8 47.2 L126.9 45.3 L127.7 44.9 L128.7 45.0 L129.6 44.8 L130.9 46.2 L131.8 46.5 L132.9 47.8 L133.9 49.5 L134.9 51.5 L135.6 52.4 L136.3 52.8 L136.9 53.6 L137.4 54.0 L137.9 53.5 L138.5 52.8 L139.1 51.1 L139.8 49.9 L140.7 48.1 L141.7 46.2 L142.7 44.9 L143.6 44.3 L144.7 43.5 L145.4 44.2 L146.4 43.9 L147.0 45.0 L147.3 46.7 L147.6 48.1 L147.5 50.5 L147.7 51.8"/><path d="M148.6 58.0 L149.6 57.7 L150.7 57.5 L151.7 57.4 L153.4 56.6 L155.4 55.8 L157.1 55.3 L158.4 55.4 L159.1 56.1 L160.2 56.5 L160.6 57.5 L160.4 58.8 L160.1 60.3 L159.6 61.8 L158.5 63.5 L157.3 65.2 L156.3 66.7 L155.8 67.8 L154.8 69.2 L154.6 70.1 L154.9 70.8 L154.6 71.7 L156.4 72.0 L157.0 72.7 L158.7 73.1 L161.0 73.6 L162.8 74.2 L164.2 75.0 L165.4 76.0 L166.5 77.0 L166.6 78.1 L166.2 79.2"/><path d="M151.0 84.5 L152.1 85.4 L153.5 86.4 L155.3 87.7 L156.0 88.7 L157.0 89.9 L157.7 91.1 L158.7 92.4 L158.7 93.4 L158.2 94.1 L157.1 94.4 L155.9 94.6 L155.0 94.9 L153.9 95.1 L151.7 94.3 L150.3 94.0 L149.0 93.7 L148.1 93.6 L147.2 93.4 L146.0 92.9 L145.7 93.2 L145.7 93.8 L146.1 95.1 L146.0 95.6 L146.6 97.2 L147.1 99.0 L147.1 99.9 L147.8 102.2 L147.8 103.6 L147.6 104.5 L147.7 106.2 L147.1 106.8 L146.6 107.4 L145.8 107.3 L145.0 107.0 L144.1 106.4 L143.2 105.4"/><path d="M138.4 98.7 L138.0 98.8 L137.6 99.7 L137.2 100.0 L136.6 101.7 L136.0 103.2 L135.3 104.7 L134.5 105.9 L133.6 107.3 L132.9 107.4 L132.0 108.2 L131.4 107.8 L130.7 107.6 L130.3 106.6 L129.9 105.9 L129.8 104.3 L129.7 103.2 L130.1 101.0 L130.4 99.4 L130.5 98.1 L131.0 96.5 L131.3 95.2 L131.2 94.6 L130.9 94.3 L130.4 94.3 L129.5 94.6 L129.0 94.5 L127.4 95.4 L126.0 95.9 L125.1 96.0 L123.6 96.4 L122.0 96.8 L120.6 97.0 L120.0 96.4 L119.1 96.0 L118.9 95.2 L118.3 94.6 L119.4 93.1 L119.6 92.1 L120.8 90.7 L121.6 89.5 L123.2 88.2 L123.8 87.2 L124.7 86.3"/><path d="M122.9 81.7 L120.6 81.2 L119.4 80.5 L118.2 79.7 L116.5 78.9 L116.5 78.0 L115.7 77.1 L115.2 76.2 L115.6 75.3 L116.6 74.7 L117.9 74.1 L119.1 73.6 L120.3 73.1 L122.3 73.0 L123.0 72.5 L124.9 72.5 L126.4 72.6 L126.7 72.1 L127.9 72.1 L127.7 71.4 L127.8 70.9 L127.1 69.9 L126.3 68.8 L125.6 67.6 L124.4 66.0 L123.9 64.7 L123.1 63.2 L122.8 62.0 L122.5 60.7 L122.2 59.4 L122.5 58.6 L122.9 57.9 L123.6 57.5 L125.2 58.3 L126.3 58.7 L127.1 58.7 L128.5 59.8 L130.0 61.1 L131.2 62.1 L131.7 62.2 L132.7 63.1 L133.0 62.8 L133.5 63.1 L133.8 62.8 L134.0 62.0 L134.0 61.0"/><path d="M134.9 53.3 L135.4 51.6 L135.9 50.8 L136.7 51.1 L137.3 50.5 L138.0 50.6 L138.6 51.6 L139.2 52.8 L139.7 54.8 L140.1 55.7 L140.5 57.2 L140.6 59.0 L140.7 60.7 L140.9 61.6 L141.3 61.8 L141.4 62.7 L141.7 63.1 L142.2 62.6 L142.8 62.1 L143.7 61.3 L144.7 60.3 L146.0 58.7 L147.1 57.9 L148.1 57.5 L149.7 56.2 L150.7 55.9 L151.3 56.4 L152.2 56.5 L152.3 57.6 L152.5 58.5 L152.0 60.2 L152.1 61.0 L150.8 63.2 L150.5 64.4 L150.0 65.7 L148.7 67.4 L147.9 68.7 L147.8 69.4 L148.0 69.8 L147.9 70.5 L148.8 70.5 L149.2 70.9 L150.2 71.0 L152.0 70.8 L153.0 71.1 L155.0 71.0 L156.3 71.3 L158.3 71.5 L159.3 72.0 L160.2 72.7 L160.3 73.6 L160.2 74.5"/><path d="M124.6 69.0 L125.8 70.7 L127.0 70.0 L128.2 68.8 L129.4 67.2 L130.6 65.5 L131.8 63.3 L133.0 61.8 L134.2 61.9 L135.4 62.7 L136.6 64.2 L137.8 66.2 L139.0 68.5 L140.2 69.6 L141.4 70.3 L142.6 69.7 L143.8 67.9 L145.0 65.8 L146.2 63.7 L147.4 62.1 L148.6 61.3 L149.8 62.3 L151.0 63.3"/><path d="M124.6 72.5 L125.8 74.6 L127.0 77.4 L128.2 79.0 L129.4 79.2 L130.6 79.2 L131.8 77.8 L133.0 75.3 L134.2 73.7 L135.4 71.9 L136.6 70.6 L137.8 70.3 L139.0 71.5 L140.2 74.0 L141.4 76.4 L142.6 77.8 L143.8 79.2 L145.0 79.7 L146.2 78.2 L147.4 76.7 L148.6 74.6 L149.8 72.2 L151.0 70.7"/><path d="M124.6 83.4 L125.8 85.7 L127.0 87.3 L128.2 88.6 L129.4 88.5 L130.6 87.1 L131.8 85.4 L133.0 82.6 L134.2 81.3 L135.4 80.1 L136.6 79.6 L137.8 80.9 L139.0 82.6 L140.2 84.9 L141.4 87.0 L142.6 88.4 L143.8 88.2 L145.0 87.5 L146.2 86.4 L147.4 83.9 L148.6 81.5 L149.8 80.1 L151.0 79.8"/><path d="M124.6 97.4 L125.8 96.2 L127.0 94.2 L128.2 91.5 L129.4 89.5 L130.6 88.4 L131.8 88.9 L133.0 89.8 L134.2 91.7 L135.4 93.5 L136.6 95.9 L137.8 97.5 L139.0 97.1 L140.2 96.5 L141.4 94.7 L142.6 92.4 L143.8 90.9 L145.0 89.2 L146.2 88.7 L147.4 89.1 L148.6 90.4 L149.8 92.7 L151.0 95.2"/></g><g fill="none" stroke="#5a1628" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M176.6 110.7 L174.5 111.3 L172.4 111.9 L169.4 111.7 L167.8 112.3 L165.7 112.4 L164.3 113.0 L164.0 114.4 L163.9 116.2 L163.9 118.0 L163.9 120.0 L164.9 123.3 L164.8 125.5 L165.0 128.1 L164.6 130.2 L163.5 131.3 L162.3 132.3 L160.7 132.4 L158.7 131.8 L156.7 130.9 L155.0 130.4 L153.0 129.1 L151.6 128.7 L149.9 127.5 L148.9 127.9 L148.0 128.6 L147.4 130.8 L146.7 132.6 L145.9 134.9 L145.0 136.8 L143.9 138.5 L142.8 140.4 L141.5 141.2 L140.2 141.3 L138.8 141.3"/><path d="M132.7 131.6 L131.8 130.7 L130.8 130.0 L129.8 129.6 L128.6 129.8 L126.9 131.5 L125.4 132.2 L123.4 133.9 L121.7 134.6 L119.6 136.1 L118.1 135.7 L116.9 134.9 L116.0 133.5 L115.2 131.8 L114.8 129.8 L115.1 126.7 L115.4 124.0 L115.3 121.9 L115.0 120.2 L115.0 118.2 L114.0 117.4 L112.6 117.1 L111.3 116.5 L108.8 116.9 L106.7 116.7 L104.7 116.4 L102.7 116.0 L100.3 115.7 L99.4 114.2 L98.9 112.5"/><path d="M104.1 94.6 L103.1 93.4 L100.9 92.3 L99.3 91.0 L96.9 89.8 L94.5 88.4 L93.0 86.8 L92.4 85.0 L92.0 83.2 L92.0 81.3 L93.0 79.5 L95.3 77.8 L96.5 76.1 L99.4 74.7 L101.3 73.3 L102.8 71.9 L103.4 70.5 L103.5 69.0 L102.9 67.3 L102.6 65.6 L100.7 63.4 L99.8 61.4 L98.0 58.9 L97.2 56.8 L96.5 54.6 L96.9 52.8 L97.0 50.9 L99.0 50.0 L100.3 48.9 L102.9 48.6 L105.1 48.2 L107.3 47.9 L109.3 47.7 L110.5 46.9 L111.5 46.0 L112.4 45.1 L112.4 43.2 L111.7 40.6 L111.8 38.6 L111.3 35.8 L111.1 33.3 L111.0 30.6 L112.1 29.5 L112.8 27.9"/><path d="M126.7 32.5 L127.4 31.1 L128.4 30.6 L129.0 28.4 L129.7 26.5 L130.6 24.4 L131.4 21.8 L132.5 20.1 L133.8 19.1 L135.1 18.0 L136.5 18.4 L137.9 19.1 L139.2 20.7 L140.4 22.4 L141.5 25.2 L142.5 26.9 L143.3 29.1 L144.3 29.6 L145.3 30.2 L146.5 30.0 L147.6 30.1 L149.2 28.6 L150.9 27.3 L152.6 26.3 L154.5 25.2 L156.6 23.9 L158.2 24.1 L159.2 25.3 L160.4 26.2 L160.9 28.4 L160.9 31.0 L161.0 33.4 L160.6 36.3 L160.5 38.6 L160.4 40.7 L161.3 41.7 L162.0 42.7 L163.5 43.1 L165.1 43.4 L167.1 43.4 L169.3 43.4 L172.0 43.3 L173.8 43.9 L175.6 44.6 L176.9 45.8 L177.1 47.7 L177.2 49.6 L176.0 52.3 L175.1 54.6"/><path d="M175.1 68.2 L177.2 69.4 L180.2 70.6 L181.4 72.2 L183.3 73.8 L184.1 75.6 L184.5 77.4 L183.5 79.3"/><path d="M173.5 101.3 L172.1 102.2 L170.4 103.0 L168.8 103.7 L167.0 104.2 L164.7 104.3 L163.6 105.0 L162.2 105.4 L161.2 106.2 L160.9 107.4 L160.4 108.3 L159.9 109.4 L160.2 111.3 L160.6 113.4 L160.4 114.8 L160.7 117.1 L160.6 118.9 L160.6 120.9 L160.3 122.8 L160.2 124.9 L159.1 125.6 L158.3 126.8 L156.7 126.6 L155.4 126.9 L153.8 126.4 L152.2 125.8 L151.0 125.7 L149.2 124.0 L148.1 123.9 L146.6 122.5 L145.5 122.1 L144.4 121.5 L143.6 122.0 L142.8 122.5 L141.9 122.6 L141.1 123.5 L140.3 125.0 L139.4 126.6 L138.4 128.5 L137.3 130.0 L136.1 131.4 L134.9 132.2 L133.6 133.1 L132.4 133.3 L131.2 133.2 L130.1 132.1"/><path d="M125.6 122.6 L125.6 120.2 L124.8 119.4 L124.2 118.4 L123.9 116.9 L122.9 116.8 L121.8 116.7 L120.7 116.5 L119.0 117.0 L117.5 117.1 L116.0 117.1 L114.0 117.5 L112.1 117.6 L110.3 117.6 L109.0 116.9 L107.9 116.0 L107.2 114.7 L106.4 113.5 L106.1 111.9 L106.4 109.9 L106.7 108.0 L107.6 105.7 L108.5 103.7 L108.7 102.0 L109.7 100.1 L110.6 98.3 L110.4 97.0 L110.9 95.4 L110.3 94.4 L109.3 93.4 L108.8 92.2 L106.8 91.4 L105.8 90.3 L104.2 89.2 L102.4 88.0 L100.4 86.8 L100.0 85.3 L98.5 83.9 L98.2 82.3 L97.5 80.7 L97.5 79.1 L98.4 77.5 L99.8 76.1 L100.5 74.6 L102.4 73.3 L104.3 72.1 L105.7 71.0 L107.4 70.0 L108.5 68.9"/><path d="M108.4 58.6 L107.4 56.6 L106.6 54.5 L106.0 52.5 L105.7 50.6 L105.5 48.7 L105.9 47.2 L107.0 46.2 L107.7 44.9 L108.6 43.8 L110.6 43.8 L112.2 43.5 L113.9 43.5 L115.6 43.5 L117.3 43.8 L118.7 43.7 L120.4 44.2 L121.4 43.8 L122.4 43.5 L123.3 43.1 L124.1 42.6 L124.4 41.1 L124.8 39.5 L125.2 38.0 L125.4 35.7 L126.0 33.9 L126.3 31.5 L127.1 30.0"/><path d="M134.0 28.2 L135.2 28.8 L136.4 30.4 L137.5 32.3 L138.6 32.9 L139.5 34.6 L140.4 35.6 L141.2 36.9 L142.1 37.3 L142.8 38.2 L143.8 38.0 L144.9 37.3 L145.9 37.0 L147.2 36.1 L148.4 35.6 L150.0 34.2 L151.7 33.0 L153.1 32.8 L154.5 32.7 L156.1 32.2 L157.5 32.4 L158.1 33.9 L158.9 35.1 L159.6 36.4 L159.8 38.5 L160.3 39.8 L160.0 42.2 L160.2 43.9 L159.5 46.5 L159.2 48.4"/><path d="M161.7 53.5 L162.9 54.1 L164.5 54.4 L165.6 55.2 L168.2 55.1 L169.5 56.0 L171.2 56.6 L172.9 57.4 L174.1 58.5 L175.2 59.7 L175.7 61.2 L176.2 62.6 L175.9 64.4 L175.7 66.1 L174.4 68.0 L173.1 69.8 L171.9 71.5 L170.6 73.1 L168.9 74.7 L168.3 76.1 L168.2 77.4 L167.7 78.7"/><path d="M171.8 90.1 L170.5 91.1 L168.2 91.8 L166.5 92.6 L164.5 93.1 L161.7 93.3 L160.7 94.0 L159.6 94.6 L158.9 95.3 L158.9 96.5 L159.6 97.9 L160.8 99.9 L162.5 102.2 L163.2 104.0 L163.9 106.0 L164.6 108.0 L164.3 109.4 L163.7 110.5 L162.3 110.9 L160.6 110.7 L158.5 110.1 L157.0 110.0 L155.0 109.2 L153.1 108.3 L152.0 108.2 L151.2 108.5 L150.7 109.2 L150.8 110.9 L150.8 112.7 L150.8 114.5 L150.9 116.8 L151.0 119.3 L150.5 120.8 L150.2 122.9 L149.0 122.7 L148.0 123.2 L146.7 122.3 L145.4 121.3 L144.0 119.2 L142.8 117.6 L141.9 116.8 L140.9 115.4 L140.1 114.1 L139.4 114.4 L138.7 114.6 L138.0 116.0 L137.2 117.8 L136.2 120.5 L135.2 121.7 L134.1 123.2 L132.9 124.1"/><path d="M129.3 121.7 L128.8 119.8 L128.7 117.4 L128.5 115.2 L128.6 112.8 L128.4 111.4 L127.9 110.7 L127.2 110.4 L126.0 110.9 L124.3 112.2 L122.7 113.0 L121.1 113.6 L119.1 114.6 L117.1 115.4 L115.8 115.2 L115.0 114.3 L114.6 113.0 L114.6 111.3 L115.4 109.0 L116.3 106.6 L117.1 104.6 L118.2 102.4 L119.0 100.6 L118.9 99.5 L118.4 98.8 L117.6 98.2 L116.1 97.9 L114.0 97.9 L111.8 97.8 L109.1 97.7 L107.6 97.0 L105.9 96.3 L105.1 95.2 L105.2 93.8 L106.0 92.1 L107.2 90.5 L108.8 88.8 L110.3 87.3 L111.8 85.9 L113.3 84.6 L114.6 83.4 L115.0 82.3 L114.7 81.3 L113.0 80.3 L111.7 79.2 L110.1 78.0 L107.8 76.6 L106.2 75.2 L105.0 73.7 L103.9 72.2 L104.1 70.8 L105.2 69.7 L106.2 68.6 L108.7 68.0 L110.1 67.2 L113.0 67.0 L114.5 66.4"/><path d="M113.1 56.5 L111.8 54.2 L111.5 52.4 L111.4 50.8 L112.4 50.1 L113.5 49.4 L114.8 49.1 L116.7 49.4 L118.9 50.3 L120.4 50.6 L122.4 51.5 L123.7 51.8 L124.6 51.7 L125.0 50.8 L125.5 50.0 L125.3 48.1 L125.1 45.9 L125.0 43.5 L125.1 41.6 L125.3 39.6 L125.8 37.9 L126.5 36.9 L127.6 36.6 L129.0 37.6 L130.2 38.4 L131.5 39.9 L132.9 41.9 L134.0 43.7 L134.8 44.2 L135.8 45.9 L136.4 45.7 L137.1 45.4 L137.8 44.5 L138.6 42.6 L139.5 40.8 L140.5 38.7 L141.7 36.5 L142.8 36.2 L143.9 35.3 L145.0 35.2 L145.9 36.2 L146.4 38.3 L146.8 40.1 L147.1 42.3 L147.5 44.0 L147.4 46.4 L147.5 48.1 L148.0 48.9 L148.7 49.2"/><path d="M156.0 45.5 L157.7 45.0 L159.2 44.8 L160.6 45.1 L161.4 45.9 L161.3 47.7 L160.6 50.0 L160.3 51.9 L159.5 54.0 L158.3 56.4 L157.8 58.0 L157.2 59.7 L157.4 60.6 L158.1 61.3 L159.4 61.7 L161.3 61.7 L163.2 62.0 L165.4 62.2 L167.5 62.5 L168.8 63.4 L170.3 64.1 L170.9 65.4 L170.2 67.0 L170.0 68.4 L168.1 70.2 L166.6 71.8 L164.9 73.3 L163.5 74.7 L162.3 75.9 L161.4 77.0 L161.9 78.0 L162.1 79.1"/><path d="M158.8 93.2 L160.6 95.1 L161.5 96.6 L162.0 98.1 L162.5 99.5 L162.3 100.7 L161.1 101.1 L160.3 101.8 L159.1 102.1 L157.5 102.1 L156.0 101.9 L154.2 101.4 L152.6 101.0 L150.8 100.1 L149.9 100.1 L149.5 100.6 L149.1 101.1 L148.8 101.8 L148.6 102.7 L149.1 104.6 L149.2 106.2 L149.5 108.2 L149.7 110.1 L149.7 112.1 L149.4 113.4 L149.0 114.8 L148.2 115.1 L147.3 115.2 L146.3 115.1 L145.2 114.2 L143.9 112.6 L143.1 112.1 L141.9 110.0 L141.1 108.8 L140.3 107.2 L139.6 106.5 L139.1 106.7 L138.6 106.1 L138.0 106.6 L137.5 108.1 L136.8 108.8 L136.1 110.7 L135.2 112.1 L134.2 113.9 L133.3 114.8 L132.3 115.6 L131.4 116.0 L130.4 116.0 L129.8 115.1 L129.2 114.2 L128.8 112.8 L128.6 111.3 L128.4 109.8 L128.4 108.0 L128.7 105.7 L128.9 104.1"/><path d="M126.2 102.1 L125.1 102.3 L123.3 103.2 L121.9 103.7 L120.3 104.0 L118.3 104.7 L117.5 104.2 L116.2 104.0 L115.3 103.4 L115.2 102.2 L115.1 101.0 L116.1 99.1 L116.4 97.8 L118.3 95.6 L118.7 94.4 L120.1 92.7 L121.4 91.2 L121.7 90.3 L121.2 89.7 L121.2 88.8 L120.4 88.3 L119.2 87.8 L118.5 87.1 L116.5 86.7 L114.5 86.1 L112.4 85.5 L110.9 84.6 L110.5 83.6 L109.0 82.6 L109.3 81.4 L109.9 80.3 L111.0 79.2 L111.9 78.2 L113.3 77.3 L115.1 76.5 L117.0 75.8 L117.9 75.0 L119.7 74.5 L120.8 73.9 L120.8 73.1 L121.3 72.5 L120.7 71.5 L120.2 70.4 L119.0 69.1 L117.1 67.3 L116.2 65.9"/><path d="M115.4 58.1 L116.9 58.0 L118.6 58.1 L120.4 58.6 L122.2 59.1 L123.7 59.5 L124.9 59.7 L126.3 60.2 L126.6 59.6 L127.3 59.4 L127.5 58.7 L127.4 57.4 L127.1 55.8 L127.0 54.2 L126.4 51.8 L126.4 50.2 L126.6 48.8 L126.8 47.2 L126.9 45.3 L127.7 44.9 L128.7 45.0 L129.6 44.8 L130.9 46.2 L131.8 46.5 L132.9 47.8 L133.9 49.5 L134.9 51.5 L135.6 52.4 L136.3 52.8 L136.9 53.6 L137.4 54.0 L137.9 53.5 L138.5 52.8 L139.1 51.1 L139.8 49.9 L140.7 48.1 L141.7 46.2 L142.7 44.9 L143.6 44.3 L144.7 43.5 L145.4 44.2 L146.4 43.9 L147.0 45.0 L147.3 46.7 L147.6 48.1 L147.5 50.5 L147.7 51.8"/><path d="M148.6 58.0 L149.6 57.7 L150.7 57.5 L151.7 57.4 L153.4 56.6 L155.4 55.8 L157.1 55.3 L158.4 55.4 L159.1 56.1 L160.2 56.5 L160.6 57.5 L160.4 58.8 L160.1 60.3 L159.6 61.8 L158.5 63.5 L157.3 65.2 L156.3 66.7 L155.8 67.8 L154.8 69.2 L154.6 70.1 L154.9 70.8 L154.6 71.7 L156.4 72.0 L157.0 72.7 L158.7 73.1 L161.0 73.6 L162.8 74.2 L164.2 75.0 L165.4 76.0 L166.5 77.0 L166.6 78.1 L166.2 79.2"/><path d="M151.0 84.5 L152.1 85.4 L153.5 86.4 L155.3 87.7 L156.0 88.7 L157.0 89.9 L157.7 91.1 L158.7 92.4 L158.7 93.4 L158.2 94.1 L157.1 94.4 L155.9 94.6 L155.0 94.9 L153.9 95.1 L151.7 94.3 L150.3 94.0 L149.0 93.7 L148.1 93.6 L147.2 93.4 L146.0 92.9 L145.7 93.2 L145.7 93.8 L146.1 95.1 L146.0 95.6 L146.6 97.2 L147.1 99.0 L147.1 99.9 L147.8 102.2 L147.8 103.6 L147.6 104.5 L147.7 106.2 L147.1 106.8 L146.6 107.4 L145.8 107.3 L145.0 107.0 L144.1 106.4 L143.2 105.4"/><path d="M138.4 98.7 L138.0 98.8 L137.6 99.7 L137.2 100.0 L136.6 101.7 L136.0 103.2 L135.3 104.7 L134.5 105.9 L133.6 107.3 L132.9 107.4 L132.0 108.2 L131.4 107.8 L130.7 107.6 L130.3 106.6 L129.9 105.9 L129.8 104.3 L129.7 103.2 L130.1 101.0 L130.4 99.4 L130.5 98.1 L131.0 96.5 L131.3 95.2 L131.2 94.6 L130.9 94.3 L130.4 94.3 L129.5 94.6 L129.0 94.5 L127.4 95.4 L126.0 95.9 L125.1 96.0 L123.6 96.4 L122.0 96.8 L120.6 97.0 L120.0 96.4 L119.1 96.0 L118.9 95.2 L118.3 94.6 L119.4 93.1 L119.6 92.1 L120.8 90.7 L121.6 89.5 L123.2 88.2 L123.8 87.2 L124.7 86.3"/><path d="M122.9 81.7 L120.6 81.2 L119.4 80.5 L118.2 79.7 L116.5 78.9 L116.5 78.0 L115.7 77.1 L115.2 76.2 L115.6 75.3 L116.6 74.7 L117.9 74.1 L119.1 73.6 L120.3 73.1 L122.3 73.0 L123.0 72.5 L124.9 72.5 L126.4 72.6 L126.7 72.1 L127.9 72.1 L127.7 71.4 L127.8 70.9 L127.1 69.9 L126.3 68.8 L125.6 67.6 L124.4 66.0 L123.9 64.7 L123.1 63.2 L122.8 62.0 L122.5 60.7 L122.2 59.4 L122.5 58.6 L122.9 57.9 L123.6 57.5 L125.2 58.3 L126.3 58.7 L127.1 58.7 L128.5 59.8 L130.0 61.1 L131.2 62.1 L131.7 62.2 L132.7 63.1 L133.0 62.8 L133.5 63.1 L133.8 62.8 L134.0 62.0 L134.0 61.0"/><path d="M134.9 53.3 L135.4 51.6 L135.9 50.8 L136.7 51.1 L137.3 50.5 L138.0 50.6 L138.6 51.6 L139.2 52.8 L139.7 54.8 L140.1 55.7 L140.5 57.2 L140.6 59.0 L140.7 60.7 L140.9 61.6 L141.3 61.8 L141.4 62.7 L141.7 63.1 L142.2 62.6 L142.8 62.1 L143.7 61.3 L144.7 60.3 L146.0 58.7 L147.1 57.9 L148.1 57.5 L149.7 56.2 L150.7 55.9 L151.3 56.4 L152.2 56.5 L152.3 57.6 L152.5 58.5 L152.0 60.2 L152.1 61.0 L150.8 63.2 L150.5 64.4 L150.0 65.7 L148.7 67.4 L147.9 68.7 L147.8 69.4 L148.0 69.8 L147.9 70.5 L148.8 70.5 L149.2 70.9 L150.2 71.0 L152.0 70.8 L153.0 71.1 L155.0 71.0 L156.3 71.3 L158.3 71.5 L159.3 72.0 L160.2 72.7 L160.3 73.6 L160.2 74.5"/><path d="M124.6 69.0 L125.8 70.7 L127.0 70.0 L128.2 68.8 L129.4 67.2 L130.6 65.5 L131.8 63.3 L133.0 61.8 L134.2 61.9 L135.4 62.7 L136.6 64.2 L137.8 66.2 L139.0 68.5 L140.2 69.6 L141.4 70.3 L142.6 69.7 L143.8 67.9 L145.0 65.8 L146.2 63.7 L147.4 62.1 L148.6 61.3 L149.8 62.3 L151.0 63.3"/><path d="M124.6 72.5 L125.8 74.6 L127.0 77.4 L128.2 79.0 L129.4 79.2 L130.6 79.2 L131.8 77.8 L133.0 75.3 L134.2 73.7 L135.4 71.9 L136.6 70.6 L137.8 70.3 L139.0 71.5 L140.2 74.0 L141.4 76.4 L142.6 77.8 L143.8 79.2 L145.0 79.7 L146.2 78.2 L147.4 76.7 L148.6 74.6 L149.8 72.2 L151.0 70.7"/><path d="M124.6 83.4 L125.8 85.7 L127.0 87.3 L128.2 88.6 L129.4 88.5 L130.6 87.1 L131.8 85.4 L133.0 82.6 L134.2 81.3 L135.4 80.1 L136.6 79.6 L137.8 80.9 L139.0 82.6 L140.2 84.9 L141.4 87.0 L142.6 88.4 L143.8 88.2 L145.0 87.5 L146.2 86.4 L147.4 83.9 L148.6 81.5 L149.8 80.1 L151.0 79.8"/><path d="M124.6 97.4 L125.8 96.2 L127.0 94.2 L128.2 91.5 L129.4 89.5 L130.6 88.4 L131.8 88.9 L133.0 89.8 L134.2 91.7 L135.4 93.5 L136.6 95.9 L137.8 97.5 L139.0 97.1 L140.2 96.5 L141.4 94.7 L142.6 92.4 L143.8 90.9 L145.0 89.2 L146.2 88.7 L147.4 89.1 L148.6 90.4 L149.8 92.7 L151.0 95.2"/></g><rect width="200" height="200" fill="url(#hShade)"/></g>
+  <path d="M98 26 C70 16 34 26 25 60 C17 92 29 122 60 134 C76 140 92 137 98 128 Z" fill="none" stroke="#000" stroke-width="4" stroke-linejoin="round"/><path d="M102 26 C130 16 166 26 175 60 C183 92 171 122 140 134 C124 140 108 137 102 128 Z" fill="none" stroke="#000" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M30 112 C48 104 66 106 82 114 M170 112 C152 104 134 106 118 114" fill="none" stroke="#3d0d18" stroke-width="3.5" stroke-linecap="round"/>
+  <path d="M40 40 C52 28 70 24 86 26" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".55"/>
+  <path d="M32 92 C14 96 6 108 1 122 L11 120 C15 110 22 104 34 102Z M30 98 C18 106 12 118 10 132 L18 128 C20 118 24 110 33 106Z" fill="url(#hMask)" stroke="#000" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M27 84 C58 90 88 94 100 101 C112 94 142 90 173 84 L169 106 C142 114 116 112 100 116 C84 112 58 114 31 106Z" fill="url(#hMask)" stroke="#000" stroke-width="3.5" stroke-linejoin="round"/>
+  <path d="M36 88 C60 92 86 96 98 102" fill="none" stroke="#6b6b7a" stroke-width="1.4" opacity=".8"/>
+  <g filter="url(#hGlow)" fill="#c9fbff"><path d="M50 96 L86 101 L82 107 L55 104Z"/><path d="M150 96 L114 101 L118 107 L145 104Z"/></g>
+  <path d="M100 141 L86 162 L97 162 L89 182 L114 156 L102 156 L110 141Z" fill="url(#hGold)" stroke="#000" stroke-width="3" stroke-linejoin="round"/>
+ </symbol>
+ <filter id="rough" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".045" numOctaves="2" seed="4" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="5" xChannelSelector="R" yChannelSelector="G"/></filter>
+ <filter id="rough2" x="-5%" y="-10%" width="110%" height="120%"><feTurbulence type="fractalNoise" baseFrequency=".09" numOctaves="2" seed="9" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2" xChannelSelector="R" yChannelSelector="G"/></filter>
+ <symbol id="bolt" viewBox="0 0 24 24"><path d="M14 1 L4 14 H11 L9 23 L20 9 H13Z" fill="#ffcc00" stroke="#000" stroke-width="2" stroke-linejoin="round"/></symbol>
+</svg>
+<div class="app">
+ <header>
+  <div class="logo">THINK FUEL</div>
+  <div class="fuel" title="Think Fuel tank"><span id="lvl">Lv 1</span><div class="tank"><i id="tankfill"></i></div></div>
+  <button class="av" id="av" data-act="menu" aria-label="Account menu" aria-haspopup="true"></button>
+ </header>
+ <main id="main"></main>
+</div>
+<div class="banner" aria-label="Banner ad placeholder">Banner ad slot · placeholder</div>
+<nav id="nav">
+ <button data-go="home" style="--c:var(--pow)">Home</button>
+ <button data-go="daily" style="--c:var(--daily)">Daily</button>
+ <button data-go="cards" style="--c:var(--cards)">Cards</button>
+ <button data-go="puzzles" style="--c:var(--puzzles)">Puzzles</button>
+ <button data-go="friends" style="--c:var(--friends)">Friends</button>
+</nav>
+<div id="menu" role="menu" hidden></div>
+<input type="file" id="upl" accept="image/*" hidden>
+<div class="ov" id="ov" hidden></div>
+<div class="toast" id="toast" hidden></div>
+<script>
+{
+const $=s=>document.querySelector(s);
+const range=n=>[...Array(n).keys()];
+function rng(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function shuffle(a,r){for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+const pick=(a,r)=>a[Math.floor(r()*a.length)];
+const now=new Date();
+const today=now.getFullYear()*10000+(now.getMonth()+1)*100+now.getDate();
+const dateLabel=now.toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric'});
+const fmt=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+function nb(i,n){const a=[],r=Math.floor(i/n),c=i%n;if(r)a.push(i-n);if(r<n-1)a.push(i+n);if(c)a.push(i-1);if(c<n-1)a.push(i+1);return a}
+function edges(i,n,g){const r=Math.floor(i/n),c=i%n,w=(o,b)=>b||g[i]!==g[o]?'3px':'1px';
+ return `border-top-width:${w(i-n,r===0)};border-bottom-width:${w(i+n,r===n-1)};border-left-width:${w(i-1,c===0)};border-right-width:${w(i+1,c===n-1)}`}
+const SPARK='<svg class="spark" viewBox="0 0 24 24"><use href="#bolt"/></svg>';
+
+/* ---------- puzzle engines ---------- */
+const ENG={
+ path:{name:'Zip Line',rules:'Draw one line through every square, passing the numbers in order. Tap 1, then tap neighbouring squares. Tap a square on your line to back up.',
+  gen(r){const n=5,N=25;let sol=null;
+   while(!sol){const starts=range(N).filter(i=>(Math.floor(i/n)+i%n)%2===0),s=pick(starts,r),p=[s],vis=new Set([s]);let steps=0;
+    const free=j=>nb(j,n).filter(x=>!vis.has(x)).length;
+    const dfs=()=>{if(p.length===N)return true;if(++steps>20000)return false;
+     const cand=shuffle(nb(p[p.length-1],n).filter(j=>!vis.has(j)),r).sort((a,b)=>free(a)-free(b));
+     for(const j of cand){p.push(j);vis.add(j);if(dfs())return true;p.pop();vis.delete(j)}return false};
+    if(dfs())sol=p.slice()}
+   const idx=[0,...shuffle(range(23).map(x=>x+1),r).slice(0,4).sort((a,b)=>a-b),24],nums={};
+   idx.forEach((pi,k)=>nums[sol[pi]]=k+1);return{n,sol,nums,path:[]}},
+  tap(s,i){const p=s.path,k=p.indexOf(i);
+   if(k>=0){s.path=(k===0&&p.length===1)?[]:p.slice(0,k+1);return}
+   if(!p.length){if(s.nums[i]===1)p.push(i);return}
+   const l=p[p.length-1];if(Math.abs(Math.floor(l/5)-Math.floor(i/5))+Math.abs(l%5-i%5)===1)p.push(i)},
+  check(s){if(s.path.length!==25)return false;let e=1;for(const i of s.path){const v=s.nums[i];if(v){if(v!==e)return false;e++}}return e===7},
+  hint(s){let m=0;while(m<s.path.length&&s.path[m]===s.sol[m])m++;s.path=s.sol.slice(0,Math.min(25,m+4))},
+  reset(s){s.path=[]},
+  render(s){const p=s.path,h=p[p.length-1];
+   const cells=range(25).map(i=>`<button class="cell ${p.includes(i)?'on':''} ${i===h?'head':''}" data-i="${i}" aria-label="square ${i+1}">${s.nums[i]?`<span class="pnum">${s.nums[i]}</span>`:''}</button>`).join('');
+   const pts=p.map(i=>`${i%5+.5},${Math.floor(i/5)+.5}`).join(' ');
+   return `<div class="pathwrap"><div class="grid" style="--n:5">${cells}</div><svg class="pline" viewBox="0 0 5 5" preserveAspectRatio="none"><polyline points="${pts}" fill="none" stroke="#c8102e" stroke-width=".26" stroke-linecap="round" stroke-linejoin="round"/></svg></div>`}},
+ spark:{name:'Spark Drop',rules:'Place one spark in every row, column and colour zone. Sparks can’t touch, not even at the corners. Tap once for X, twice for a spark.',
+  gen(r){let p;do{p=shuffle(range(6),r)}while(p.some((v,i)=>i&&Math.abs(v-p[i-1])<=1));
+   const reg=Array(36).fill(-1);p.forEach((c,row)=>reg[row*6+c]=row);
+   while(reg.includes(-1)){const o=[];for(let i=0;i<36;i++)if(reg[i]>=0)for(const j of nb(i,6))if(reg[j]<0)o.push([i,j]);const[i,j]=pick(o,r);reg[j]=reg[i]}
+   return{sol:p.map((c,row)=>row*6+c),reg,cells:Array(36).fill(0)}},
+  tap(s,i){s.cells[i]=(s.cells[i]+1)%3},
+  check(s){const sp=[];s.cells.forEach((v,i)=>v===2&&sp.push(i));if(sp.length!==6)return false;
+   if(new Set(sp.map(i=>Math.floor(i/6))).size<6||new Set(sp.map(i=>i%6)).size<6||new Set(sp.map(i=>s.reg[i])).size<6)return false;
+   for(const a of sp)for(const b of sp)if(a!==b&&Math.abs(Math.floor(a/6)-Math.floor(b/6))<=1&&Math.abs(a%6-b%6)<=1)return false;return true},
+  hint(s){const bad=s.cells.findIndex((v,i)=>v===2&&!s.sol.includes(i));if(bad>=0){s.cells[bad]=0;return}const m=s.sol.find(i=>s.cells[i]!==2);if(m!==undefined)s.cells[m]=2},
+  reset(s){s.cells.fill(0)},
+  render(s){const C=['#ffb3c7','#ffe066','#9be7ff','#b8f2a0','#d7b8ff','#ffc58f'];
+   return `<div class="grid" style="--n:6">${s.cells.map((v,i)=>`<button class="cell" data-i="${i}" style="background:${C[s.reg[i]]};${edges(i,6,s.reg)}" aria-label="square ${i+1}">${v===1?'<span class="xm">X</span>':v===2?SPARK:''}</button>`).join('')}</div>`}},
+ flip:{name:'Flip Grid',rules:'Fill every square. Each row and column needs 3 orange and 3 blue, and never 3 of one colour in a line. Grey squares are fixed.',
+  gen(r){const g=Array(36).fill(-1);
+   const ok=(i,v)=>{const row=Math.floor(i/6),c=i%6;if(c>=2&&g[i-1]===v&&g[i-2]===v)return false;if(row>=2&&g[i-6]===v&&g[i-12]===v)return false;
+    let a=0,b=0;for(let k=0;k<6;k++){if(g[row*6+k]===v)a++;if(g[k*6+c]===v)b++}return a<3&&b<3};
+   const bt=i=>{if(i===36)return true;for(const v of shuffle([0,1],r))if(ok(i,v)){g[i]=v;if(bt(i+1))return true;g[i]=-1}return false};bt(0);
+   const giv=new Set(shuffle(range(36),r).slice(0,14));
+   return{sol:g.slice(),cells:g.map((v,i)=>giv.has(i)?v:-1),fixed:range(36).map(i=>giv.has(i))}},
+  tap(s,i){if(!s.fixed[i])s.cells[i]=s.cells[i]===1?-1:s.cells[i]+1},
+  check(s){const g=s.cells;if(g.includes(-1))return false;
+   for(let a=0;a<6;a++){let x=0,y=0;for(let b=0;b<6;b++){if(g[a*6+b]===0)x++;if(g[b*6+a]===0)y++;
+    if(b>=2&&((g[a*6+b]===g[a*6+b-1]&&g[a*6+b]===g[a*6+b-2])||(g[b*6+a]===g[(b-1)*6+a]&&g[b*6+a]===g[(b-2)*6+a])))return false}
+    if(x!==3||y!==3)return false}return true},
+  hint(s){const i=s.cells.findIndex((v,k)=>!s.fixed[k]&&v!==s.sol[k]);if(i>=0){s.cells[i]=s.sol[i];s.fixed[i]=true}},
+  reset(s){s.cells=s.cells.map((v,i)=>s.fixed[i]?v:-1)},
+  render(s){return `<div class="grid" style="--n:6">${s.cells.map((v,i)=>`<button class="cell ${s.fixed[i]?'fx':''}" data-i="${i}" aria-label="square ${i+1}"><span class="dot d${v}"></span></button>`).join('')}</div>`}},
+ pixel:{name:'Pixel Pop',rules:'Shade squares so each row and column matches its clues: the numbers are runs of shaded squares, in order. Tap to shade, again to mark X.',
+  gen(r){let sol;do{sol=range(25).map(()=>r()<.58?1:0)}while(sol.filter(Boolean).length<11);
+   const runs=a=>{const o=[];let c=0;for(const v of a){if(v)c++;else if(c){o.push(c);c=0}}if(c)o.push(c);return o.length?o:[0]};
+   return{sol,runs,rows:range(5).map(w=>runs(sol.slice(w*5,w*5+5))),cols:range(5).map(c=>runs(range(5).map(w=>sol[w*5+c]))),cells:Array(25).fill(0)}},
+  tap(s,i){s.cells[i]=(s.cells[i]+1)%3},
+  check(s){const f=s.cells.map(v=>v===1?1:0),J=JSON.stringify;
+   return range(5).every(w=>J(s.runs(f.slice(w*5,w*5+5)))===J(s.rows[w]))&&range(5).every(c=>J(s.runs(range(5).map(w=>f[w*5+c])))===J(s.cols[c]))},
+  hint(s){const i=s.cells.findIndex((v,k)=>(v===1)!==(s.sol[k]===1));if(i>=0)s.cells[i]=s.sol[i]?1:2},
+  reset(s){s.cells.fill(0)},
+  render(s){let h='<div class="nono"><div></div>'+s.cols.map(c=>`<div class="clue c">${c.map(x=>`<span>${x}</span>`).join('')}</div>`).join('');
+   for(let w=0;w<5;w++){h+=`<div class="clue">${s.rows[w].join(' ')}</div>`;for(let c=0;c<5;c++){const i=w*5+c,v=s.cells[i];h+=`<button class="cell ${v===1?'f':''}" data-i="${i}" aria-label="row ${w+1} column ${c+1}">${v===2?'<span class="xm">X</span>':''}</button>`}}
+   return h+'</div>'}},
+ crunch:{name:'Number Crunch',rules:'Fill 1 to 4 once in every row and column. Each outlined cage must make its target number with the sign shown. Tap a square to cycle the number.',
+  gen(r){const b=shuffle([1,2,3,4],r),sh=shuffle([0,1,2,3],r),cp=shuffle([0,1,2,3],r);
+   const sol=range(16).map(i=>b[(cp[i%4]+sh[Math.floor(i/4)])%4]),cage=Array(16).fill(-1),cages=[];
+   for(let i=0;i<16;i++){if(cage[i]>=0)continue;const id=cages.length,cand=[];if(i%4<3&&cage[i+1]<0)cand.push(i+1);if(i+4<16)cand.push(i+4);
+    if(cand.length&&r()<.8){const j=pick(cand,r),a=sol[i],c=sol[j],op=pick(['+','×','−'],r);cage[i]=cage[j]=id;cages.push({cells:[i,j],op,t:op==='+'?a+c:op==='−'?Math.abs(a-c):a*c})}
+    else{cage[i]=id;cages.push({cells:[i],op:'',t:sol[i]})}}
+   return{sol,cage,cages,cells:Array(16).fill(0)}},
+  tap(s,i){s.cells[i]=(s.cells[i]+1)%5},
+  check(s){const g=s.cells;if(g.includes(0))return false;
+   for(let k=0;k<4;k++){if(new Set(g.slice(k*4,k*4+4)).size<4||new Set(range(4).map(w=>g[w*4+k])).size<4)return false}
+   return s.cages.every(c=>{const[a,b]=c.cells.map(i=>g[i]);if(!c.op)return a===c.t;return c.op==='+'?a+b===c.t:c.op==='−'?Math.abs(a-b)===c.t:a*b===c.t})},
+  hint(s){const i=s.cells.findIndex((v,k)=>v!==s.sol[k]);if(i>=0)s.cells[i]=s.sol[i]},
+  reset(s){s.cells.fill(0)},
+  render(s){return `<div class="grid" style="--n:4">${s.cells.map((v,i)=>{const c=s.cages[s.cage[i]];return `<button class="cell" data-i="${i}" style="${edges(i,4,s.cage)}" aria-label="square ${i+1}">${c.cells[0]===i?`<span class="cage">${c.t}${c.op}</span>`:''}${v||''}</button>`}).join('')}</div>`}}
+};
+const ORDER=['path','spark','flip','pixel','crunch'];
+const TONES=[{n:'Light',c:'#f1d3bd'},{n:'Light medium',c:'#ddb08a'},{n:'Medium',c:'#b98658',art:1},{n:'Medium deep',c:'#8d5a35'},{n:'Deep',c:'#5e3a22'},{n:'Very deep',c:'#3b2414'}];
+
+/* ---------- state ---------- */
+let S={hero:null,view:'home',ret:'home',fuel:35,lvl:1,date:today,done:[0,0,0,0,0],times:[0,0,0,0,0],freeLeft:3,
+ friends:[{n:'Sarah',g:'Four Down',turn:'you',w:3,l:2},{n:'Dev',g:'Four Down',turn:'them',w:1,l:1},{n:'Mom',g:'Fleet Hunt',soon:true,w:0,l:0}]};
+try{const d=JSON.parse(localStorage.getItem('thinkfuel-proto')||'null');if(d){S.hero=d.hero||null;S.avatar=d.avatar||null;S.fuel=d.fuel;S.lvl=d.lvl;S.friends=d.friends||S.friends;if(d.date===today){S.done=d.done;S.times=d.times;S.freeLeft=d.freeLeft}}}catch(e){}
+function save(){try{localStorage.setItem('thinkfuel-proto',JSON.stringify({hero:S.hero,avatar:S.avatar,fuel:S.fuel,lvl:S.lvl,date:today,done:S.done,times:S.times,freeLeft:S.freeLeft,friends:S.friends}))}catch(e){}}
+let P=null,G=null,F=null,tick=null;
+const LEAGUE=[['Sarah',742],['Dev',655],['Mom',590],['Jake',512]];
+const score=()=>S.times.reduce((a,t,k)=>a+(S.done[k]?Math.max(50,200-t):0),0);
+
+
+const FACE={m:'52% 25%',f:'58% 17%'};
+function avStyle(){if(S.avatar)return `background-image:url(${S.avatar});background-size:cover;background-position:center`;const g=(S.hero||{g:'m'}).g;return `background-image:url(hero-${g}.jpg);background-size:270%;background-position:${FACE[g]}`}
+const menu=$('#menu');
+function openMenu(){menu.innerHTML=`<div class="mhead"><span class="av" style="${avStyle()}"></span><span><b>Your account</b><span class="note">Level ${S.lvl} · ${S.friends.length} friends</span></span></div>
+ <button class="mi" role="menuitem" data-go="hero">Change hero</button>
+ <button class="mi" role="menuitem" data-act="upload">Upload profile photo</button>
+ ${S.avatar?'<button class="mi" role="menuitem" data-act="usehero">Use hero as profile picture</button>':''}
+ <button class="mi" role="menuitem" data-go="friends">Friends and records</button>
+ <button class="mi" role="menuitem" data-act="noads">Remove ads</button>
+ <button class="mi" role="menuitem" data-act="settings">Settings</button>`;menu.hidden=false;menu.querySelector('.mi').focus()}
+$('#upl').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const img=new Image();img.onload=()=>{const c=document.createElement('canvas');c.width=c.height=160;const s=Math.min(img.width,img.height);c.getContext('2d').drawImage(img,(img.width-s)/2,(img.height-s)/2,s,s,0,0,160,160);S.avatar=c.toDataURL('image/jpeg',.85);save();hud();toast('Profile photo updated');URL.revokeObjectURL(img.src)};img.src=URL.createObjectURL(f);e.target.value=''});
+function addFuel(x){S.fuel+=x;let up=false;while(S.fuel>=100){S.fuel-=100;S.lvl++;up=true}save();hud();return up}
+function hud(){$('#av').setAttribute('style',avStyle());$('#tankfill').style.width=S.fuel+'%';$('#lvl').textContent='Lv '+S.lvl}
+function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,2400)}
+
+/* ---------- overlays ---------- */
+const ov=$('#ov');
+function burst(word,cb){const pts=range(32).map(k=>{const a=k*Math.PI/16,rr=k%2?62:98;return(100+rr*Math.cos(a)).toFixed(1)+','+(100+rr*Math.sin(a)).toFixed(1)}).join(' ');
+ ov.innerHTML=`<div class="burst" role="status"><svg viewBox="0 0 200 200"><polygon points="${pts}" fill="#ffcc00" stroke="#000" stroke-width="5"/><polygon points="${pts}" fill="#c8102e" transform="translate(100 100) scale(.78) translate(-100 -100)"/></svg><span>${word}</span></div>`;
+ ov.hidden=false;setTimeout(()=>{ov.hidden=true;cb&&cb()},1300)}
+function interstitial(cb){let n=3;
+ ov.innerHTML=`<div class="adbox" role="dialog" aria-label="Ad"><div class="big">AD</div><p>Full-screen ad slot<br><span class="note">Shows after each finished game. Real ads load here through mediation.</span></p><button class="btn" id="adx" disabled>Close in ${n}</button></div>`;
+ ov.hidden=false;const b=$('#adx');const t=setInterval(()=>{n--;if(n>0)b.textContent='Close in '+n;else{clearInterval(t);b.disabled=false;b.textContent='Close ×';b.focus()}},1000);
+ b.onclick=()=>{ov.hidden=true;cb&&cb()}}
+function rewarded(what,cb){
+ ov.innerHTML=`<div class="adbox" role="dialog" aria-label="Rewarded ad"><div class="big">AD</div><p>Rewarded video slot<br><span class="note">Watching to unlock: ${what}</span></p><div class="prog"><i id="pg"></i></div><button class="btn" id="adx" disabled>Watching…</button></div>`;
+ ov.hidden=false;requestAnimationFrame(()=>requestAnimationFrame(()=>$('#pg').style.width='100%'));
+ const b=$('#adx');setTimeout(()=>{b.disabled=false;b.textContent='Collect reward';b.classList.add('ad');b.focus()},4000);
+ b.onclick=()=>{ov.hidden=true;cb&&cb()}}
+
+/* ---------- views ---------- */
+const doneN=()=>S.done.filter(Boolean).length;
+const V={
+ home(){const yours=S.friends.filter(f=>f.turn==='you').length;
+  const H=S.hero||{g:'m',t:2};
+  return `<section class="hrow"><div class="hpic"><img class="heroimg" src="hero-${H.g}.jpg" alt="Your hero, crackling with lightning"></div><div class="hcap"><div class="bubble"><b>${doneN()===5?'Tank full.':'Today\'s mission'}</b>${doneN()===5?'All 5 daily puzzles cleared. Time to take down a friend.':(5-doneN())+' puzzles stand between you and a full tank. '+yours+' rival'+(yours===1?' is':'s are')+' waiting on your move.'}</div></div></section>
+  <div class="tiles">
+   <button class="tile" data-go="daily" style="--c:var(--daily)"><strong>Daily Challenges</strong><span>${doneN()}/5 done today</span></button>
+   <button class="tile" data-go="cards" style="--c:var(--cards)"><strong>Card Games</strong><span>Golf solitaire, daily deal</span></button>
+   <button class="tile" data-go="puzzles" style="--c:var(--puzzles)"><strong>Puzzle Games</strong><span>5 puzzle types, unlimited</span></button>
+   <button class="tile" data-go="friends" style="--c:var(--friends)"><strong>Challenge a Friend</strong><span>${yours} game${yours===1?'':'s'} waiting on you</span></button>
+  </div>
+  ${S.friends.filter(f=>f.turn==='you').slice(0,1).map(f=>`<button class="item" data-act="f4" style="--c:var(--friends)"><span class="num">${f.n[0]}</span><span class="t">Your turn vs. ${f.n}<small>${f.g} · record ${f.w}–${f.l}</small></span><span class="tag">PLAY</span></button>`).join('')}
+`},
+ hero(){const H=S.heroDraft||(S.heroDraft=Object.assign({g:'m',t:2},S.hero||{}));
+  return `<h2 style="--c:var(--pow)">Choose your hero</h2><p class="sub">Your hero fronts every win and every share card</p>
+  <div class="picker"><div class="pick-art"><img src="hero-${H.g}.jpg" alt="${H.g==='m'?'Male':'Female'} hero preview">${TONES[H.t].art?'':'<div class="ribbon">Preview: final art for this look is in production</div>'}</div>
+  <div><p class="lbl">Hero</p><div class="seg"><button class="btn" data-hg="m" aria-pressed="${H.g==='m'}">Male</button><button class="btn" data-hg="f" aria-pressed="${H.g==='f'}">Female</button></div></div>
+  <div><p class="lbl">Skin tone and features</p><div class="tones">${TONES.map((t,i)=>`<button class="tone" data-ht="${i}" style="background:${t.c}" aria-label="${t.n}" aria-pressed="${H.t===i}"></button>`).join('')}</div></div>
+  <button class="btn go" data-act="herosave" style="--c:var(--pow)">${S.hero?'Save hero':'Suit up'}</button>
+  <p class="note">Prototype: sample friends and scores, placeholder ads. 2 finished portraits; The full build needs one illustration per hero and look.</p></div>`},
+ daily(){const sc=score(),rows=[...LEAGUE,['You',sc]].sort((a,b)=>b[1]-a[1]);
+  return `<h2 style="--c:var(--daily)">Daily Challenges</h2><p class="sub">${dateLabel} · the same 5 puzzles for everyone</p>
+  <div class="list">${ORDER.map((k,i)=>`<button class="item" data-daily="${i}" style="--c:var(--daily)"><span class="num">${i+1}</span><span class="t">${ENG[k].name}<small>${S.done[i]?'Solved in '+fmt(S.times[i]):'1 to 3 minutes'}</small></span><span class="tag ${S.done[i]?'done':''}">${S.done[i]?'DONE':'PLAY'}</span></button>`).join('')}</div>
+  ${doneN()===5?`<section class="panel"><h2 style="font-size:28px;--c:var(--yel)">Share your result</h2><pre id="share">${shareText()}</pre><button class="btn go" data-act="copy" style="--c:var(--daily)">Copy result</button></section>`:''}
+  <section class="panel"><h2 style="font-size:28px;--c:var(--daily)">Friend league · this week</h2>
+  <table>${rows.map(([n,v],i)=>`<tr class="${n==='You'?'me':''}"><td>${i+1}. ${n}</td><td>${v}</td></tr>`).join('')}</table><p class="note">Faster solves score more. Sample friends.</p></section>`},
+ puzzles(){return `<h2 style="--c:var(--puzzles)">Puzzle Games</h2><p class="sub">Unlimited puzzles once the daily set is done</p>
+  <div class="panel row" style="justify-content:space-between"><span>Free puzzles left today: <b>${S.freeLeft}</b></span><button class="btn ad" data-act="morefree">+3 puzzles</button></div>
+  <div class="list">${ORDER.map((k,i)=>`<button class="item" data-free="${k}" style="--c:var(--puzzles)"><span class="num">${i+1}</span><span class="t">${ENG[k].name}<small>${ENG[k].rules.split('.')[0]}.</small></span><span class="tag">PLAY</span></button>`).join('')}</div>`},
+ cards(){return `<h2 style="--c:var(--cards)">Card Games</h2><p class="sub">Classic solo card games, any time</p>
+  <section class="panel"><h2 style="font-size:30px;--c:var(--cards)">Golf solitaire</h2><p class="rules">Clear all seven columns. Tap a bottom card that is one higher or one lower than the card on the pile. Tap the deck when you're stuck.</p>
+  <div class="row"><button class="btn go" data-act="golf-daily" style="--c:var(--cards)">Daily deal</button><button class="btn" data-act="golf-new">Random deal</button></div></section>
+  <div class="item" style="--c:var(--cards)"><span class="num">+</span><span class="t">Klondike, FreeCell, Spider<small>Coming in the full build</small></span></div>`},
+ friends(){return `<h2 style="--c:var(--friends)">Challenge a Friend</h2><p class="sub">Take your turn whenever. We'll ping your friend.</p>
+  <div class="list">${S.friends.map(f=>`<button class="item" data-act="${f.soon?'soon':f.turn==='you'?'f4':'wait'}" data-n="${f.n}" style="--c:var(--friends)"><span class="num">${f.n[0]}</span><span class="t">${f.n} · ${f.g}<small>${f.soon?'Fleet Hunt arrives in the full build':f.turn==='you'?'Your turn':'Waiting on '+f.n} · record ${f.w}–${f.l}</small></span><span class="tag ${f.turn==='you'?'':'done'}">${f.soon?'SOON':f.turn==='you'?'PLAY':'WAIT'}</span></button>`).join('')}</div>
+  <section class="panel"><h2 style="font-size:28px;--c:var(--friends)">Challenge someone new</h2><p class="rules">Send a link by text. Your friend plays their first move before making an account.</p>
+  <button class="btn go" data-act="invite" style="--c:var(--friends)">Copy invite link</button></section>`},
+ play(){const e=ENG[P.k];return `<div class="playhead"><button class="btn" data-act="back" aria-label="Back">‹</button><h2 style="--c:${P.mode==='daily'?'var(--daily)':'var(--puzzles)'}">${e.name}</h2><span id="timer">0:00</span></div>
+  <p class="rules">${e.rules}</p><div class="board" id="board">${e.render(P.s)}</div>
+  <div class="row"><button class="btn ad" data-act="hint">Hint</button><button class="btn" data-act="reset">Reset</button></div>`},
+ golf(){return `<div class="playhead"><button class="btn" data-act="back" aria-label="Back">‹</button><h2 style="--c:var(--cards)">Golf</h2><span id="timer">${G.cols.flat().length} left</span></div><div id="board">${golfBoard()}</div>`},
+ four(){return `<div class="playhead"><button class="btn" data-act="back" aria-label="Back">‹</button><h2 style="--c:var(--friends)">Four Down</h2></div><p class="rules">You're orange, Sarah is yellow. Get four in a row across, down or diagonally. Tap a column to drop.</p><div id="board">${fourBoard()}</div>`}
+};
+function shareText(){return `THINK FUEL · Daily ${now.toLocaleDateString(undefined,{month:'short',day:'numeric'})}\n`+ORDER.map((k,i)=>`⚡ ${ENG[k].name}  ${fmt(S.times[i])}`).join('\n')+`\nScore ${score()}. Can you beat me?`}
+
+function render(){clearInterval(tick);const v=S.view;$('#main').className=v==='home'?'home':'';document.body.classList.toggle('onhome',v==='home');$('#main').innerHTML=V[v]();
+ document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.go===(['play','golf','four'].includes(v)?S.ret:v)));
+ if(v==='play'){const t=$('#timer');const up=()=>{t.textContent=fmt(Math.floor((Date.now()-P.t0)/1000))};up();tick=setInterval(up,1000)}
+ hud();window.scrollTo(0,0)}
+function go(v){S.view=v;if(!['play','golf','four'].includes(v))S.ret=v;render()}
+
+/* ---------- puzzles ---------- */
+function startPuzzle(mode,k,seed){const r=rng(seed);P={mode,k,s:ENG[k].gen(r),t0:Date.now()};if(mode==='daily')P.i=ORDER.indexOf(k);S.view='play';render()}
+function boardTap(i){const e=ENG[P.k];e.tap(P.s,i);$('#board').innerHTML=e.render(P.s);if(e.check(P.s))solved()}
+function solved(){clearInterval(tick);const secs=Math.floor((Date.now()-P.t0)/1000);
+ if(P.mode==='daily'){S.done[P.i]=1;S.times[P.i]=secs}
+ const up=addFuel(P.mode==='daily'?20:10);save();
+ burst(pick(['SOLVED!','POW!','ZAP!','KABOOM!'],Math.random),()=>{const next=()=>{if(up)toast('Power up! Your hero reached level '+S.lvl);go(P.mode==='daily'?'daily':'puzzles')};
+  if(P.mode==='daily'&&doneN()===5)burst('FULL TANK!',()=>interstitial(next));else interstitial(next)})}
+
+/* ---------- golf solitaire ---------- */
+const RK=['','A','2','3','4','5','6','7','8','9','10','J','Q','K'],SU=['♠','♥︎','♦︎','♣'];
+function golfDeal(seed){const r=rng(seed),d=shuffle(range(52).map(x=>({r:x%13+1,s:Math.floor(x/13)})),r);
+ G={cols:range(7).map(c=>d.slice(c*5,c*5+5)),stock:d.slice(35,51),waste:[d[51]],hist:[]};S.view='golf';render()}
+const cardHTML=(c,attr='',cls='')=>`<${attr?'button':'div'} class="card ${c.s===1||c.s===2?'red':''} ${cls}" ${attr}><span>${RK[c.r]}</span><span class="s">${SU[c.s]}</span></${attr?'button':'div'}>`;
+const canPlay=c=>Math.abs(c.r-G.waste[G.waste.length-1].r)===1;
+function golfBoard(){const top=G.waste[G.waste.length-1],moves=G.cols.some(c=>c.length&&canPlay(c[c.length-1]));
+ const stuck=!G.stock.length&&!moves,won=!G.cols.flat().length;
+ return `<div class="golf"><div class="gcols">${G.cols.map((col,ci)=>`<div class="gcol">${col.map((c,k)=>k===col.length-1?cardHTML(c,`data-col="${ci}" aria-label="${RK[c.r]}"`,canPlay(c)?'play':''):cardHTML(c)).join('')}</div>`).join('')}</div>
+  <div class="gbot"><button class="card back" data-act="stock" aria-label="Deck, ${G.stock.length} cards">${G.stock.length||'–'}</button>${cardHTML(top)}</div>
+  ${stuck&&!won?`<p class="status">Out of moves! ${G.cols.flat().length} cards left</p><div class="row" style="justify-content:center"><button class="btn ad" data-act="undo">Undo 3 moves</button><button class="btn go" data-act="golf-new" style="--c:var(--cards)">New deal</button></div>`:`<div class="row" style="justify-content:center"><button class="btn ad" data-act="undo">Undo</button></div>`}</div>`}
+function golfSnap(){G.hist.push(JSON.stringify({c:G.cols,s:G.stock,w:G.waste}))}
+function golfRefresh(){$('#board').innerHTML=golfBoard();$('#timer').textContent=G.cols.flat().length+' left';
+ if(!G.cols.flat().length){addFuel(15);burst('CLEARED!',()=>interstitial(()=>go('cards')))}}
+
+/* ---------- four down ---------- */
+function fourStart(){F={b:Array(42).fill(0),turn:1,over:0,last:-1};S.view='four';render()}
+function dropAt(b,c,p){for(let r=5;r>=0;r--)if(!b[r*7+c]){b[r*7+c]=p;return r*7+c}return -1}
+function wins(b,p){const D=[[0,1],[1,0],[1,1],[1,-1]];for(let r=0;r<6;r++)for(let c=0;c<7;c++)for(const[dr,dc]of D){let k=0;while(k<4){const rr=r+dr*k,cc=c+dc*k;if(rr<0||rr>5||cc<0||cc>6||b[rr*7+cc]!==p)break;k++}if(k===4)return true}return false}
+function aiMove(b){const O=[3,2,4,1,5,0,6].filter(c=>!b[c]);
+ for(const p of[2,1])for(const c of O){const t=b.slice();dropAt(t,c,p);if(wins(t,p))return c}
+ const safe=O.filter(c=>{const t=b.slice();dropAt(t,c,2);return!O.some(o=>{const u=t.slice();return dropAt(u,o,1)>=0&&wins(u,1)})});
+ const pool=safe.length?safe:O;return Math.random()<.7?pool[0]:pick(pool,Math.random)}
+function fourBoard(){const msg=F.over===1?'POW! You beat Sarah!':F.over===2?'Sarah wins this round':F.over===3?'Draw!':F.turn===1?'Your turn':'Sarah is taking her turn…';
+ let h=`<p class="status" style="margin-bottom:10px">${msg}</p><div class="f4" role="grid" aria-label="Four Down board">`;
+ for(let i=0;i<42;i++)h+=`<button data-drop="${i%7}" class="${F.b[i]?'p'+F.b[i]:''} ${i===F.last?'new':''}" aria-label="column ${i%7+1}"></button>`;
+ return h+'</div>'+(F.over?`<div class="row" style="justify-content:center;margin-top:12px"><button class="btn go" data-act="rematch" style="--c:var(--friends)">Rematch</button><button class="btn" data-act="back">Done</button></div>`:'')}
+function fourEnd(w){F.over=w;const f=S.friends[0];if(w===1)f.w++;if(w===2)f.l++;f.turn='them';save();$('#board').innerHTML=fourBoard();
+ if(w===1){addFuel(15);burst('POW!',()=>interstitial(()=>{}))}else interstitial(()=>{})}
+function fourTap(c){if(F.over||F.turn!==1||F.b[c])return;F.last=dropAt(F.b,c,1);$('#board').innerHTML=fourBoard();
+ if(wins(F.b,1))return fourEnd(1);if(!F.b.includes(0))return fourEnd(3);
+ F.turn=2;$('#board').innerHTML=fourBoard();
+ setTimeout(()=>{if(S.view!=='four')return;F.last=dropAt(F.b,aiMove(F.b),2);F.turn=1;if(wins(F.b,2))return fourEnd(2);if(!F.b.includes(0))return fourEnd(3);$('#board').innerHTML=fourBoard()},900)}
+
+/* ---------- events ---------- */
+async function copy(t,ok){try{await navigator.clipboard.writeText(t);toast(ok)}catch(e){toast('Copy not available here')}}
+document.addEventListener('click',e=>{
+ if(!menu.hidden&&!e.target.closest('#menu')&&!e.target.closest('#av'))menu.hidden=true;
+ if(e.target.closest('#menu [data-go],#menu [data-act]'))menu.hidden=true;
+ const g=e.target.closest('[data-go]');if(g){if(g.dataset.go==='hero')S.heroDraft=null;return go(g.dataset.go)}
+ const hg=e.target.closest('[data-hg]');if(hg){S.heroDraft.g=hg.dataset.hg;return render()}
+ const ht=e.target.closest('[data-ht]');if(ht){S.heroDraft.t=+ht.dataset.ht;return render()}
+ const d=e.target.closest('[data-daily]');if(d){const i=+d.dataset.daily;if(S.done[i])return toast('Already solved today. Try Puzzle Games for more!');return startPuzzle('daily',ORDER[i],today*10+i)}
+ const f=e.target.closest('[data-free]');if(f){if(S.freeLeft<=0)return rewarded('3 more puzzles',()=>{S.freeLeft+=3;save();render()});S.freeLeft--;save();return startPuzzle('free',f.dataset.free,Date.now())}
+ const c=e.target.closest('#board [data-i]');if(c&&P)return boardTap(+c.dataset.i);
+ const col=e.target.closest('[data-col]');if(col){const ci=+col.dataset.col,cd=G.cols[ci][G.cols[ci].length-1];if(!canPlay(cd))return toast('Needs to be one higher or lower');golfSnap();G.waste.push(G.cols[ci].pop());return golfRefresh()}
+ const dr=e.target.closest('[data-drop]');if(dr)return fourTap(+dr.dataset.drop);
+ const a=e.target.closest('[data-act]');if(!a)return;
+ switch(a.dataset.act){
+  case 'menu':return menu.hidden?openMenu():(menu.hidden=true);
+  case 'upload':return $('#upl').click();
+  case 'usehero':S.avatar=null;save();hud();return toast('Hero set as profile picture');
+  case 'noads':return toast('Remove ads: in-app purchase goes here');
+  case 'settings':return toast('Settings: sound, notifications, privacy');
+  case 'back':return go(S.ret);
+  case 'herosave':S.hero=S.heroDraft;S.heroDraft=null;save();toast('Hero locked in');return go('home');
+  case 'hint':return rewarded('a hint',()=>{ENG[P.k].hint(P.s);$('#board').innerHTML=ENG[P.k].render(P.s);if(ENG[P.k].check(P.s))solved()});
+  case 'reset':ENG[P.k].reset(P.s);$('#board').innerHTML=ENG[P.k].render(P.s);return;
+  case 'morefree':return rewarded('3 more puzzles',()=>{S.freeLeft+=3;save();render()});
+  case 'copy':return copy(shareText(),'Result copied. Paste it in your group chat!');
+  case 'golf-daily':return golfDeal(today);
+  case 'golf-new':return golfDeal(Date.now());
+  case 'stock':if(!G.stock.length)return toast('Deck is empty');golfSnap();G.waste.push(G.stock.pop());return golfRefresh();
+  case 'undo':if(!G.hist.length)return toast('Nothing to undo');return rewarded('undo',()=>{let k=G.stock.length?1:3;while(k--&&G.hist.length){const h=JSON.parse(G.hist.pop());G.cols=h.c;G.stock=h.s;G.waste=h.w}golfRefresh()});
+  case 'f4':S.ret='friends';return fourStart();
+  case 'rematch':S.friends[0].turn='you';return fourStart();
+  case 'wait':return toast('Waiting on '+a.dataset.n+'. We’ll ping you when it’s your turn.');
+  case 'soon':return toast('Fleet Hunt arrives in the full build');
+  case 'invite':return copy('Think Fuel challenge! Beat me at Four Down: (invite link goes here)','Invite copied. Send it by text!');
+ }
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!menu.hidden){menu.hidden=true;$('#av').focus()}if(e.key==='Escape'&&!ov.hidden){const b=$('#adx');if(b&&!b.disabled)b.click()}});
+if(!S.hero){S.view='hero'}
+render();
+}
+</script>
+</body>
+</html>
