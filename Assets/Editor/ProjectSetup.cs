@@ -25,6 +25,7 @@ namespace ThinkFuel.Editor
                 if (EditorApplication.isPlayingOrWillChangePlaymode) return;
                 EnsureUrp();
                 EnsureMainScene();
+                AppIcon.EnsureIcon();
             };
         }
 

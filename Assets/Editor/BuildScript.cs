@@ -26,6 +26,7 @@ namespace ThinkFuel.Editor
 
             ProjectSetup.EnsureUrp();
             ProjectSetup.EnsureMainScene();
+            AppIcon.EnsureIcon();
             var scenes = EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).ToArray();
             if (scenes.Length == 0)
             {

@@ -24,6 +24,7 @@ namespace ThinkFuel.Editor
             PlayerSettings.SetApplicationIdentifier(UnityEditor.Build.NamedBuildTarget.iOS, BuildScript.BundleId);
             PlayerSettings.productName = "Think Fuel";
             WriteServerKey();
+            AppIcon.EnsureIcon();
             Debug.Log("[Think Fuel] Cloud build number " + n + " (version " + PlayerSettings.bundleVersion + ").");
         }
 #endif
