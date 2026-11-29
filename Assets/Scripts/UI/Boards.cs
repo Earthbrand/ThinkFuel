@@ -11,66 +11,180 @@ namespace ThinkFuel.UI
     public partial class App
     {
         // ---------- puzzle screen ----------
-        IPuzzle playing; bool playingDaily; int playingIndex; float startTime; Text timerText; RectTransform board;
+        IPuzzle playing; bool playingDaily; int playingIndex; string playingTab = "puzzles";
+        string playingPackGame; int playingPack = -1;   // set while playing a puzzle from a pack
+        float startTime; Text timerText; RectTransform board;
+        bool timerRunning;
+        // Hinted squares (square -> what it showed right after the hint) and squares "Check" marked wrong.
+        readonly System.Collections.Generic.Dictionary<int, int> hinted = new System.Collections.Generic.Dictionary<int, int>();
+        readonly System.Collections.Generic.HashSet<int> wrong = new System.Collections.Generic.HashSet<int>();
+        Text checkLabel;
+        static readonly Color HintColour = Theme.Hex("7cff4f"), WrongColour = Theme.Hex("ff2a2a");
         static readonly Color Line = Color.black, Cell = Theme.Hex("f6f1e4"), CellFixed = Theme.Hex("d6cfbd");
-        static readonly Color[] Zones = { Theme.Hex("a8323e"), Theme.Hex("c98a1e"), Theme.Hex("2b6f93"), Theme.Hex("4d7d36"), Theme.Hex("6a4793"), Theme.Hex("b5562a") };
+        static readonly Color[] Zones = { Theme.Hex("a8323e"), Theme.Hex("c98a1e"), Theme.Hex("2b6f93"), Theme.Hex("4d7d36"), Theme.Hex("6a4793"), Theme.Hex("b5562a"), Theme.Hex("2a8077") };
         static readonly Color Orange = Theme.Hex("ff7a00"), Blue = Theme.Hex("2f6bff"), PathRed = Theme.Hex("c8102e");
 
-        void StartPuzzle(IPuzzle p, bool daily, int index)
+        /// <summary>Opens a puzzle. packGame/pack are set when it comes from a puzzle pack.</summary>
+        void StartPuzzle(IPuzzle p, bool daily, int index, string packGame = null, int pack = -1)
         {
             Show(() =>
             {
-                playing = p; playingDaily = daily; playingIndex = index; startTime = Time.time;
+                playing = p; playingDaily = daily; playingIndex = index; startTime = Time.time; timerRunning = true;
+                playingPackGame = packGame; playingPack = pack;
+                hinted.Clear(); wrong.Clear(); wordSel = -1; wordEnd = -1;
+                bool word = IsWordGame(p);
+                playingTab = daily ? "daily" : word ? "words" : "puzzles";
+                var accent = daily ? Theme.Daily : word ? Theme.Words : Theme.Puzzles;
                 var area = K.Rect(content, "Puzzle"); K.Place(area, 0, 0, 1, 1, 12);
                 var head = K.Strip(K.Rect(area, "Head"), true, 52);
                 var back = K.Rect(head, "Back"); back.anchorMin = new Vector2(0, 0); back.anchorMax = new Vector2(0, 1); back.pivot = new Vector2(0, .5f); back.sizeDelta = new Vector2(48, -4);
-                K.TextButton(back, "‹", Theme.News, Theme.Hex("141414"), () => GoTab(daily ? "daily" : "puzzles"), 30);
-                var title = K.Inked(K.Label(head, p.Name.ToUpperInvariant(), Theme.Display, 32, Theme.Ink, TextAnchor.MiddleLeft, true), 3, daily ? Theme.Daily : Theme.Puzzles);
+                K.TextButton(back, "‹", Theme.News, Theme.Hex("141414"), LeavePuzzle, 30);
+                string heading = packGame != null ? p.Name.ToUpperInvariant() + " · " + Lv.Names[Packs.LevelOf(index)].ToUpperInvariant() + " " + (index % 3 + 1) : p.Name.ToUpperInvariant();
+                var title = K.Inked(K.Label(head, heading, Theme.Display, 32, Theme.Ink, TextAnchor.MiddleLeft, true), 3, accent);
                 title.rectTransform.offsetMin = new Vector2(60, 0); title.rectTransform.offsetMax = new Vector2(-96, 0);
-                var tRt = K.Rect(head, "Timer"); tRt.anchorMin = new Vector2(1, .15f); tRt.anchorMax = new Vector2(1, .85f); tRt.pivot = new Vector2(1, .5f); tRt.sizeDelta = new Vector2(86, 0);
-                var tIn = K.Panel(tRt, Color.black, 3, 2, 0);
-                timerText = K.Label(tIn, "0:00", Theme.Display, 22, Theme.Yellow, TextAnchor.MiddleCenter);
+                TimerBox(head);
 
-                var rules = K.Label(K.Strip(K.Rect(area, "Rules"), true, 66, 58), p.Rules, Theme.Body, 17, Theme.Soft, TextAnchor.UpperLeft, true);
+                // Tall boards (keyboards, number pads) need the room: they show a one-line rule with a button for the rest.
+                bool tall = IsTall(p);
+                float rulesH = tall ? 36 : 66;
+                var rulesRt = K.Strip(K.Rect(area, "Rules"), true, rulesH, 58);
+                if (tall)
+                {
+                    rulesRt.offsetMax = new Vector2(-92, rulesRt.offsetMax.y);
+                    var more = K.Rect(area, "RulesButton"); K.Strip(more, true, rulesH, 58);
+                    more.anchorMin = new Vector2(1, more.anchorMin.y); more.offsetMin = new Vector2(-86, more.offsetMin.y);
+                    K.TextButton(more, "RULES", Theme.Panel, Theme.Ink, () => Dialog(p.Name.ToUpperInvariant(), p.Rules, new[] { "GOT IT" }, new Action[] { CloseDialog }, new[] { accent }), 15);
+                }
+                var rules = K.Label(rulesRt, tall ? p.Rules.Split('.')[0] + "." : p.Rules, Theme.Body, 17, Theme.Soft, TextAnchor.UpperLeft, true);
 
-                var boardArea = K.Rect(area, "BoardArea"); boardArea.offsetMin = new Vector2(0, 72); boardArea.offsetMax = new Vector2(0, -132);
+                var boardArea = K.Rect(area, "BoardArea"); boardArea.offsetMin = new Vector2(0, 72); boardArea.offsetMax = new Vector2(0, -(rulesH + 66));
                 var frame = K.Rect(boardArea, "Frame");
-                var fit = frame.gameObject.AddComponent<AspectRatioFitter>(); fit.aspectMode = AspectRatioFitter.AspectMode.FitInParent; fit.aspectRatio = 1;
+                var fit = frame.gameObject.AddComponent<AspectRatioFitter>(); fit.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
+                fit.aspectRatio = IsTall(p) ? .82f : 1; // room for a keyboard, number pad or word list
                 var inner = K.Panel(frame, Theme.News, 7, 3, 0);
-                frame.Find("Shadow").GetComponent<Image>().color = daily ? Theme.Daily : Theme.Puzzles;
+                frame.Find("Shadow").GetComponent<Image>().color = accent;
                 board = K.Rect(inner, "Board"); K.Place(board, 0, 0, 1, 1, 8);
 
+                // Hint (watch an ad) | Check (spend a credit, or an ad when out) | Reset. Word games have no Check.
                 var buttons = K.Strip(K.Rect(area, "Buttons"), false, 56, 4);
-                var h = K.Rect(buttons, "Hint"); K.Place(h, 0, 0, .5f, 1); h.offsetMax = new Vector2(-6, 0);
-                K.TextButton(h, "AD: Hint", Theme.Yellow, Theme.Hex("141414"), () => Rewarded("a hint", () => { if (playing == p) { p.Hint(); DrawBoard(); } }));
-                var r = K.Rect(buttons, "Reset"); K.Place(r, .5f, 0, 1, 1); r.offsetMin = new Vector2(6, 0);
-                K.TextButton(r, "Reset", Theme.News, Theme.Hex("141414"), () => { p.Reset(); DrawBoard(); });
+                float third = word ? .5f : 1 / 3f;
+                var h = K.Rect(buttons, "Hint"); K.Place(h, 0, 0, third, 1); h.offsetMax = new Vector2(-4, 0);
+                K.TextButton(h, "AD: Hint", Theme.Yellow, Theme.Hex("141414"), () => Rewarded("a hint", () => { if (playing == p) GiveHint(p); }), 20);
+                checkLabel = null;
+                if (!word)
+                {
+                    var c = K.Rect(buttons, "Check"); K.Place(c, 1 / 3f, 0, 2 / 3f, 1); c.offsetMin = new Vector2(4, 0); c.offsetMax = new Vector2(-4, 0);
+                    checkLabel = K.TextButton(c, "Check", WrongColour, Theme.Ink, () => Check(p), 20).GetComponentInChildren<Text>();
+                    UpdateCheckLabel();
+                }
+                var r = K.Rect(buttons, "Reset"); K.Place(r, word ? .5f : 2 / 3f, 0, 1, 1); r.offsetMin = new Vector2(4, 0);
+                K.TextButton(r, "Reset", Theme.News, Theme.Hex("141414"), () => { p.Reset(); hinted.Clear(); wrong.Clear(); DrawBoard(); }, 20);
                 DrawBoard();
-            }, daily ? "daily" : "puzzles");
+            }, daily ? "daily" : IsWordGame(p) ? "words" : "puzzles");
+        }
+
+        /// <summary>The puzzle screen's back button: to the pack it came from, else its section.</summary>
+        void LeavePuzzle()
+        {
+            string g = playingPackGame; int pk = playingPack; string tab = playingTab;
+            if (g != null) Show(() => PackScreen(g, pk), tab); else GoTab(tab);
         }
 
         void Update()
         {
-            if (playing != null && timerText != null) timerText.text = Clock(Mathf.FloorToInt(Time.time - startTime));
+            if (timerRunning && timerText != null) timerText.text = Clock(Mathf.FloorToInt(Time.time - startTime));
+            AccountTick();
+            WordKeys();
+        }
+
+        /// <summary>The running clock at the top right of a puzzle or card game.</summary>
+        void TimerBox(RectTransform head)
+        {
+            var tRt = K.Rect(head, "Timer"); tRt.anchorMin = new Vector2(1, .15f); tRt.anchorMax = new Vector2(1, .85f); tRt.pivot = new Vector2(1, .5f); tRt.sizeDelta = new Vector2(86, 0);
+            var tIn = K.Panel(tRt, Color.black, 3, 2, 0);
+            timerText = K.Label(tIn, "0:00", Theme.Display, 22, Theme.Yellow, TextAnchor.MiddleCenter, true);
+            timerText.verticalOverflow = VerticalWrapMode.Overflow; // the box is shorter than a full line of Anton
+        }
+
+        void GiveHint(IPuzzle p)
+        {
+            wrong.Clear();
+            foreach (var cell in p.Hint()) hinted[cell] = p.StateOf(cell);
+            DrawBoard();
+            if (p.IsSolved()) Solved();
+        }
+
+        /// <summary>Marks every square that doesn't match the answer in red. Costs a credit; with none left, an ad.</summary>
+        void Check(IPuzzle p)
+        {
+            if (P.Credits > 0) { P.Credits--; Save(); RunCheck(p); }
+            else Rewarded("a check", () => { if (playing == p) RunCheck(p); });
+        }
+
+        void RunCheck(IPuzzle p)
+        {
+            wrong.Clear(); foreach (var cell in p.Wrong()) wrong.Add(cell);
+            DrawBoard(); UpdateCheckLabel();
+            Toast(wrong.Count == 0 ? "Nothing wrong so far. Keep going!" : wrong.Count + (wrong.Count == 1 ? " square is" : " squares are") + " wrong (marked in red)");
+        }
+
+        void UpdateCheckLabel()
+        {
+            if (checkLabel != null) checkLabel.text = P.Credits > 0 ? "CHECK · " + P.Credits : "AD: CHECK";
+        }
+
+        /// <summary>Frames hinted squares in green and wrong squares in red, on top of whatever board is drawn.
+        /// Every board names its squares "Cell0", "Cell1", ...</summary>
+        void DrawMarks()
+        {
+            if (playing == null || board == null) return;
+            foreach (var kv in hinted)
+                if (playing.StateOf(kv.Key) == kv.Value) Mark(kv.Key, HintColour, .22f);
+            foreach (var cell in wrong) Mark(cell, WrongColour, .3f);
+        }
+
+        void Mark(int cell, Color c, float tint)
+        {
+            // Search from the end: the old squares are still there (destroyed at the end of the frame) before the new ones.
+            RectTransform rt = null; string name = "Cell" + cell;
+            for (int k = board.childCount - 1; k >= 0 && rt == null; k--) if (board.GetChild(k).name == name) rt = (RectTransform)board.GetChild(k);
+            if (rt == null) return;
+            var m = K.Rect(rt, "Mark");
+            var fill = K.Img(m, "Tint", new Color(c.r, c.g, c.b, tint)); fill.raycastTarget = false;
+            const float e = .09f;
+            foreach (var r in new[] { new[] { 0, 0, 1, e }, new[] { 0, 1 - e, 1, 1 }, new[] { 0, 0, e, 1 }, new[] { 1 - e, 0, 1, 1 } })
+            {
+                var edge = K.Img(m, "Edge", c); edge.raycastTarget = false;
+                K.Place(edge.rectTransform, r[0], r[1], r[2], r[3]);
+            }
+            m.SetAsLastSibling();
         }
 
         void TapCell(int i)
         {
             if (playing == null) return;
-            playing.Tap(i); DrawBoard();
+            playing.Tap(i); wrong.Clear(); DrawBoard();
             if (playing.IsSolved()) Solved();
         }
 
         void Solved()
         {
-            int secs = Mathf.FloorToInt(Time.time - startTime); var p = playing; playing = null;
+            int secs = Mathf.FloorToInt(Time.time - startTime); var p = playing; playing = null; timerRunning = false;
+            P.Credits++; // every solved puzzle earns a Check credit
+            string packGame = playingPackGame; int pack = playingPack, packIndex = playingIndex;
+            if (packGame != null) { P.RecordPack(packGame, pack, packIndex, secs); Save(); SubmitPack(packGame, pack, packIndex, secs); }
             if (playingDaily) { P.DailyDone[playingIndex] = true; P.DailySeconds[playingIndex] = secs; SubmitDaily(playingIndex, secs); }
             bool up = AddFuel(playingDaily ? 20 : 10);
             string[] words = { "SOLVED!", "POW!", "ZAP!", "KABOOM!" };
             bool all = playingDaily && DailyDoneCount() == 5; bool daily = playingDaily;
             Burst(words[rand.Next(words.Length)], () =>
             {
-                Action back = () => { if (up) Toast("Power up! Your hero reached level " + P.Level); GoTab(daily ? "daily" : "puzzles"); };
+                string tab = playingTab;
+                Action back = () =>
+                {
+                    if (up) Toast("Power up! Your hero reached level " + P.Level);
+                    if (packGame != null) Show(() => PackScreen(packGame, pack), tab); else GoTab(tab);
+                };
                 if (all) Burst("FULL TANK!", () => Interstitial(back)); else Interstitial(back);
             });
         }
@@ -90,13 +204,14 @@ namespace ThinkFuel.UI
         }
 
         /// <summary>One square of an n-by-n grid inside [x0,x1]x[y0,y1] (fractions, y from top), tappable.</summary>
-        RectTransform GridCell(int i, int n, Color c, float x0 = 0, float y0 = 0, float x1 = 1, float y1 = 1)
+        RectTransform GridCell(int i, int n, Color c, float x0 = 0, float y0 = 0, float x1 = 1, float y1 = 1, bool tappable = true)
         {
             float w = (x1 - x0) / n, h = (y1 - y0) / n; int r = i / n, col = i % n;
             var rt = Box("Cell" + i, x0 + col * w, y0 + r * h, x0 + (col + 1) * w, y0 + (r + 1) * h);
             var bg = K.Img(rt, "Line", Line); bg.raycastTarget = false;
             var face = K.Img(rt, "Face", c); K.Place(face.rectTransform, 0, 0, 1, 1, 1);
-            int ii = i; K.Button(rt, () => TapCell(ii));
+            face.raycastTarget = tappable;
+            if (tappable) { int ii = i; K.Button(rt, () => TapCell(ii)); }
             return rt;
         }
 
@@ -121,6 +236,15 @@ namespace ThinkFuel.UI
             return null;
         }
 
+        /// <summary>Makes the whole board take finger presses and drags (see GridDrag) instead of per-square buttons.</summary>
+        void BoardDrag(int n, float x0, float y0, float strictness, Action<int, bool> onCell, float x1 = 1, float y1 = 1, Action onUp = null)
+        {
+            var hit = board.GetComponent<Image>(); if (hit == null) hit = board.gameObject.AddComponent<Image>();
+            hit.color = new Color(0, 0, 0, 0);
+            var d = board.GetComponent<GridDrag>(); if (d == null) d = board.gameObject.AddComponent<GridDrag>();
+            d.n = n; d.x0 = x0; d.y0 = y0; d.x1 = x1; d.y1 = y1; d.strictness = strictness; d.onCell = onCell; d.onUp = onUp;
+        }
+
         void DrawBoard()
         {
             if (board == null || playing == null) return;
@@ -131,14 +255,23 @@ namespace ThinkFuel.UI
             else if (playing is FlipGrid) DrawFlip((FlipGrid)playing);
             else if (playing is PixelPop) DrawPixel((PixelPop)playing);
             else if (playing is NumberCrunch) DrawCrunch((NumberCrunch)playing);
+            else if (playing is WordSearch) DrawSearch((WordSearch)playing);
+            else if (playing is FiveLetters) DrawFive((FiveLetters)playing);
+            else if (playing is WordHive) DrawHive((WordHive)playing);
+            else if (playing is NineLock) DrawNine((NineLock)playing);
+            else if (playing is Bridges) DrawBridges((Bridges)playing);
+            else if (playing is Circuits) DrawCircuits((Circuits)playing);
+            DrawMarks();
         }
 
         void DrawZip(ZipLine z)
         {
-            int n = 5; float w = 1f / n; var head = z.Path.Count > 0 ? z.Path[z.Path.Count - 1] : -1;
-            for (int i = 0; i < 25; i++)
+            int n = z.Size; float w = 1f / n; var head = z.Path.Count > 0 ? z.Path[z.Path.Count - 1] : -1;
+            // Finger input for the whole board: press and drag to draw the line (GridDrag below).
+            BoardDrag(n, 0, 0, .38f, ZipInput);
+            for (int i = 0; i < n * n; i++)
             {
-                var face = Raised(GridCell(i, n, i == head ? PathHead : z.Path.Contains(i) ? PathTile : Theme.Hex("3b3944")), i);
+                var face = Raised(GridCell(i, n, i == head ? PathHead : z.Path.Contains(i) ? PathTile : Theme.Hex("3b3944"), 0, 0, 1, 1, false), i);
                 if (i == head) { var g = K.Raw(face, "Glow", Theme.Vignette, new Color(1, .55f, .15f, .6f)); }
             }
             // The energy line: a blue glow with a hot yellow core, drawn between neighbouring cell centres.
@@ -160,12 +293,25 @@ namespace ThinkFuel.UI
             }
         }
 
+        /// <summary>Called by GridDrag with the square under the finger. down = the finger just touched.</summary>
+        internal void ZipInput(int cell, bool down)
+        {
+            var z = playing as ZipLine; if (z == null) return;
+            if (down ? z.Press(cell) : z.DragTo(cell))
+            {
+                wrong.Clear();
+                DrawBoard();
+                if (playing.IsSolved()) Solved();
+            }
+        }
+
         void DrawSpark(SparkDrop s)
         {
             // Raised, worn tiles sitting in deep black trenches between zones.
-            for (int i = 0; i < 36; i++)
+            int n = s.Size;
+            for (int i = 0; i < n * n; i++)
             {
-                var cell = GridCell(i, 6, Zones[s.Region[i]]);
+                var cell = GridCell(i, n, Zones[s.Region[i] % Zones.Length]);
                 var face = Raised(cell, i);
                 if (s.Cells[i] == 1)
                 {
@@ -179,7 +325,7 @@ namespace ThinkFuel.UI
                     var b = K.Raw(face, "Bolt", Theme.Bolt, Theme.Yellow); K.Place(b.rectTransform, .1f, .12f, .88f, .9f);
                 }
             }
-            GroupBorders(6, s.Region, .016f);
+            GroupBorders(n, s.Region, .016f);
         }
 
         static readonly Color Steel = Theme.Hex("4b4753"), SteelDark = Theme.Hex("26232b"), SteelLight = Theme.Hex("5d5868"),
@@ -234,21 +380,78 @@ namespace ThinkFuel.UI
             }
         }
 
+        static Texture2D arrowDown, arrowRight;
+        int pixelPaint; // the state a drag paints (shade, X or empty), set by the square the finger first touched
+
         void DrawPixel(PixelPop p)
         {
-            const float clue = .2f; // clue band on the left and top
-            for (int k = 0; k < 5; k++)
+            int n = p.Size;
+            float clue = n <= 5 ? .25f : n <= 7 ? .28f : .3f, gap = .012f; // clue bands on the left and top
+            float w = (1 - clue) / n;
+            int most = Math.Max(3, (n + 1) / 2);   // the most numbers a clue can hold
+            if (arrowDown == null)
             {
-                var rc = Box("RowClue", 0, clue + k * (1 - clue) / 5, clue - .01f, clue + (k + 1) * (1 - clue) / 5);
-                K.Inked(K.Label(rc, string.Join(" ", p.RowClues[k].Select(x => x.ToString()).ToArray()), Theme.Display, 24, Cream, TextAnchor.MiddleRight, true), 1.5f, null, false);
-                var cc = Box("ColClue", clue + k * (1 - clue) / 5, 0, clue + (k + 1) * (1 - clue) / 5, clue - .01f);
-                K.Inked(K.Label(cc, string.Join("\n", p.ColClues[k].Select(x => x.ToString()).ToArray()), Theme.Display, 22, Cream, TextAnchor.LowerCenter, true), 1.5f, null, false);
+                arrowDown = Shapes.Polygon(64, new[] { new Vector2(.08f, .92f), new Vector2(.92f, .92f), new Vector2(.5f, .12f) });
+                arrowRight = Shapes.Polygon(64, new[] { new Vector2(.08f, .08f), new Vector2(.08f, .92f), new Vector2(.88f, .5f) });
             }
-            for (int i = 0; i < 25; i++)
+            var accent = playingDaily ? Theme.Daily : Theme.Puzzles;
+            for (int k = 0; k < n; k++)
             {
-                var cell = GridCell(i, 5, p.Cells[i] == 1 ? Theme.Hex("131116") : SteelLight, clue, clue, 1, 1);
+                // Column clue: a worn slab above the column, numbers stacked top to bottom, arrow pointing down into it.
+                bool cDone = p.ColDone(k);
+                var cs = Box("ColClue", clue + k * w + gap, gap, clue + (k + 1) * w - gap, clue - gap);
+                ClueSlab(cs, cDone, accent);
+                var nums = p.ColClues[k]; float slot = .78f / most;
+                for (int m = 0; m < nums.Count; m++)
+                {
+                    var t = K.Inked(K.Label(cs, nums[m].ToString(), Theme.Display, 22, cDone ? Theme.Soft : Theme.Ink, TextAnchor.MiddleCenter, true), 1.5f, null, false);
+                    // stacked from the bottom up, so the last number sits just above the arrow
+                    K.Place(t.rectTransform, 0, .22f + (nums.Count - 1 - m) * slot, 1, .22f + (nums.Count - m) * slot);
+                }
+                var ad = K.Raw(cs, "Arrow", arrowDown, cDone ? new Color(1, 1, 1, .25f) : Theme.Yellow); K.Place(ad.rectTransform, .3f, .03f, .7f, .2f);
+
+                // Row clue: a slab left of the row, numbers spaced out left to right, arrow pointing right into it.
+                bool rDone = p.RowDone(k);
+                var rs = Box("RowClue", gap, clue + k * w + gap, clue - gap, clue + (k + 1) * w - gap);
+                ClueSlab(rs, rDone, accent);
+                var rn = p.RowClues[k]; float cw = .8f / most;
+                for (int m = 0; m < rn.Count; m++)
+                {
+                    var t = K.Inked(K.Label(rs, rn[m].ToString(), Theme.Display, 22, rDone ? Theme.Soft : Theme.Ink, TextAnchor.MiddleCenter, true), 1.5f, null, false);
+                    float right = .8f - (rn.Count - 1 - m) * cw; // right-aligned, next to the arrow
+                    K.Place(t.rectTransform, right - cw, 0, right, 1);
+                }
+                var ar = K.Raw(rs, "Arrow", arrowRight, rDone ? new Color(1, 1, 1, .25f) : Theme.Yellow); K.Place(ar.rectTransform, .8f, .3f, .97f, .7f);
+            }
+            for (int i = 0; i < n * n; i++)
+            {
+                var cell = GridCell(i, n, p.Cells[i] == 1 ? Theme.Hex("131116") : SteelLight, clue, clue, 1, 1, false);
                 var face = p.Cells[i] == 1 ? Pressed(cell) : Raised(cell, i);
                 if (p.Cells[i] == 2) K.Inked(CellText(face, "X", new Color(.95f, .91f, .82f, .8f), 26), 2, null, false);
+            }
+            BoardDrag(n, clue, clue, .45f, PixelInput);
+        }
+
+        /// <summary>A worn clue slab in the board's frame colours; dimmed once its line matches the clue.</summary>
+        void ClueSlab(RectTransform rt, bool done, Color accent)
+        {
+            var inner = K.Panel(rt, done ? Theme.Hex("141217") : Theme.Hex("221e26"), 2, 2, .55f);
+            var stripe = K.Img(inner, "Accent", done ? new Color(accent.r, accent.g, accent.b, .25f) : accent); stripe.raycastTarget = false;
+            K.Strip(stripe.rectTransform, true, 3);
+            foreach (var g in rt.GetComponentsInChildren<Graphic>()) g.raycastTarget = false;
+        }
+
+        /// <summary>Pixel Pop finger input: the first square touched decides what the drag paints
+        /// (empty -> shade -> X -> empty), and every square the finger crosses gets the same.</summary>
+        void PixelInput(int cell, bool down)
+        {
+            var p = playing as PixelPop; if (p == null) return;
+            if (down) pixelPaint = (p.Cells[cell] + 1) % 3;
+            if (p.Paint(cell, pixelPaint))
+            {
+                wrong.Clear();
+                DrawBoard();
+                if (playing.IsSolved()) Solved();
             }
         }
 
@@ -264,14 +467,14 @@ namespace ThinkFuel.UI
                 var used = new System.Collections.Generic.HashSet<int>();
                 for (int j = 0; j < k; j++)
                     foreach (var a in c.Cages[k].CellsIn) foreach (var b in c.Cages[j].CellsIn)
-                            if (Math.Abs(a / 4 - b / 4) + Math.Abs(a % 4 - b % 4) == 1) used.Add(col[j]);
+                            if (Math.Abs(a / c.Size - b / c.Size) + Math.Abs(a % c.Size - b % c.Size) == 1) used.Add(col[j]);
                 int pick = 0; while (used.Contains(pick)) pick++; col[k] = pick % CageColors.Length;
             }
-            const float w = .25f, gap = .018f;
-            for (int i = 0; i < 16; i++)
+            int n = c.Size; float w = 1f / n, gap = .072f / n, scale = 4f / n;
+            for (int i = 0; i < n * n; i++)
             {
-                int r = i / 4, q = i % 4, cg = c.CageOf[i];
-                bool T = r == 0 || c.CageOf[i - 4] != cg, B = r == 3 || c.CageOf[i + 4] != cg, L = q == 0 || c.CageOf[i - 1] != cg, R = q == 3 || c.CageOf[i + 1] != cg;
+                int r = i / n, q = i % n, cg = c.CageOf[i];
+                bool T = r == 0 || c.CageOf[i - n] != cg, B = r == n - 1 || c.CageOf[i + n] != cg, L = q == 0 || c.CageOf[i - 1] != cg, R = q == n - 1 || c.CageOf[i + 1] != cg;
                 var cell = Box("Cell" + i, q * w + (L ? gap : 0), r * w + (T ? gap : 0), (q + 1) * w - (R ? gap : 0), (r + 1) * w - (B ? gap : 0));
                 var face = cell.gameObject.AddComponent<Image>(); face.color = CageColors[col[cg]];
                 var g = K.Raw(cell, "Grunge", Theme.Grunge, new Color(1, 1, 1, .9f));
@@ -285,7 +488,7 @@ namespace ThinkFuel.UI
 
                 if (c.Cells[i] > 0)
                 {
-                    var num = K.Inked(CellText(cell, c.Cells[i].ToString(), Cream, 46), 3, null, false);
+                    var num = K.Inked(CellText(cell, c.Cells[i].ToString(), Cream, 46 * scale), 3 * scale, null, false);
                     K.Place(num.rectTransform, 0, 0, 1, .82f);
                 }
                 var cage = c.Cages[cg];
@@ -293,7 +496,7 @@ namespace ThinkFuel.UI
                 {
                     var plate = K.Img(cell, "LabelPlate", Color.black); plate.raycastTarget = false;
                     plate.rectTransform.anchorMin = plate.rectTransform.anchorMax = new Vector2(0, 1); plate.rectTransform.pivot = new Vector2(0, 1);
-                    plate.rectTransform.anchoredPosition = new Vector2(5, -5); plate.rectTransform.sizeDelta = new Vector2(46, 24);
+                    plate.rectTransform.anchoredPosition = new Vector2(5 * scale, -5 * scale); plate.rectTransform.sizeDelta = new Vector2(46 * Mathf.Sqrt(scale), 24 * Mathf.Sqrt(scale));
                     K.Label(plate.transform, cage.Target + cage.Op, Theme.Display, 17, Theme.Yellow, TextAnchor.MiddleCenter, true);
                 }
             }
@@ -312,7 +515,8 @@ namespace ThinkFuel.UI
                 var back = K.Rect(head, "Back"); back.anchorMin = new Vector2(0, 0); back.anchorMax = new Vector2(0, 1); back.pivot = new Vector2(0, .5f); back.sizeDelta = new Vector2(48, -4);
                 K.TextButton(back, "‹", Theme.News, Theme.Hex("141414"), () => GoTab("cards"), 30);
                 var title = K.Inked(K.Label(head, "GOLF", Theme.Display, 32, Theme.Ink, TextAnchor.MiddleLeft, true), 3, Theme.Cards);
-                title.rectTransform.offsetMin = new Vector2(60, 0);
+                title.rectTransform.offsetMin = new Vector2(60, 0); title.rectTransform.offsetMax = new Vector2(-96, 0);
+                TimerBox(head); startTime = Time.time; timerRunning = true;
                 var boardArea = K.Rect(area, "BoardArea"); boardArea.offsetMax = new Vector2(0, -60);
                 var frame = K.Rect(boardArea, "Frame");
                 var fit = frame.gameObject.AddComponent<AspectRatioFitter>(); fit.aspectMode = AspectRatioFitter.AspectMode.FitInParent; fit.aspectRatio = .8f;
@@ -349,8 +553,8 @@ namespace ThinkFuel.UI
                     bool top = k == col.Count - 1;
                     CardAt(col[k], gap + c * (w + gap), k * step, w, h, top && golf.CanPlay(c), top ? (Action)(() =>
                     {
-                        if (!golf.Play(cc)) { Toast("Needs to be one higher or lower"); return; }
-                        DrawGolf(); if (golf.IsWon) { AddFuel(15); Burst("CLEARED!", () => Interstitial(() => GoTab("cards"))); }
+                        if (!golf.Play(cc)) { Toast("Needs to be one higher or lower (aces go on 2s and kings)"); return; }
+                        DrawGolf(); if (golf.IsWon) { timerRunning = false; AddFuel(15); Burst("CLEARED!", () => Interstitial(() => GoTab("cards"))); }
                     }) : null);
                 }
             }
@@ -396,7 +600,7 @@ namespace ThinkFuel.UI
                 var boardArea = K.Rect(area, "BoardArea"); boardArea.offsetMin = new Vector2(0, 70); boardArea.offsetMax = new Vector2(0, -150);
                 var frame = K.Rect(boardArea, "Frame");
                 var fit = frame.gameObject.AddComponent<AspectRatioFitter>(); fit.aspectMode = AspectRatioFitter.AspectMode.FitInParent; fit.aspectRatio = 7f / 6f;
-                var inner = K.Panel(frame, Theme.Hex("2a0a18"), 7, 3, .6f);
+                var inner = K.Panel(frame, Theme.Hex("6e1e42"), 7, 3, .45f);
                 frame.Find("Shadow").GetComponent<Image>().color = Theme.Friends;
                 board = K.Rect(inner, "Board"); K.Place(board, 0, 0, 1, 1, 6);
                 var buttons = K.Strip(K.Rect(area, "Buttons"), false, 56, 4);
@@ -417,15 +621,60 @@ namespace ThinkFuel.UI
                 int c = i % FourDown.W, r = i / FourDown.W, cc = c;
                 var cell = Box("Hole", c / 7f, r / 6f, (c + 1) / 7f, (r + 1) / 6f);
                 int v = four.Board[i];
-                var ring = K.Raw(cell, "Ring", Theme.Circle, Color.black); K.Place(ring.rectTransform, .06f, .06f, .94f, .94f);
-                var hole = K.Raw(cell, "Hole", Theme.Circle, v == 1 ? Orange : v == 2 ? Theme.Yellow : Theme.Hex("0a0a0f"));
-                K.Place(hole.rectTransform, .13f, .13f, .87f, .87f);
-                if (i == lastDrop) { var hl = K.Raw(cell, "Last", Theme.Circle, new Color(1, 1, 1, .25f)); K.Place(hl.rectTransform, .3f, .3f, .7f, .7f); }
+                // The hole: a black rim with a lit lower edge, so empty holes read clearly on the board.
+                var lip = K.Raw(cell, "Lip", Theme.Circle, new Color(1, .8f, .85f, .22f)); K.Place(lip.rectTransform, .07f, .04f, .95f, .92f);
+                var ring = K.Raw(cell, "Ring", Theme.Circle, Color.black); K.Place(ring.rectTransform, .06f, .08f, .92f, .94f);
+                var hole = K.Raw(cell, "Hole", Theme.Circle, Theme.Hex("1b1219")); K.Place(hole.rectTransform, .11f, .13f, .87f, .89f);
+                if (v != 0) Chip(cell, v == 1 ? Orange : Theme.Yellow, i);
+                if (i == lastDrop) { var hl = K.Raw(cell, "Last", Theme.Circle, new Color(1, 1, 1, .22f)); K.Place(hl.rectTransform, .38f, .38f, .62f, .62f); }
                 K.Button(cell, () => TapColumn(cc));
             }
             string them = onlineGame != null ? (string.IsNullOrEmpty(onlineGame.opponent_name) ? "YOUR FRIEND" : onlineGame.opponent_name.ToUpperInvariant()) : "THE COMPUTER";
             fourStatus.text = four.Winner == 1 ? "POW! YOU BEAT " + them + "!" : four.Winner == 2 ? them + " WINS THIS ROUND" : four.Winner == 3 ? "DRAW!"
                 : four.Turn == 1 ? "YOUR TURN" : onlineGame != null ? "WAITING ON " + them : "THE COMPUTER IS THINKING...";
+        }
+
+        static Texture2D chipEdge, chipRing; static Sprite circleSprite;
+
+        /// <summary>A worn poker chip: cream edge inserts, an inner ring, a darker centre inlay,
+        /// grunge and a faint shine, all clipped to the round chip.</summary>
+        void Chip(RectTransform cell, Color c, int seed)
+        {
+            if (chipEdge == null)
+            {
+                chipEdge = RingTexture(128, .74f, .97f, 6, .32f); // six edge inserts
+                chipRing = RingTexture(128, .56f, .61f, 24, .62f); // dashed inner ring
+                circleSprite = Sprite.Create(Theme.Circle, new UnityEngine.Rect(0, 0, Theme.Circle.width, Theme.Circle.height), new Vector2(.5f, .5f));
+            }
+            var drop = K.Raw(cell, "ChipDrop", Theme.Circle, new Color(0, 0, 0, .6f)); K.Place(drop.rectTransform, .12f, .06f, .92f, .86f);
+            var chip = K.Rect(cell, "Chip"); K.Place(chip, .1f, .12f, .88f, .9f);
+            var maskImg = chip.gameObject.AddComponent<Image>(); maskImg.sprite = circleSprite; maskImg.color = Color.black; maskImg.raycastTarget = false;
+            chip.gameObject.AddComponent<Mask>().showMaskGraphic = true;
+            var body = K.Raw(chip, "Body", Theme.Circle, c); K.Place(body.rectTransform, .04f, .04f, .96f, .96f);
+            var edge = K.Raw(chip, "Edge", chipEdge, Theme.Hex("efe3c8")); edge.rectTransform.localEulerAngles = new Vector3(0, 0, seed * 37 % 60);
+            var ring = K.Raw(chip, "InnerRing", chipRing, new Color(.94f, .89f, .78f, .85f));
+            var inlay = K.Raw(chip, "Inlay", Theme.Circle, Color.Lerp(c, Color.black, .28f)); K.Place(inlay.rectTransform, .25f, .25f, .75f, .75f);
+            var g = K.Raw(chip, "Wear", Theme.Grunge, new Color(.15f, .1f, .08f, .75f));
+            g.uvRect = new UnityEngine.Rect((seed * .173f) % .6f, (seed * .311f) % .6f, .4f, .4f);
+            var shine = K.Raw(chip, "Shine", Theme.Circle, new Color(1, 1, 1, .16f)); K.Place(shine.rectTransform, .12f, .45f, .62f, .92f);
+        }
+
+        /// <summary>Ring between two radii (fractions of the half-width), cut into `parts` segments,
+        /// each filling `fill` of its arc. White, for tinting.</summary>
+        static Texture2D RingTexture(int s, float r0, float r1, int parts, float fill)
+        {
+            var t = new Texture2D(s, s, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+            var px = new Color32[s * s]; float h = s / 2f;
+            for (int y = 0; y < s; y++)
+                for (int x = 0; x < s; x++)
+                {
+                    float dx = (x + .5f - h) / h, dy = (y + .5f - h) / h, d = Mathf.Sqrt(dx * dx + dy * dy);
+                    float a = (Mathf.Atan2(dy, dx) / (2 * Mathf.PI) + 1) % 1 * parts % 1;
+                    float inRing = Mathf.Clamp01((d - r0) * h) * Mathf.Clamp01((r1 - d) * h);
+                    float inArc = Mathf.Clamp01((fill - a) * h * .25f) * Mathf.Clamp01(a * h * .25f + .5f);
+                    px[y * s + x] = new Color32(255, 255, 255, (byte)(255 * inRing * inArc));
+                }
+            t.SetPixels32(px); t.Apply(); return t;
         }
 
         void TapColumn(int c)
@@ -448,6 +697,49 @@ namespace ThinkFuel.UI
             if (four.Winner == 1) P.SarahWins++; else if (four.Winner == 2) P.SarahLosses++;
             P.SarahYourTurn = false; Save();
             if (four.Winner == 1) { AddFuel(15); Burst("POW!", () => Interstitial(null)); } else Interstitial(null);
+        }
+    }
+
+    /// <summary>Finger input for a whole grid: press on a square, then drag across squares.
+    /// The grid can sit inside part of the board (x0..1, y0..1 as fractions, y measured from the top).</summary>
+    public class GridDrag : MonoBehaviour, UnityEngine.EventSystems.IPointerDownHandler, UnityEngine.EventSystems.IDragHandler,
+        UnityEngine.EventSystems.IBeginDragHandler, UnityEngine.EventSystems.IPointerUpHandler
+    {
+        internal Action<int, bool> onCell; // (cell, fingerJustWentDown)
+        internal int n = 5;
+        internal float x0, y0, x1 = 1, y1 = 1;
+        internal Action onUp;              // finger lifted (Word Search uses it to check the selection)
+        internal float strictness = .38f;  // while dragging, how far from a square's centre still counts (0.5 = anywhere)
+        int last = -1;
+
+        int CellAt(UnityEngine.EventSystems.PointerEventData e, bool strict)
+        {
+            var rt = (RectTransform)transform; Vector2 local;
+            if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(rt, e.position, e.pressEventCamera, out local)) return -1;
+            var r = rt.rect; float fx = (local.x - r.xMin) / r.width, fy = (r.yMax - local.y) / r.height;
+            fx = (fx - x0) / (x1 - x0); fy = (fy - y0) / (y1 - y0);
+            if (fx < 0 || fy < 0 || fx >= 1 || fy >= 1) return -1;
+            float cx = fx * n, cy = fy * n; int col = (int)cx, row = (int)cy;
+            // While dragging, only count a square once the finger is well inside it, so corners don't jump diagonally.
+            if (strict && (Mathf.Abs(cx - col - .5f) > strictness || Mathf.Abs(cy - row - .5f) > strictness)) return -1;
+            return row * n + col;
+        }
+
+        public void OnPointerDown(UnityEngine.EventSystems.PointerEventData e)
+        {
+            last = CellAt(e, false);
+            if (last >= 0 && onCell != null) onCell(last, true);
+        }
+
+        public void OnBeginDrag(UnityEngine.EventSystems.PointerEventData e) { }
+
+        public void OnPointerUp(UnityEngine.EventSystems.PointerEventData e) { if (onUp != null) onUp(); }
+
+        public void OnDrag(UnityEngine.EventSystems.PointerEventData e)
+        {
+            int c = CellAt(e, true);
+            if (c < 0 || c == last || onCell == null) return;
+            last = c; onCell(c, false);
         }
     }
 }

@@ -22,7 +22,7 @@ namespace ThinkFuel.UI
         async void ConnectServer()
         {
             bool ok = await ServerLink.Connect(PlayerName());
-            if (ok) await RefreshOnline();
+            if (ok) { await SyncPacks(); await RefreshOnline(); }
         }
 
         string PlayerName() { return string.IsNullOrEmpty(P.PlayerName) ? null : P.PlayerName; }
@@ -161,7 +161,7 @@ namespace ThinkFuel.UI
                 var boardArea = K.Rect(area, "BoardArea"); boardArea.offsetMin = new Vector2(0, 70); boardArea.offsetMax = new Vector2(0, -150);
                 var frame = K.Rect(boardArea, "Frame");
                 var fit = frame.gameObject.AddComponent<AspectRatioFitter>(); fit.aspectMode = AspectRatioFitter.AspectMode.FitInParent; fit.aspectRatio = 7f / 6f;
-                var inner = K.Panel(frame, Theme.Hex("2a0a18"), 7, 3, .6f);
+                var inner = K.Panel(frame, Theme.Hex("6e1e42"), 7, 3, .45f);
                 frame.Find("Shadow").GetComponent<Image>().color = Theme.Friends;
                 board = K.Rect(inner, "Board"); K.Place(board, 0, 0, 1, 1, 6);
                 var buttons = K.Strip(K.Rect(area, "Buttons"), false, 56, 4);
@@ -254,6 +254,36 @@ namespace ThinkFuel.UI
         }
 
         // ---------- daily scores ----------
+        /// <summary>Sends a pack solve; the server decides the points and adds them to the leaderboards.</summary>
+        async void SubmitPack(string game, int pack, int index, int seconds)
+        {
+            if (!ServerLink.Online) { Toast("Offline: your points will count when you're back online"); return; }
+            var r = await ServerLink.SubmitPack(game, pack, index, seconds);
+            if (r == null || r.points <= 0) return;
+            Toast("+" + r.points + " points" + (r.star ? " · beat par!" : "") + (r.pack_complete ? " · PACK COMPLETE +" + Packs.PackBonus : ""));
+        }
+
+        /// <summary>Merges pack progress kept on the server (another phone, a reinstall) into this phone's,
+        /// and sends solves made offline.</summary>
+        async System.Threading.Tasks.Task SyncPacks()
+        {
+            var r = await ServerLink.LoadPackProgress();
+            if (r == null || r.solved == null) return;
+            var onServer = new System.Collections.Generic.HashSet<string>();
+            foreach (var line in r.solved)
+            {
+                PackSolve ps; if (!PackSolve.TryParse(line, out ps)) continue;
+                onServer.Add(Packs.Key(ps.Game, ps.Pack, ps.Index));
+                P.RecordPack(ps.Game, ps.Pack, ps.Index, ps.Seconds);
+            }
+            Save();
+            foreach (var line in P.PackSolved.ToArray())
+            {
+                PackSolve ps; if (!PackSolve.TryParse(line, out ps)) continue;
+                if (!onServer.Contains(Packs.Key(ps.Game, ps.Pack, ps.Index))) await ServerLink.SubmitPack(ps.Game, ps.Pack, ps.Index, ps.Seconds);
+            }
+        }
+
         async void SubmitDaily(int index, int seconds)
         {
             if (!ServerLink.Online) return;

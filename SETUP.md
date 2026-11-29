@@ -50,3 +50,7 @@ In Unity Cloud > DevOps > Build Automation:
 | `Reference/prototype.html` | The web prototype, for matching look and behaviour |
 
 In the editor on the server PC, the game talks to the server directly (127.0.0.1:7360). Phone builds use https://thinkfuel-api.orbitnorthsoftware.ca.
+
+## OrbitNorth studio intro
+
+Plays first at launch (Assets/Scripts/Studio/OrbitNorthIntro.cs, clips in Assets/OrbitNorth/Resources/OrbitNorth/). Version in use: **2026-11-28**. Copied unchanged from C:\Server\studio\intro\ and checked against CHECKSUMS.md5. Never edit these files; when Mike says VERSION.txt has changed, copy the new files in. Builds stop if a clip is missing (Assets/Editor/IntroCheck.cs).

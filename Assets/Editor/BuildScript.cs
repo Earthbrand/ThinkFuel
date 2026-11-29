@@ -27,6 +27,8 @@ namespace ThinkFuel.Editor
             ProjectSetup.EnsureUrp();
             ProjectSetup.EnsureMainScene();
             AppIcon.EnsureIcon();
+            IntroCheck.RequireClips();
+            ProjectSetup.EnsureNoUnitySplash();
             var scenes = EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).ToArray();
             if (scenes.Length == 0)
             {

@@ -26,7 +26,20 @@ namespace ThinkFuel.Editor
                 EnsureUrp();
                 EnsureMainScene();
                 AppIcon.EnsureIcon();
+                EnsureNoUnitySplash();
             };
+        }
+
+        /// <summary>The OrbitNorth intro is the only splash: Unity's own splash screen is turned off
+        /// (needs a Unity Pro/Plus licence, which this studio has).</summary>
+        public static void EnsureNoUnitySplash()
+        {
+            if (PlayerSettings.SplashScreen.show || PlayerSettings.SplashScreen.showUnityLogo)
+            {
+                PlayerSettings.SplashScreen.show = false;
+                PlayerSettings.SplashScreen.showUnityLogo = false;
+                Debug.Log("[Think Fuel] Unity splash screen turned off (the OrbitNorth intro plays instead).");
+            }
         }
 
         /// <summary>Uses the Universal Render Pipeline (URP), since Unity has deprecated the Built-In pipeline.

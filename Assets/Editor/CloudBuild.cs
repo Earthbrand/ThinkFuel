@@ -21,10 +21,16 @@ namespace ThinkFuel.Editor
             string n = manifest.GetValue<string>("buildNumber");
             if (string.IsNullOrEmpty(n)) n = "1";
             PlayerSettings.iOS.buildNumber = n;
+            // So the app can show its build number (Help screen, bug reports).
+            System.IO.Directory.CreateDirectory("Assets/Resources");
+            System.IO.File.WriteAllText("Assets/Resources/build_number.txt", n);
+            AssetDatabase.ImportAsset("Assets/Resources/build_number.txt", ImportAssetOptions.ForceSynchronousImport);
             PlayerSettings.SetApplicationIdentifier(UnityEditor.Build.NamedBuildTarget.iOS, BuildScript.BundleId);
             PlayerSettings.productName = "Think Fuel";
             WriteServerKey();
             AppIcon.EnsureIcon();
+            IntroCheck.RequireClips();
+            ProjectSetup.EnsureNoUnitySplash();
             Debug.Log("[Think Fuel] Cloud build number " + n + " (version " + PlayerSettings.bundleVersion + ").");
         }
 #endif

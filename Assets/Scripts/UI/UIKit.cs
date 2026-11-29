@@ -16,6 +16,7 @@ namespace ThinkFuel.UI
         public static readonly Color Cards = Hex("0f7a6a");
         public static readonly Color Puzzles = Hex("23409a");
         public static readonly Color Friends = Hex("8d1d4c");
+        public static readonly Color Words = Hex("5b7a1f");
         public static readonly Color Pow = Hex("c8102e");
         public static readonly Color Yellow = Hex("ffcc00");
         public static readonly Color Mustard = Hex("d9a82e");

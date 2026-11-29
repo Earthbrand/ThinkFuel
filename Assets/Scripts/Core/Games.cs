@@ -31,7 +31,9 @@ namespace ThinkFuel.Core
         public Card Top { get { return Waste[Waste.Count - 1]; } }
         public int CardsLeft { get { return Columns.Sum(c => c.Count); } }
         public bool IsWon { get { return CardsLeft == 0; } }
-        public bool CanPlay(int col) { var c = Columns[col]; return c.Count > 0 && Math.Abs(c[c.Count - 1].Rank - Top.Rank) == 1; }
+        public bool CanPlay(int col) { var c = Columns[col]; return c.Count > 0 && Next(c[c.Count - 1].Rank, Top.Rank); }
+        /// <summary>One apart, with the ace both high and low: A-2 and K-A both count.</summary>
+        public static bool Next(int a, int b) { int d = Math.Abs(a - b); return d == 1 || d == 12; }
         public bool IsStuck { get { return Stock.Count == 0 && !Enumerable.Range(0, 7).Any(CanPlay); } }
 
         public bool Play(int col)
@@ -124,7 +126,10 @@ namespace ThinkFuel.Core
         public int DailyDate;       // yyyymmdd of the saved daily progress
         public bool[] DailyDone = new bool[5];
         public int[] DailySeconds = new int[5];
+        public bool[] DailyLost = new bool[5];  // finished without solving (Five Letters out of tries): done, no points
         public int FreePuzzlesLeft = 3;
+        public int Credits = 3;
+        public List<string> PackSolved = new List<string>(); // "game:pack:index:seconds", best time kept (see Packs)     // spent on "Check" (mark wrong squares); +1 for each puzzle solved
         public bool HeroChosen;
         public string PlayerName = "";
         public string HeroGender = "m";
@@ -143,8 +148,28 @@ namespace ThinkFuel.Core
         public void RollDay(DateTime today)
         {
             int d = Daily.DateSeed(today);
-            if (d != DailyDate) { DailyDate = d; DailyDone = new bool[5]; DailySeconds = new int[5]; FreePuzzlesLeft = 3; }
+            if (d != DailyDate) { DailyDate = d; DailyDone = new bool[5]; DailySeconds = new int[5]; DailyLost = new bool[5]; FreePuzzlesLeft = 3; }
+            if (DailyLost == null || DailyLost.Length != 5) DailyLost = new bool[5];
         }
-        public int DailyScore() { int s = 0; for (int k = 0; k < 5; k++) if (DailyDone[k]) s += Daily.Score(DailySeconds[k]); return s; }
+        /// <summary>Best solve of a pack puzzle, or null.</summary>
+        public PackSolve? PackBest(string game, int pack, int index)
+        {
+            string head = Packs.Key(game, pack, index) + ":";
+            foreach (var s in PackSolved) { PackSolve p; if (s.StartsWith(head) && PackSolve.TryParse(s, out p)) return p; }
+            return null;
+        }
+        /// <summary>Records a solve; keeps the faster time. Returns true if this puzzle wasn't solved before.</summary>
+        public bool RecordPack(string game, int pack, int index, int seconds)
+        {
+            var old = PackBest(game, pack, index);
+            if (old.HasValue && old.Value.Seconds <= seconds) return false;
+            if (old.HasValue) PackSolved.Remove(old.Value.ToString());
+            PackSolved.Add(new PackSolve { Game = game, Pack = pack, Index = index, Seconds = seconds }.ToString());
+            return !old.HasValue;
+        }
+        public int PackCount(string game, int pack) { int n = 0; for (int i = 0; i < Packs.PerPack; i++) if (PackBest(game, pack, i).HasValue) n++; return n; }
+        public int PackStars(string game, int pack) { int n = 0; for (int i = 0; i < Packs.PerPack; i++) { var b = PackBest(game, pack, i); if (b.HasValue && b.Value.Star) n++; } return n; }
+
+        public int DailyScore() { int s = 0; for (int k = 0; k < 5; k++) if (DailyDone[k] && !DailyLost[k]) s += Daily.Score(DailySeconds[k]); return s; }
     }
 }

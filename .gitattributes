@@ -4,3 +4,5 @@
 *.jpg binary
 *.ttf binary
 *.dll binary
+*.mp4 binary
+*.aar binary

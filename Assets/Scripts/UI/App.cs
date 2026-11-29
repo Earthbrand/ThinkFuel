@@ -38,11 +38,36 @@ namespace ThinkFuel.UI
         {
             Application.targetFrameRate = 60;
             Theme.Load();
+            WordData.Load(n => { var t = Resources.Load<TextAsset>("Words/" + n); return t != null ? t.text : null; });
             P = LoadProgress();
             P.RollDay(DateTime.Today);
-            BuildShell();
-            ConnectServer();
-            if (P.HeroChosen) Show(Home, "home"); else Show(HeroPicker, "");
+            EnsureEventSystem();
+            var cam = Camera.main;
+            if (cam != null) { cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = OrbitNorth.Studio.OrbitNorthIntro.Navy; }
+            // The OrbitNorth studio intro plays first (shared files from C:\Server\studio\intro, never edited here).
+            StartCoroutine(OrbitNorth.Studio.OrbitNorthIntro.Play(played =>
+            {
+                BuildShell();
+                ConnectServer();
+                if (P.HeroChosen) Show(Home, "home"); else Show(HeroPicker, "");
+                if (played) StartCoroutine(FadeFromWhite());
+            }));
+        }
+
+        /// <summary>A full intro ends on white: fade the first screen in from white.</summary>
+        System.Collections.IEnumerator FadeFromWhite()
+        {
+            var go = new GameObject("FadeFromWhite", typeof(Canvas), typeof(CanvasGroup));
+            go.transform.SetParent(transform, false);
+            var c = go.GetComponent<Canvas>(); c.renderMode = RenderMode.ScreenSpaceOverlay; c.sortingOrder = 31000;
+            var group = go.GetComponent<CanvasGroup>(); group.blocksRaycasts = false; group.interactable = false;
+            var img = new GameObject("White", typeof(RectTransform), typeof(Image));
+            img.transform.SetParent(go.transform, false);
+            var r = (RectTransform)img.transform; r.anchorMin = Vector2.zero; r.anchorMax = Vector2.one; r.offsetMin = r.offsetMax = Vector2.zero;
+            var im = img.GetComponent<Image>(); im.color = Color.white; im.raycastTarget = false;
+            float d = OrbitNorth.Studio.OrbitNorthIntro.WhiteFadeSeconds, t = 0f;
+            while (t < d) { t += Time.unscaledDeltaTime; group.alpha = 1f - Mathf.Clamp01(t / d); yield return null; }
+            Destroy(go);
         }
 
         // ---------- persistence ----------
@@ -53,7 +78,7 @@ namespace ThinkFuel.UI
             try { return JsonUtility.FromJson<PlayerProgress>(json) ?? new PlayerProgress(); }
             catch (Exception) { return new PlayerProgress(); }
         }
-        void Save() { PlayerPrefs.SetString(SaveKey, JsonUtility.ToJson(P)); PlayerPrefs.Save(); }
+        void Save() { PlayerPrefs.SetString(SaveKey, JsonUtility.ToJson(P)); PlayerPrefs.Save(); MarkCloudDirty(); }
 
         // ---------- shell ----------
         void BuildShell()
@@ -61,14 +86,7 @@ namespace ThinkFuel.UI
             var cam = Camera.main;
             if (cam != null) { cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = Theme.Paper; }
 
-            if (FindAnyEventSystem() == null)
-            {
-                var es = new GameObject("EventSystem", typeof(EventSystem));
-                DontDestroyOnLoad(es);
-                // Use the new Input System's UI module if the project uses it, otherwise the classic one.
-                var inputSystemModule = Type.GetType("UnityEngine.InputSystem.UI.InputSystemUIInputModule, Unity.InputSystem");
-                if (inputSystemModule != null) es.AddComponent(inputSystemModule); else es.AddComponent<StandaloneInputModule>();
-            }
+            EnsureEventSystem();
 
             var canvasGo = new GameObject("Canvas", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
             canvasGo.transform.SetParent(transform, false);
@@ -91,6 +109,18 @@ namespace ThinkFuel.UI
             nav = K.Strip(K.Rect(safe, "Nav"), false, NavH);
             overlay = K.Rect(canvasGo.transform, "Overlay");
             BuildHeader();
+        }
+
+        void EnsureEventSystem()
+        {
+            if (FindAnyEventSystem() == null)
+            {
+                var es = new GameObject("EventSystem", typeof(EventSystem));
+                DontDestroyOnLoad(es);
+                // Use the new Input System's UI module if the project uses it, otherwise the classic one.
+                var inputSystemModule = Type.GetType("UnityEngine.InputSystem.UI.InputSystemUIInputModule, Unity.InputSystem");
+                if (inputSystemModule != null) es.AddComponent(inputSystemModule); else es.AddComponent<StandaloneInputModule>();
+            }
         }
 
         static EventSystem FindAnyEventSystem() { return EventSystem.current != null ? EventSystem.current : FindAnyObjectByType<EventSystem>(); }
@@ -130,7 +160,7 @@ namespace ThinkFuel.UI
             Avatar(avatarSlot, P.HeroGender, Theme.Yellow);
         }
 
-        /// <summary>Round picture of the hero's face with a coloured ring.</summary>
+        /// <summary>Round picture of the player (their own photo if they chose one, else the hero's face) with a coloured ring.</summary>
         void Avatar(RectTransform slot, string gender, Color ring)
         {
             var ringImg = K.Raw(slot, "Ring", Theme.Circle, ring);
@@ -139,7 +169,9 @@ namespace ThinkFuel.UI
             maskImg.sprite = Sprite.Create(Theme.Circle, new UnityEngine.Rect(0, 0, Theme.Circle.width, Theme.Circle.height), new Vector2(.5f, .5f));
             maskImg.raycastTarget = false;
             maskRt.gameObject.AddComponent<Mask>().showMaskGraphic = false;
-            var face = K.Raw(maskRt, "Face", Theme.Hero(gender)); face.uvRect = Theme.Face(gender);
+            var own = Photo();
+            if (own != null) K.Raw(maskRt, "Face", own); // the player's own picture (ProfilePhoto.cs)
+            else { var face = K.Raw(maskRt, "Face", Theme.Hero(gender)); face.uvRect = Theme.Face(gender); }
         }
 
         void BuildBanner(RectTransform rt)
@@ -179,6 +211,7 @@ namespace ThinkFuel.UI
                 case "cards": Show(CardsList, tab); break;
                 case "puzzles": Show(PuzzleList, tab); break;
                 case "friends": Show(FriendsList, tab); break;
+                case "words": Show(WordsList, tab); break;
                 default: Show(Home, "home"); break;
             }
             if (tab == "friends" || tab == "home" || tab == "daily") { var _ = RefreshOnline(); }
@@ -187,7 +220,7 @@ namespace ThinkFuel.UI
         /// <summary>Clears the content area and builds a screen. tab = which nav button is lit.</summary>
         void Show(Action build, string tab)
         {
-            CloseMenu(); playing = null; golf = null; four = null; onlineGame = null;
+            CloseMenu(); playing = null; golf = null; four = null; onlineGame = null; timerRunning = false;
             if (tab != null) currentTab = tab;
             currentScreen = build;
             K.Clear(content);
@@ -202,7 +235,7 @@ namespace ThinkFuel.UI
             var area = K.Rect(content, "Home"); K.Place(area, 0, 0, 1, 1, 10);
 
             // Hero art blended into the page, with the mission caption overlapping on the right.
-            var heroRow = K.Rect(area, "HeroRow"); K.Place(heroRow, 0, .55f, 1, 1);
+            var heroRow = K.Rect(area, "HeroRow"); K.Place(heroRow, 0, .6f, 1, 1);
             var glow = K.Raw(heroRow, "Glow", Theme.Circle, new Color(.35f, .65f, 1f, .16f)); K.Place(glow.rectTransform, -.15f, -.1f, .75f, 1.1f);
             var art = K.Rect(heroRow, "Art");
             art.anchorMin = new Vector2(0, -.02f); art.anchorMax = new Vector2(0, 1.02f); art.pivot = new Vector2(0, .5f);
@@ -223,13 +256,14 @@ namespace ThinkFuel.UI
             var bodyT = K.Label(capIn, body, Theme.Body, 19, Theme.Hex("141414"), TextAnchor.UpperLeft, true);
             K.Place(bodyT.rectTransform, 0, 0, 1, .64f); bodyT.rectTransform.offsetMin = new Vector2(10, 8); bodyT.rectTransform.offsetMax = new Vector2(-8, 0);
 
-            // The four section tiles.
-            var tiles = K.Rect(area, "Tiles"); K.Place(tiles, 0, .14f, 1, .53f);
-            Tile(tiles, 0, 1, "DAILY CHALLENGES", done + "/5 DONE TODAY", Theme.Daily, () => Show(DailyList, "daily"));
-            Tile(tiles, 1, 1, "CARD GAMES", "GOLF SOLITAIRE, DAILY DEAL", Theme.Cards, () => Show(CardsList, "cards"));
-            Tile(tiles, 0, 0, "PUZZLE GAMES", "5 PUZZLE TYPES, UNLIMITED", Theme.Puzzles, () => Show(PuzzleList, "puzzles"));
+            // The five section tiles: two rows of two, then Challenge a Friend across the bottom.
+            var tiles = K.Rect(area, "Tiles"); K.Place(tiles, 0, .14f, 1, .585f);
+            Tile(tiles, 0, 2 / 3f, .5f, 1, "DAILY CHALLENGES", done + "/5 DONE TODAY", Theme.Daily, () => Show(DailyList, "daily"));
+            Tile(tiles, .5f, 2 / 3f, 1, 1, "CARD GAMES", "GOLF SOLITAIRE, DAILY DEAL", Theme.Cards, () => Show(CardsList, "cards"));
+            Tile(tiles, 0, 1 / 3f, .5f, 2 / 3f, "PUZZLE GAMES", "8 PUZZLES · PACKS · LEADERBOARD", Theme.Puzzles, () => Show(PuzzleList, "puzzles"));
+            Tile(tiles, .5f, 1 / 3f, 1, 2 / 3f, "WORD GAMES", "SEARCH, FIVE LETTERS, HIVE", Theme.Words, () => Show(WordsList, "words"));
             int waiting = OnlineYourTurnCount();
-            Tile(tiles, 1, 0, "CHALLENGE A FRIEND", ServerLink.Online ? waiting + " GAME" + (waiting == 1 ? "" : "S") + " WAITING ON YOU" : "FOUR DOWN, PRACTICE", Theme.Friends, () => Show(FriendsList, "friends"));
+            Tile(tiles, 0, 0, 1, 1 / 3f, "CHALLENGE A FRIEND", ServerLink.Online ? waiting + " GAME" + (waiting == 1 ? "" : "S") + " WAITING ON YOU" : "FOUR DOWN, PRACTICE", Theme.Friends, () => Show(FriendsList, "friends"));
 
             var row = K.Rect(area, "YourTurn"); K.Place(row, 0, 0, 1, .12f);
             var next = FirstYourTurn();
@@ -251,11 +285,12 @@ namespace ThinkFuel.UI
             return n == 1 ? "1 rival is waiting on your move." : n + " rivals are waiting on your move.";
         }
 
-        void Tile(RectTransform parent, int col, int row, string title, string sub, Color color, Action onTap)
+        /// <summary>A section tile filling [x0,x1] x [y0,y1] of its parent (fractions, y up).</summary>
+        void Tile(RectTransform parent, float x0, float y0, float x1, float y1, string title, string sub, Color color, Action onTap)
         {
             var rt = K.Rect(parent, title);
-            K.Place(rt, col * .5f, row * .5f, col * .5f + .5f, row * .5f + .5f);
-            rt.offsetMin = new Vector2(col == 0 ? 0 : 7, row == 0 ? 0 : 7); rt.offsetMax = new Vector2(col == 0 ? -7 : -4, row == 0 ? -7 : -4);
+            K.Place(rt, x0, y0, x1, y1);
+            rt.offsetMin = new Vector2(x0 <= 0 ? 0 : 7, y0 <= 0 ? 0 : 7); rt.offsetMax = new Vector2(x1 >= 1 ? -4 : -7, y1 >= 1 ? -4 : -7);
             var inner = K.Panel(rt, Color.Lerp(color, Color.black, .15f), 5, 3, .9f);
             var t = K.Inked(K.Label(inner, title, Theme.Display, 30, Theme.Ink, TextAnchor.UpperLeft, true), 3);
             K.Place(t.rectTransform, 0, .42f, 1, 1); t.rectTransform.offsetMin = new Vector2(10, 0); t.rectTransform.offsetMax = new Vector2(-8, -8);
@@ -295,30 +330,35 @@ namespace ThinkFuel.UI
             K.Button(shield, CloseMenu);
             var box = K.Rect(shield, "Menu");
             box.anchorMin = box.anchorMax = new Vector2(1, 1); box.pivot = new Vector2(1, 1);
-            box.sizeDelta = new Vector2(250, 330);
+            const float menuH = 382, headPx = 72;
+            box.sizeDelta = new Vector2(250, menuH);
             var sa = Screen.safeArea; float topInset = (Screen.height - sa.yMax) / Screen.height * 844f;
             box.anchoredPosition = new Vector2(-10, -(HeaderH + 6 + topInset));
             box.gameObject.AddComponent<Image>().color = new Color(0, 0, 0, 0);
             K.Button(box, () => { }); // taps inside the menu don't close it
             var inner = K.Panel(box, Theme.Panel, 6, 3, .7f);
             box.Find("Shadow").GetComponent<Image>().color = Theme.Pow;
-            var head = K.Rect(inner, "Head"); K.Place(head, 0, .78f, 1, 1, 8);
+            float headTop = 1 - headPx / menuH;
+            var head = K.Rect(inner, "Head"); K.Place(head, 0, headTop, 1, 1, 8);
             var av = K.Rect(head, "Avatar"); av.anchorMin = new Vector2(0, .5f); av.anchorMax = new Vector2(0, .5f); av.pivot = new Vector2(0, .5f); av.sizeDelta = new Vector2(56, 56);
             Avatar(av, P.HeroGender, Theme.Yellow);
-            var name = K.Label(head, "YOUR ACCOUNT\nLevel " + P.Level, Theme.Display, 20, Theme.Ink, TextAnchor.MiddleLeft, true);
+            K.Button(av, OpenPictureDialog); // tap the picture to change it
+            var name = K.Label(head, (string.IsNullOrEmpty(P.PlayerName) ? "YOUR ACCOUNT" : P.PlayerName.ToUpperInvariant()) + "\nLevel " + P.Level, Theme.Display, 20, Theme.Ink, TextAnchor.MiddleLeft, true);
             name.rectTransform.offsetMin = new Vector2(66, 0);
-            var items = new[] { "CHANGE HERO", "UPLOAD PROFILE PHOTO", "FRIENDS AND RECORDS", "REMOVE ADS", "SETTINGS" };
+            var items = new[] { "CHANGE HERO", ServerLink.AppleLinked ? "ACCOUNT \u00b7 SAVED TO CLOUD" : "SIGN IN TO SAVE PROGRESS", "FRIENDS AND RECORDS", "REMOVE ADS", "SETTINGS", "HELP AND BUG REPORTS" };
             Action[] acts = {
                 () => Show(HeroPicker, ""),
-                () => { CloseMenu(); Toast("Photo upload needs a photo-picker plugin; coming in a later build"); },
+                OpenAccountDialog,
                 () => Show(FriendsList, "friends"),
                 () => { CloseMenu(); Toast("Remove ads: in-app purchase goes here"); },
-                () => { CloseMenu(); Toast("Settings: sound, notifications, privacy"); }
+                () => { CloseMenu(); Toast("Settings: sound, notifications, privacy"); },
+                OpenHelp
             };
             for (int k = 0; k < items.Length; k++)
             {
                 int kk = k; var it = K.Rect(inner, items[k]);
-                K.Place(it, 0, .78f - (k + 1) * .155f, 1, .78f - k * .155f); it.offsetMin = new Vector2(8, 3); it.offsetMax = new Vector2(-8, -3);
+                float step = headTop / items.Length;
+                K.Place(it, 0, headTop - (k + 1) * step, 1, headTop - k * step); it.offsetMin = new Vector2(8, 3); it.offsetMax = new Vector2(-8, -3);
                 var edge = K.Img(it, "Edge", new Color(1, 1, 1, .16f)); var fill = K.Img(it, "Fill", Theme.Panel); K.Place(fill.rectTransform, 0, 0, 1, 1, 2);
                 var t = K.Label(fill.transform, items[k], Theme.Display, 17, Theme.Ink, TextAnchor.MiddleLeft, true); t.rectTransform.offsetMin = new Vector2(10, 0);
                 K.Button(it, () => acts[kk]());
