@@ -5,6 +5,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using ThinkFuel.Online;
 using UnityEngine;
 using UnityEngine.UI;
@@ -16,7 +17,7 @@ namespace ThinkFuel.UI
         Person chatWith;
         List<ChatMessage> chatMsgs;
         bool chatCanSend = true, chatSending;
-        string chatDraft = "", chatSig = "", chatImage;   // chatImage: a picked picture (base64 JPEG) waiting to send
+        string chatDraft = "", chatSig = "", chatImage, chatThumb;   // a picked picture (base64 JPEG) and its small preview, waiting to send
         RectTransform chatList; ScrollRect chatScroll;
         readonly Dictionary<string, Texture2D> chatPictures = new Dictionary<string, Texture2D>();
         const int ChatTextSize = 17;
@@ -25,7 +26,7 @@ namespace ThinkFuel.UI
         void OpenChat(Person p)
         {
             if (!P.ChatRulesAccepted) { ChatRules(() => OpenChat(p)); return; }
-            if (chatWith == null || chatWith.id != p.id) { chatMsgs = null; chatDraft = ""; chatImage = null; chatSig = ""; }
+            if (chatWith == null || chatWith.id != p.id) { chatMsgs = null; chatDraft = ""; chatImage = null; chatThumb = null; chatSig = ""; }
             chatWith = p;
             Show(ChatScreen, "friends");
             LoadChat();
@@ -197,7 +198,7 @@ namespace ThinkFuel.UI
             }
             Dialog("REPORT OR BLOCK", "Is this message from " + chatWith.name + " offensive, threatening or inappropriate? Report it and we'll review it. Blocking also stops them messaging you.",
                 new[] { "REPORT", "REPORT AND BLOCK", "DELETE FOR ME", "CANCEL" },
-                new Action[] { () => { CloseDialog(); ReportMessage(m, false); }, () => { CloseDialog(); ReportMessage(m, true); },
+                new Action[] { () => { CloseDialog(); PickReason(m, false); }, () => { CloseDialog(); PickReason(m, true); },
                                () => { CloseDialog(); HideMessage(m); }, CloseDialog },
                 new[] { Theme.Pow, Theme.Pow, Theme.Hex("3a3640"), Theme.Panel });
         }
@@ -221,9 +222,20 @@ namespace ThinkFuel.UI
             GoTab("friends");
         }
 
-        async void ReportMessage(ChatMessage m, bool block)
+        void PickReason(ChatMessage m, bool block)
         {
-            var r = await ServerLink.ChatReport(m.id, block ? "reported and blocked" : "reported", block);
+            string[] reasons = { "Bullying or hate", "Sexual content", "Threats or violence", "Spam or other" };
+            var acts = new Action[reasons.Length + 1];
+            for (int i = 0; i < reasons.Length; i++) { string r = reasons[i]; acts[i] = () => { CloseDialog(); ReportMessage(m, block, r); }; }
+            acts[reasons.Length] = CloseDialog;
+            Dialog("WHAT'S WRONG?", "Pick the closest reason. We'll review it.",
+                reasons.Select(x => x.ToUpperInvariant()).Concat(new[] { "CANCEL" }).ToArray(), acts,
+                new[] { Theme.Pow, Theme.Pow, Theme.Pow, Theme.Pow, Theme.Panel });
+        }
+
+        async void ReportMessage(ChatMessage m, bool block, string reason)
+        {
+            var r = await ServerLink.ChatReport(m.id, reason, block);
             if (r == null) { Toast(ServerLink.LastError ?? "Couldn't send the report"); return; }
             Toast(block ? "Reported and blocked. Thanks for telling us." : "Reported. Thanks for telling us.");
             if (block) { await LoadFriends(true); GoTab("friends"); }
@@ -270,12 +282,12 @@ namespace ThinkFuel.UI
             chatSending = true;
             try
             {
-                var m = await ServerLink.ChatSend(chatWith.id, text, chatImage);
+                var m = await ServerLink.ChatSend(chatWith.id, text, chatImage, chatThumb);
                 if (m == null) { Toast(ServerLink.LastError ?? "Couldn't send"); return; }
                 if (chatMsgs == null) chatMsgs = new List<ChatMessage>();
                 chatMsgs.Add(m);
                 bool hadPicture = chatImage != null;
-                chatDraft = ""; chatImage = null;
+                chatDraft = ""; chatImage = null; chatThumb = null;
                 chatSig = chatMsgs.Count + ":" + m.id + ":" + chatCanSend;
                 if (hadPicture) Show(ChatScreen, "friends");
                 else { if (field != null) field.text = ""; DrawChat(); }
@@ -302,6 +314,9 @@ namespace ThinkFuel.UI
                     }
                     if (jpg == null || jpg.Length > MaxPictureBytes) { Toast("That picture is too big"); return; }
                     chatImage = Convert.ToBase64String(jpg);
+                    chatThumb = null;
+                    var small = NativeGallery.LoadImageAtPath(path, 160, false, false);
+                    if (small != null) { var tj = small.EncodeToJPG(60); if (tj.Length < 40000) chatThumb = Convert.ToBase64String(tj); Destroy(small); }
                     Show(ChatScreen, "friends");
                 }
                 finally { if (tex != null) Destroy(tex); }

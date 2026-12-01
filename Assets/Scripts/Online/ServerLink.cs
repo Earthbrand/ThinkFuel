@@ -216,9 +216,9 @@ namespace ThinkFuel.Online
 
         // ---- Messages ----
         public static Task<ChatPage> ChatList(string friendId) { return Rpc<ChatPage>("chat_list", "{\"with\":" + Q(friendId) + "}"); }
-        public static Task<ChatMessage> ChatSend(string friendId, string text, string jpegBase64)
+        public static Task<ChatMessage> ChatSend(string friendId, string text, string jpegBase64, string thumbBase64 = null)
         {
-            string img = string.IsNullOrEmpty(jpegBase64) ? "" : ",\"image\":" + Q(jpegBase64);
+            string img = string.IsNullOrEmpty(jpegBase64) ? "" : ",\"image\":" + Q(jpegBase64) + (string.IsNullOrEmpty(thumbBase64) ? "" : ",\"thumb\":" + Q(thumbBase64));
             return Rpc<ChatMessage>("chat_send", "{\"to\":" + Q(friendId) + ",\"text\":" + Q(text) + img + "}");
         }
         public static Task<ChatImage> ChatImage(string imageId) { return Rpc<ChatImage>("chat_image", "{\"id\":" + Q(imageId) + "}"); }

@@ -50,7 +50,7 @@ namespace ThinkFuel.UI
 
         void ShowInboxMessage(InboxMessage m)
         {
-            string title = string.IsNullOrEmpty(m.title) ? "FROM THINK FUEL" : m.title.ToUpperInvariant();
+            string title = string.IsNullOrEmpty(m.title) ? "FROM ORBITNORTH" : m.title.ToUpperInvariant();
             Dialog(title, m.text, new[] { "GOT IT" }, new Action[] { () => { CloseDialog(); ReadMessage(m); } },
                 new[] { m.code == 902 || m.code == 903 ? Theme.Pow : Theme.Friends });
         }
@@ -79,7 +79,7 @@ namespace ThinkFuel.UI
         void InboxScreen()
         {
             RectTransform body;
-            Titled("Messages", "News and messages from Think Fuel", Theme.Gold, out body);
+            Titled("Messages", "News and messages from OrbitNorth", Theme.Gold, out body);
             var list = ScrollList(body);
             if (!ServerLink.Online) { Note(list, "You're offline. Messages show here once you're connected.", 50); return; }
             if (inbox == null) { Note(list, "Loading...", 40); RefreshInbox(); return; }
