@@ -174,7 +174,7 @@ namespace ThinkFuel.UI
             string packGame = playingPackGame; int pack = playingPack, packIndex = playingIndex;
             if (packGame != null) { P.RecordPack(packGame, pack, packIndex, secs); Save(); SubmitPack(packGame, pack, packIndex, secs); }
             if (playingDaily) { P.DailyDone[playingIndex] = true; P.DailySeconds[playingIndex] = secs; SubmitDaily(playingIndex, secs); }
-            bool up = AddFuel(playingDaily ? 20 : 10);
+            bool up = AddFuel(playingDaily ? FuelDaily : FuelPuzzle);
             string[] words = { "SOLVED!", "POW!", "ZAP!", "KABOOM!" };
             bool all = playingDaily && DailyDoneCount() == 5; bool daily = playingDaily;
             Burst(words[rand.Next(words.Length)], () =>
@@ -554,7 +554,7 @@ namespace ThinkFuel.UI
                     CardAt(col[k], gap + c * (w + gap), k * step, w, h, top && golf.CanPlay(c), top ? (Action)(() =>
                     {
                         if (!golf.Play(cc)) { Toast("Needs to be one higher or lower (aces go on 2s and kings)"); return; }
-                        DrawGolf(); if (golf.IsWon) { timerRunning = false; AddFuel(15); Burst("CLEARED!", () => Interstitial(() => GoTab("cards"))); }
+                        DrawGolf(); if (golf.IsWon) { timerRunning = false; AddFuel(FuelCards); Burst("CLEARED!", () => Interstitial(() => GoTab("cards"))); }
                     }) : null);
                 }
             }
@@ -696,7 +696,7 @@ namespace ThinkFuel.UI
         {
             if (four.Winner == 1) P.SarahWins++; else if (four.Winner == 2) P.SarahLosses++;
             P.SarahYourTurn = false; Save();
-            if (four.Winner == 1) { AddFuel(15); Burst("POW!", () => Interstitial(null)); } else Interstitial(null);
+            if (four.Winner == 1) { AddFuel(FuelFriendWin); Burst("POW!", () => Interstitial(null)); } else Interstitial(null);
         }
     }
 

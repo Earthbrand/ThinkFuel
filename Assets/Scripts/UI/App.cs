@@ -143,6 +143,9 @@ namespace ThinkFuel.UI
             var tank = K.Rect(header, "Tank"); K.Place(tank, .685f, .38f, .84f, .62f);
             K.Img(tank, "Edge", Theme.Ink); var hole = K.Img(tank, "Hole", Color.black); K.Place(hole.rectTransform, 0, 0, 1, 1, 2);
             var fill = K.Img(hole.transform, "Fill", Theme.Yellow); fuelFill = fill.rectTransform;
+            // Tap the level and tank to see what they mean and how far through the puzzles you are.
+            var levelTap = K.Rect(header, "LevelTap"); K.Place(levelTap, .57f, 0, .86f, 1);
+            K.Button(levelTap, () => { CloseMenu(); Show(ProgressScreen, currentTab); });
 
             avatarSlot = K.Rect(header, "Avatar");
             avatarSlot.anchorMin = avatarSlot.anchorMax = new Vector2(1, .5f); avatarSlot.pivot = new Vector2(1, .5f);
@@ -188,13 +191,15 @@ namespace ThinkFuel.UI
             K.Clear(nav);
             var bg = K.Img(nav, "Bar", Theme.Hex("0d0d0f")); bg.raycastTarget = false;
             K.Raw(bg.transform, "Grunge", Theme.Grunge, new Color(1, 1, 1, .35f));
-            var tabs = new[] { "home", "daily", "cards", "puzzles", "friends" };
-            var names = new[] { "HOME", "DAILY", "CARDS", "PUZZLES", "FRIENDS" };
-            var colors = new[] { Theme.Pow, Theme.Daily, Theme.Cards, Theme.Puzzles, Theme.Friends };
-            for (int k = 0; k < 5; k++)
+            // Same order as the home tiles.
+            var tabs = new[] { "home", "daily", "cards", "puzzles", "words", "friends" };
+            var names = new[] { "HOME", "DAILY", "CARDS", "PUZZLES", "WORDS", "FRIENDS" };
+            var colors = new[] { Theme.Pow, Theme.Daily, Theme.Cards, Theme.Puzzles, Theme.Words, Theme.Friends };
+            int n = tabs.Length;
+            for (int k = 0; k < n; k++)
             {
                 int kk = k; var cell = K.Rect(nav, names[k]);
-                K.Place(cell, k / 5f, 0, (k + 1) / 5f, 1, 5);
+                K.Place(cell, k / (float)n, 0, (k + 1) / (float)n, 1, 3);
                 RectTransform face = cell;
                 if (tabs[k] == currentTab) face = K.Panel(cell, Color.Lerp(colors[k], Color.black, .3f), 3, 2, .8f);
                 var t = K.Inked(K.Label(face, names[k], Theme.Display, 19, tabs[k] == currentTab ? Theme.Ink : Theme.Hex("cdbf9c"), TextAnchor.MiddleCenter, true), 2, null, false);
@@ -246,24 +251,32 @@ namespace ThinkFuel.UI
             var fadeD = K.Raw(art, "FadeDown", Theme.FadeDown); K.Place(fadeD.rectTransform, 0, -.01f, 1, .22f);
             heroRow.gameObject.AddComponent<RectMask2D>();
 
-            var cap = K.Rect(heroRow, "Mission"); K.Place(cap, .47f, .2f, .975f, .9f);
+            var cap = K.Rect(heroRow, "Mission"); K.Place(cap, .47f, .5f, .975f, .98f);
             cap.localEulerAngles = new Vector3(0, 0, 1.5f);
             var capIn = K.Panel(cap, Theme.Mustard, 6, 3, .85f);
-            var title = K.Label(capIn, done == 5 ? "TANK FULL." : "TODAY'S MISSION", Theme.Display, 26, Theme.Hex("141414"), TextAnchor.UpperLeft, true);
+            var holidayToday = Holidays.For(DateTime.Today);
+            var title = K.Label(capIn, done == 5 ? "TANK FULL." : holidayToday != null ? holidayToday.Name : "TODAY'S MISSION", Theme.Display, 26, Theme.Hex("141414"), TextAnchor.UpperLeft, true);
             K.Place(title.rectTransform, 0, .62f, 1, 1); title.rectTransform.offsetMin = new Vector2(10, 0); title.rectTransform.offsetMax = new Vector2(-8, -8);
             string body = done == 5 ? "All 5 daily puzzles cleared. Time to take down a friend."
-                : (5 - done) + " puzzles stand between you and a full tank. " + RivalLine();
+                : (5 - done == 1 ? "1 puzzle stands" : (5 - done) + " puzzles stand") + " between you and a full tank. " + RivalLine();
             var bodyT = K.Label(capIn, body, Theme.Body, 19, Theme.Hex("141414"), TextAnchor.UpperLeft, true);
             K.Place(bodyT.rectTransform, 0, 0, 1, .64f); bodyT.rectTransform.offsetMin = new Vector2(10, 8); bodyT.rectTransform.offsetMax = new Vector2(-8, 0);
 
+            HomeBoard(heroRow);
+
             // The five section tiles: two rows of two, then Challenge a Friend across the bottom.
             var tiles = K.Rect(area, "Tiles"); K.Place(tiles, 0, .14f, 1, .585f);
-            Tile(tiles, 0, 2 / 3f, .5f, 1, "DAILY CHALLENGES", done + "/5 DONE TODAY", Theme.Daily, () => Show(DailyList, "daily"));
-            Tile(tiles, .5f, 2 / 3f, 1, 1, "CARD GAMES", "GOLF SOLITAIRE, DAILY DEAL", Theme.Cards, () => Show(CardsList, "cards"));
+            Tile(tiles, 0, 2 / 3f, .5f, 1, "DAILY CHALLENGES", (holidayToday != null ? holidayToday.SearchTheme + " PUZZLES \u00b7 " : "") + done + "/5 DONE TODAY", Theme.Daily, () => Show(DailyList, "daily"));
+            Tile(tiles, .5f, 2 / 3f, 1, 1, "CARD GAMES", "GOLF, KLONDIKE, FREECELL", Theme.Cards, () => Show(CardsList, "cards"));
             Tile(tiles, 0, 1 / 3f, .5f, 2 / 3f, "PUZZLE GAMES", "8 PUZZLES · PACKS · LEADERBOARD", Theme.Puzzles, () => Show(PuzzleList, "puzzles"));
             Tile(tiles, .5f, 1 / 3f, 1, 2 / 3f, "WORD GAMES", "SEARCH, FIVE LETTERS, HIVE", Theme.Words, () => Show(WordsList, "words"));
             int waiting = OnlineYourTurnCount();
-            Tile(tiles, 0, 0, 1, 1 / 3f, "CHALLENGE A FRIEND", ServerLink.Online ? waiting + " GAME" + (waiting == 1 ? "" : "S") + " WAITING ON YOU" : "FOUR DOWN, PRACTICE", Theme.Friends, () => Show(FriendsList, "friends"));
+            int unread = UnreadTotal(), asks = IncomingCount();
+            string fsub = !ServerLink.Online ? "FOUR DOWN, PRACTICE"
+                : unread > 0 ? unread + " NEW MESSAGE" + (unread == 1 ? "" : "S") + (waiting > 0 ? " · " + waiting + " YOUR TURN" : "")
+                : asks > 0 ? asks + " FRIEND REQUEST" + (asks == 1 ? "" : "S")
+                : waiting + " GAME" + (waiting == 1 ? "" : "S") + " WAITING ON YOU";
+            Tile(tiles, 0, 0, 1, 1 / 3f, "FRIENDS", fsub, Theme.Friends, () => GoTab("friends"));
 
             var row = K.Rect(area, "YourTurn"); K.Place(row, 0, 0, 1, .12f);
             var next = FirstYourTurn();
@@ -276,6 +289,62 @@ namespace ThinkFuel.UI
                 ListRow(row, "+", "INVITE A FRIEND", "Send a code and play Four Down", "GO", Theme.Friends, () => Show(FriendsList, "friends"));
             else
                 ListRow(row, "C", "PRACTICE VS. COMPUTER", "Four Down \u00b7 record " + P.SarahWins + "\u2013" + P.SarahLosses, "PLAY", Theme.Friends, StartFourDown);
+        }
+
+        // ---------- home leaderboard ----------
+        // A small "this week" board under the mission card: the top 3 and your own rank. Tap for the full board.
+        static PackBoard homeBoard; static float homeBoardAt = -999;
+
+        void HomeBoard(RectTransform heroRow)
+        {
+            var lb = K.Rect(heroRow, "Board"); K.Place(lb, .47f, .02f, .975f, .46f);
+            lb.localEulerAngles = new Vector3(0, 0, -1f);
+            var inner = K.Panel(lb, Theme.Panel, 6, 3, .85f);
+            var head = K.Inked(K.Label(inner, "LEADERBOARD · THIS WEEK", Theme.Display, 18, Theme.Gold, TextAnchor.MiddleLeft, true), 1.5f, null, false);
+            K.Place(head.rectTransform, 0, .76f, 1, 1); head.rectTransform.offsetMin = new Vector2(8, 0); head.rectTransform.offsetMax = new Vector2(-6, -2);
+            var rows = K.Rect(inner, "Rows"); K.Place(rows, 0, 0, 1, .76f); rows.offsetMin = new Vector2(8, 3); rows.offsetMax = new Vector2(-6, 0);
+            K.Button(lb, () => Show(() => LeaderboardScreen("week"), "puzzles"));
+
+            if (!ServerLink.Online) { BoardLine(rows, .5f, 1, "You're offline", Theme.Soft, false); BoardLine(rows, 0, .5f, "Connect to see who's on top", Theme.Soft, false); return; }
+            if (homeBoard != null) FillHomeBoard(rows, homeBoard);
+            else BoardLine(rows, .5f, 1, "Loading...", Theme.Soft, false);
+            if (homeBoard == null || Time.realtimeSinceStartup - homeBoardAt > 120) FetchHomeBoard(rows);
+        }
+
+        async void FetchHomeBoard(RectTransform rows)
+        {
+            homeBoardAt = Time.realtimeSinceStartup;
+            var b = await ServerLink.PackLeaderboard("week");
+            if (b != null) homeBoard = b;
+            if (rows == null) return;   // the player left the home screen
+            if (homeBoard != null) FillHomeBoard(rows, homeBoard);
+            else { homeBoardAt = -999; K.Clear(rows); BoardLine(rows, .5f, 1, "Couldn't load the board", Theme.Soft, false); BoardLine(rows, 0, .5f, "Tap for the full board", Theme.Soft, false); }
+        }
+
+        void FillHomeBoard(RectTransform rows, PackBoard b)
+        {
+            K.Clear(rows);
+            if (b.rows == null || b.rows.Length == 0) { BoardLine(rows, .5f, 1, "No points yet this week", Theme.Soft, false); BoardLine(rows, 0, .5f, "Solve a pack puzzle to lead!", Theme.Yellow, false); return; }
+            int n = Mathf.Min(3, b.rows.Length);
+            for (int i = 0; i < n; i++)
+            {
+                var r = b.rows[i];
+                string nm = (r.name ?? "Player").ToUpperInvariant(); if (nm.Length > 12) nm = nm.Substring(0, 12);
+                BoardLine(rows, 1 - (i + 1) / 4f, 1 - i / 4f, "#" + r.rank + "  " + nm + (r.you ? " (YOU)" : ""), r.you ? Theme.Gold : Theme.Ink, true, r.score + "");
+            }
+            string you = b.you != null && b.you.rank > 0 ? "YOU: #" + b.you.rank + " · " + b.you.score + " PTS" : "YOU: NOT RANKED YET";
+            BoardLine(rows, 0, .25f, you, Theme.Yellow, true);
+        }
+
+        void BoardLine(RectTransform parent, float y0, float y1, string text, Color color, bool display, string right = null)
+        {
+            var t = K.Label(parent, text, display ? Theme.Display : Theme.Body, display ? 17 : 16, color, TextAnchor.MiddleLeft, true);
+            K.Place(t.rectTransform, 0, y0, right != null ? .78f : 1, y1);
+            if (right != null)
+            {
+                var s = K.Label(parent, right, Theme.Display, 17, Theme.Yellow, TextAnchor.MiddleRight, true);
+                K.Place(s.rectTransform, .78f, y0, 1, y1);
+            }
         }
 
         string RivalLine()
@@ -345,11 +414,11 @@ namespace ThinkFuel.UI
             K.Button(av, OpenPictureDialog); // tap the picture to change it
             var name = K.Label(head, (string.IsNullOrEmpty(P.PlayerName) ? "YOUR ACCOUNT" : P.PlayerName.ToUpperInvariant()) + "\nLevel " + P.Level, Theme.Display, 20, Theme.Ink, TextAnchor.MiddleLeft, true);
             name.rectTransform.offsetMin = new Vector2(66, 0);
-            var items = new[] { "CHANGE HERO", ServerLink.AppleLinked ? "ACCOUNT \u00b7 SAVED TO CLOUD" : "SIGN IN TO SAVE PROGRESS", "FRIENDS AND RECORDS", "REMOVE ADS", "SETTINGS", "HELP AND BUG REPORTS" };
+            var items = new[] { "CHANGE HERO", ServerLink.AppleLinked ? "ACCOUNT \u00b7 SAVED TO CLOUD" : "SIGN IN TO SAVE PROGRESS", InboxUnread() > 0 ? "MESSAGES (" + InboxUnread() + " NEW)" : "MESSAGES", "REMOVE ADS", "SETTINGS", "HELP AND BUG REPORTS" };
             Action[] acts = {
                 () => Show(HeroPicker, ""),
                 OpenAccountDialog,
-                () => Show(FriendsList, "friends"),
+                () => { CloseMenu(); Show(InboxScreen, ""); },
                 () => { CloseMenu(); Toast("Remove ads: in-app purchase goes here"); },
                 () => { CloseMenu(); Toast("Settings: sound, notifications, privacy"); },
                 OpenHelp

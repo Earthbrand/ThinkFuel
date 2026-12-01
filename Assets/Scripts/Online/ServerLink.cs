@@ -27,6 +27,23 @@ namespace ThinkFuel.Online
     [Serializable] public class BoardRow { public int rank; public string name; public long score; public bool you; }
     [Serializable] public class BoardYou { public int rank; public long score; }
     [Serializable] public class PackBoard { public BoardRow[] rows; public BoardYou you; public string period; }
+    [Serializable] public class Person { public string id; public string name; public int unread; }
+    [Serializable] public class FriendInvite { public string code; public long expires; }
+    [Serializable] public class FriendsInfo
+    {
+        public string code; public Person[] friends; public Person[] incoming; public Person[] outgoing;
+        public FriendInvite[] invites; public Person[] blocked;
+    }
+    [Serializable] public class FindResult { public string kind; public Person friend; public Person[] players; }
+    [Serializable] public class AddResult { public bool ok; public int state; }
+    [Serializable] public class OkResult { public bool ok; }
+    [Serializable] public class ChatMessage { public string id; public bool mine; public string text; public string image_id; public bool image_removed; public long ts; }
+    [Serializable] public class ChatPage { public ChatMessage[] messages; public bool can_send; }
+    [Serializable] public class ChatImage { public string data; }
+    [Serializable] public class InboxMessage { public string id; public int code; public string title; public string text; public long time; public bool read; }
+    [Serializable] public class Broadcast { public string id; public string title; public string text; public long created; }
+    [Serializable] public class Inbox { public InboxMessage[] messages; public Broadcast[] broadcasts; }
+    [Serializable] public class NameResult { public string status; public string name; public string requested; public bool approved; }
 
     public static class ServerLink
     {
@@ -62,7 +79,6 @@ namespace ThinkFuel.Online
                 if (keyFile == null || string.IsNullOrEmpty(keyFile.text.Trim())) { LastError = "No server key in this build"; return false; }
                 if (client == null) client = new Client(Scheme, Host, Port, keyFile.text.Trim(), UnityWebRequestAdapter.Instance);
                 session = await client.AuthenticateDeviceAsync(DeviceId(), null, true);
-                if (!string.IsNullOrEmpty(displayName)) await client.UpdateAccountAsync(session, null, displayName);
                 var account = await client.GetAccountAsync(session);
                 AppleLinked = account != null && account.User != null && !string.IsNullOrEmpty(account.User.AppleId);
                 LastError = null;
@@ -174,11 +190,42 @@ namespace ThinkFuel.Online
             return r != null;
         }
 
-        public static async Task SetName(string displayName)
+        // ---- Names (checked on the server: offensive names need approval, every name belongs to one player) ----
+        public static Task<NameResult> NameStatus() { return Rpc<NameResult>("name_status", "{}"); }
+        public static Task<NameResult> SetName(string name) { return Rpc<NameResult>("name_set", "{\"name\":" + Q(name) + "}"); }
+        public static Task<NameResult> SubmitName(string name) { return Rpc<NameResult>("name_submit", "{\"name\":" + Q(name) + "}"); }
+        public static Task<NameResult> ReclaimName(bool yes) { return Rpc<NameResult>("name_reclaim", "{\"yes\":" + (yes ? "true" : "false") + "}"); }
+
+        // ---- Friends ----
+        public static Task<FriendsInfo> Friends() { return Rpc<FriendsInfo>("friends_list", "{}"); }
+        public static Task<FindResult> FindFriend(string query) { return Rpc<FindResult>("friend_find", "{\"query\":" + Q(query) + "}"); }
+        public static Task<AddResult> AddFriend(string id) { return Rpc<AddResult>("friend_add", "{\"id\":" + Q(id) + "}"); }
+        public static Task<OkResult> RemoveFriend(string id) { return Rpc<OkResult>("friend_remove", "{\"id\":" + Q(id) + "}"); }
+        public static Task<OkResult> BlockPlayer(string id) { return Rpc<OkResult>("friend_block", "{\"id\":" + Q(id) + "}"); }
+        public static Task<Invite> CreateFriendInvite() { return Rpc<Invite>("invite_create", "{\"game\":false}"); }
+        public static Task<OkResult> CancelInvite(string code) { return Rpc<OkResult>("invite_cancel", "{\"code\":" + Q(code) + "}"); }
+
+        // ---- Inbox: messages and broadcasts from Think Fuel ----
+        public static Task<Inbox> InboxList() { return Rpc<Inbox>("inbox_list", "{}"); }
+        public static Task<OkResult> InboxRead(string[] ids)
         {
-            if (!Online || string.IsNullOrEmpty(displayName)) return;
-            try { await Fresh(); await client.UpdateAccountAsync(session, null, displayName); }
-            catch (Exception e) { LastError = Friendly(e); }
+            var parts = new System.Collections.Generic.List<string>();
+            foreach (var id in ids) parts.Add(Q(id));
+            return Rpc<OkResult>("inbox_read", "{\"ids\":[" + string.Join(",", parts) + "]}");
+        }
+
+        // ---- Messages ----
+        public static Task<ChatPage> ChatList(string friendId) { return Rpc<ChatPage>("chat_list", "{\"with\":" + Q(friendId) + "}"); }
+        public static Task<ChatMessage> ChatSend(string friendId, string text, string jpegBase64)
+        {
+            string img = string.IsNullOrEmpty(jpegBase64) ? "" : ",\"image\":" + Q(jpegBase64);
+            return Rpc<ChatMessage>("chat_send", "{\"to\":" + Q(friendId) + ",\"text\":" + Q(text) + img + "}");
+        }
+        public static Task<ChatImage> ChatImage(string imageId) { return Rpc<ChatImage>("chat_image", "{\"id\":" + Q(imageId) + "}"); }
+        public static Task<OkResult> ChatHide(string messageId) { return Rpc<OkResult>("chat_hide", "{\"id\":" + Q(messageId) + "}"); }
+        public static Task<OkResult> ChatReport(string messageId, string reason, bool block)
+        {
+            return Rpc<OkResult>("chat_report", "{\"id\":" + Q(messageId) + ",\"reason\":" + Q(reason) + ",\"block\":" + (block ? "true" : "false") + "}");
         }
 
         // Sessions last 2 hours; sign in again quietly when one is about to run out.

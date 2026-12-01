@@ -55,11 +55,14 @@ namespace ThinkFuel.Core
         public HashSet<int> Revealed = new HashSet<int>();                       // first letters shown by hints
         static readonly int[,] Dirs = { { 0, 1 }, { 1, 0 }, { 1, 1 }, { -1, 1 }, { 0, -1 }, { -1, 0 }, { -1, -1 }, { 1, -1 } };
 
-        public WordSearch(Rng r, int level = 1)
+        public WordSearch(Rng r, int level = 1) : this(r, level, null, null) { }
+
+        /// <summary>themeName/words: a set theme (holiday dailies); null picks one of the regular themes.</summary>
+        public WordSearch(Rng r, int level, string themeName, string[] words)
         {
             this.level = Lv.C(level); N = new[] { 8, 10, 12 }[this.level]; Count = new[] { 6, 8, 10 }[this.level];
             Letters = new char[N * N];
-            var theme = r.Pick(WordData.Themes);
+            var theme = words != null ? new KeyValuePair<string, string[]>(themeName, words) : r.Pick(WordData.Themes);
             Theme = theme.Key;
             var pool = r.Shuffle(theme.Value.Where(w => w.Length >= 3 && w.Length <= N).Distinct().ToList());
             const string Fill = "EEEEAAAIIOOTTNNSSRRLLDDUCMPHGBYFWKV";
@@ -153,6 +156,8 @@ namespace ThinkFuel.Core
         public char[] HintLetters = new char[Len]; // revealed by hints, shown above the board
 
         public FiveLetters(Rng r, int level = 1) { Tries = 7 - Lv.C(level); Answer = r.Pick(WordData.Answers5); }
+        /// <summary>A set answer (holiday dailies). It must be in the word list so it can be guessed.</summary>
+        public FiveLetters(string answer, int level = 1) { Tries = 7 - Lv.C(level); Answer = answer.ToUpperInvariant(); }
 
         public bool Lost { get { return Guesses.Count >= Tries && !IsSolved(); } }
         public bool Over { get { return IsSolved() || Lost; } }
@@ -234,6 +239,28 @@ namespace ThinkFuel.Core
                 }
             }
         }
+
+        /// <summary>A set pangram (holiday dailies): its 7 letters, with a centre letter that gives 15 to 60 words.
+        /// Returns null if the word doesn't work, so the caller can fall back to a regular hive.</summary>
+        public static WordHive Themed(Rng r, int level, string pangram)
+        {
+            pangram = pangram.ToUpperInvariant();
+            var letters = pangram.Distinct().ToList();
+            if (letters.Count != 7 || Array.IndexOf(WordData.Hive, pangram) < 0) return null;
+            var set = new HashSet<char>(letters);
+            var centres = r.Shuffle(letters.ToList());
+            foreach (var c in centres)
+            {
+                var ans = WordData.Hive.Where(w => w.IndexOf(c) >= 0 && w.All(set.Contains)).ToList();
+                if (ans.Count < 15 || ans.Count > 60) continue;
+                var h = new WordHive();
+                h.Centre = c; h.Outer = r.Shuffle(letters.Where(x => x != c).ToList()).ToArray(); h.Answers = ans;
+                h.Max = ans.Sum(h.Points); h.Goal = Math.Max(10, (int)Math.Round(h.Max * new[] { .2, .3, .45 }[Lv.C(level)]));
+                return h;
+            }
+            return null;
+        }
+        WordHive() { }
 
         public int Points(string w) { return (w.Length == 4 ? 1 : w.Length) + (w.Distinct().Count() == 7 ? 7 : 0); }
         public int Score { get { return Found.Sum(Points); } }

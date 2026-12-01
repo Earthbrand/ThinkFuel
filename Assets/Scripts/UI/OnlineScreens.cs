@@ -22,7 +22,8 @@ namespace ThinkFuel.UI
         async void ConnectServer()
         {
             bool ok = await ServerLink.Connect(PlayerName());
-            if (ok) { await SyncPacks(); await RefreshOnline(); }
+            if (ok) { await CheckName(); await SyncPacks(); await RefreshOnline(); await CheckInbox(); }
+            else if (ServerLink.LastError != null && ServerLink.LastError.ToLowerInvariant().Contains("banned")) Suspended();
         }
 
         string PlayerName() { return string.IsNullOrEmpty(P.PlayerName) ? null : P.PlayerName; }
@@ -38,6 +39,8 @@ namespace ThinkFuel.UI
                 if (list != null && list.games != null) onlineGames = list.games.ToList();
                 var lg = await ServerLink.WeeklyLeague();
                 if (lg != null) league = lg;
+                var fr = await ServerLink.Friends();
+                if (fr != null) { friendsInfo = fr; friendsAt = Time.time; }
             }
             finally { refreshing = false; }
             // Redraw only screens that show this data, and never in the middle of a game.
@@ -58,57 +61,6 @@ namespace ThinkFuel.UI
             if (span.TotalHours < 1) return (int)span.TotalMinutes + " min ago";
             if (span.TotalDays < 1) return (int)span.TotalHours + " h ago";
             return (int)span.TotalDays + " d ago";
-        }
-
-        // ---------- Challenge a Friend (online version of the list) ----------
-        void OnlineFriendsRows(RectTransform list)
-        {
-            var status = Row(list, 34);
-            var st = K.Label(status, ServerLink.Online ? "ONLINE AS " + (PlayerName() ?? "PLAYER").ToUpperInvariant()
-                : "OFFLINE: " + (ServerLink.LastError ?? "connecting...").ToUpperInvariant(), Theme.Display, 16,
-                ServerLink.Online ? Theme.Hex("2fbf71") : Theme.Soft);
-            if (!ServerLink.Online)
-            {
-                var retry = Row(list, 54);
-                K.TextButton(retry, "Try connecting again", Theme.News, Theme.Hex("141414"), () => { Toast("Connecting..."); ConnectServer(); });
-                return;
-            }
-
-            var active = onlineGames.Where(g => !g.Over).OrderByDescending(g => g.your_turn).ThenByDescending(g => g.updated).ToList();
-            var done = onlineGames.Where(g => g.Over).OrderByDescending(g => g.updated).Take(5).ToList();
-            if (active.Count == 0 && done.Count == 0)
-            {
-                var empty = Row(list, 44);
-                K.Label(empty, "No friend games yet. Invite someone below!", Theme.Body, 18, Theme.Soft);
-            }
-            foreach (var g in active.Concat(done))
-            {
-                var game = g; string name = string.IsNullOrEmpty(g.opponent_name) ? "Friend" : g.opponent_name;
-                string sub = g.Over ? (g.Draw ? "Draw" : g.you_won ? "You won" : "You lost") + (g.result == "timeout" ? " (time ran out)" : g.result == "resign" ? " (resigned)" : "") + " · " + Ago(g.updated)
-                    : g.your_turn ? "Your turn · " + Ago(g.updated) : "Waiting on " + name + " · " + Ago(g.updated);
-                string tag = g.Over ? (g.Draw ? "DRAW" : g.you_won ? "WON" : "LOST") : g.your_turn ? "PLAY" : "WAIT";
-                ListRow(Row(list, 66), name.Substring(0, 1).ToUpperInvariant(), ("VS. " + name + " · FOUR DOWN").ToUpperInvariant(), sub, tag,
-                    Theme.Friends, () => OpenOnlineFour(game));
-            }
-
-            // Invite a friend: makes a code to text them.
-            var inv = Row(list, 120);
-            var ii = K.Panel(inv, Theme.Panel, 6, 3, .7f);
-            var it = K.Inked(K.Label(ii, "INVITE A FRIEND", Theme.Display, 22, Theme.Ink, TextAnchor.UpperLeft, true), 3, Theme.Friends);
-            K.Place(it.rectTransform, 0, .62f, 1, 1); it.rectTransform.offsetMin = new Vector2(12, 0); it.rectTransform.offsetMax = new Vector2(-12, -8);
-            var ib = K.Rect(ii, "Invite"); K.Place(ib, 0, .1f, 1, .55f); ib.offsetMin = new Vector2(12, 0); ib.offsetMax = new Vector2(-12, 0);
-            K.TextButton(ib, "Make an invite code", Theme.Friends, Theme.Ink, MakeInvite);
-
-            // Enter a friend's code.
-            var acc = Row(list, 120);
-            var ai = K.Panel(acc, Theme.Panel, 6, 3, .7f);
-            var at = K.Inked(K.Label(ai, "GOT A CODE?", Theme.Display, 22, Theme.Ink, TextAnchor.UpperLeft, true), 3, Theme.Friends);
-            K.Place(at.rectTransform, 0, .62f, 1, 1); at.rectTransform.offsetMin = new Vector2(12, 0); at.rectTransform.offsetMax = new Vector2(-12, -8);
-            var field = K.Input(ai, "8-letter code", 22); var fieldRt = (RectTransform)field.transform.parent;
-            K.Place(fieldRt, 0, .1f, .62f, .55f); fieldRt.offsetMin = new Vector2(12, 0);
-            field.characterLimit = 8;
-            var go = K.Rect(ai, "Go"); K.Place(go, .64f, .1f, 1, .55f); go.offsetMax = new Vector2(-12, 0);
-            K.TextButton(go, "Play", Theme.Friends, Theme.Ink, () => AcceptInvite(field.text));
         }
 
         async void MakeInvite()
@@ -138,9 +90,9 @@ namespace ThinkFuel.UI
             if (string.IsNullOrEmpty(code) || code.Trim().Length != 8) { Toast("Codes are 8 letters and numbers"); return; }
             var res = await ServerLink.AcceptInvite(code);
             if (res == null) { Toast(ServerLink.LastError ?? "That code didn't work"); return; }
-            Toast("You and " + res.friend_name + " are now friends. Your move!");
             var _ = RefreshOnline();
-            OpenOnlineFour(res.game);
+            if (res.game != null && !string.IsNullOrEmpty(res.game.id)) { Toast("You and " + res.friend_name + " are now friends. Your move!"); OpenOnlineFour(res.game); }
+            else { Toast("You and " + res.friend_name + " are now friends"); GoTab("friends"); }
         }
 
         // ---------- Online Four Down ----------
@@ -192,7 +144,7 @@ namespace ThinkFuel.UI
             DrawFour();
             if (g.Over && !wasOver && celebrate)
             {
-                if (g.you_won) { AddFuel(15); Burst("POW!", () => Interstitial(null)); } else Interstitial(null);
+                if (g.you_won) { AddFuel(FuelFriendWin); Burst("POW!", () => Interstitial(null)); } else Interstitial(null);
             }
         }
 
@@ -260,6 +212,7 @@ namespace ThinkFuel.UI
             if (!ServerLink.Online) { Toast("Offline: your points will count when you're back online"); return; }
             var r = await ServerLink.SubmitPack(game, pack, index, seconds);
             if (r == null || r.points <= 0) return;
+            homeBoardAt = -999;   // refresh the home leaderboard next time it shows
             Toast("+" + r.points + " points" + (r.star ? " · beat par!" : "") + (r.pack_complete ? " · PACK COMPLETE +" + Packs.PackBonus : ""));
         }
 

@@ -336,6 +336,20 @@ namespace ThinkFuel.Core
                 ColClues[k] = Runs(Enumerable.Range(0, n).Select(w => Solution[w * n + kk]));
             }
         }
+        /// <summary>A set picture (holiday dailies): rows of '#' (shaded) and '.' (empty), all the same length.</summary>
+        public PixelPop(string[] picture)
+        {
+            n = picture.Length; int nn = n * n;
+            Cells = new int[nn]; RowClues = new List<int>[n]; ColClues = new List<int>[n];
+            Solution = new int[nn];
+            for (int rr = 0; rr < n; rr++) for (int c = 0; c < n; c++) Solution[rr * n + c] = picture[rr][c] == '#' ? 1 : 0;
+            for (int k = 0; k < n; k++)
+            {
+                int kk = k;
+                RowClues[k] = Runs(Enumerable.Range(0, n).Select(c => Solution[kk * n + c]));
+                ColClues[k] = Runs(Enumerable.Range(0, n).Select(w => Solution[w * n + kk]));
+            }
+        }
         public void Tap(int i) { Cells[i] = (Cells[i] + 1) % 3; }
 
         /// <summary>Sets one square (used while dragging). Returns true if it changed.</summary>
@@ -448,11 +462,24 @@ namespace ThinkFuel.Core
         /// <summary>The 5 puzzle types for a date (word games only when their lists are loaded).</summary>
         public static string[] TypesFor(DateTime d)
         {
+            // Holiday days: all three word games and a holiday picture, plus one logic puzzle.
+            if (Holidays.For(d) != null && WordData.Loaded)
+            {
+                var hr = new Rng((long)DateSeed(d) * 7919);
+                var logic = hr.Pick(Logic.Where(x => x != "pixel").ToList());
+                return hr.Shuffle(new List<string> { "search", "five", "hive", "pixel", logic }).ToArray();
+            }
             var pool = (WordData.Loaded ? All : Logic).ToList();
             return new Rng((long)DateSeed(d) * 7919).Shuffle(pool).Take(5).ToArray();
         }
         /// <summary>Daily puzzle k (0..4) for a date.</summary>
-        public static IPuzzle ForDate(DateTime d, int k) { return Create(TypesFor(d)[k], (long)DateSeed(d) * 10 + k); }
+        public static IPuzzle ForDate(DateTime d, int k)
+        {
+            string key = TypesFor(d)[k]; long seed = (long)DateSeed(d) * 10 + k;
+            var h = Holidays.For(d);
+            if (h != null) { var p = h.Create(key, seed); if (p != null) return p; }
+            return Create(key, seed);
+        }
         /// <summary>Points for a solve: faster is better, minimum 50.</summary>
         public static int Score(int seconds) { return Math.Max(50, 200 - seconds); }
     }

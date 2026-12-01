@@ -10,7 +10,6 @@ namespace ThinkFuel.UI
 {
     public partial class App
     {
-        const string SupportEmail = "support@orbitnorthsoftware.ca";
         string helpFrom = "home"; // the screen the player was on when they opened Help, sent with bug reports
 
         void OpenHelp() { helpFrom = currentTab; Show(HelpScreen, null); }
@@ -47,17 +46,19 @@ namespace ThinkFuel.UI
                 HelpText(col, "<b>" + p.Name.ToUpperInvariant() + "</b>  " + p.Rules, Theme.Ink);
             }
             HelpText(col, "<b>GOLF</b>  Clear all seven columns. Tap a bottom card that is one higher or one lower than the card on the pile. Aces are high or low. Tap the deck when you're stuck.", Theme.Ink);
+            HelpText(col, "<b>KLONDIKE</b>  Build each suit up from ace to king on the four foundations. Columns go down in alternating colours, and only a king can fill an empty column. Tap a card to move it (with any cards on top of it); tap the deck to turn a card. When the deck runs out, tap it again to turn the pile back over.", Theme.Ink);
+            HelpText(col, "<b>FREECELL</b>  All cards are face up. Build each suit up from the ace. Columns go down in alternating colours, and any card can fill an empty column. The four free cells each hold one card. Tap a card to move it; if it has nowhere else to go, it goes to a free cell. A run of cards can move at once when there's room to move it one card at a time.", Theme.Ink);
             HelpText(col, "<b>FOUR DOWN</b>  Take turns dropping chips into the board. Four in a row across, down or diagonally wins. Against a friend, take your turn whenever you like; a player who doesn't move for 3 days loses the game.", Theme.Ink);
 
             HelpHeading(col, "QUESTIONS");
-            HelpText(col, "<b>What is fuel?</b>  Every solved puzzle and win fills your hero's fuel tank. A full tank raises your level.", Theme.Ink);
+            HelpText(col, "<b>What is fuel?</b>  Every solved puzzle and win fills your hero's fuel tank. A full tank raises your level. Tap the level bar at the top to see how much fuel each win gives and how many puzzles you've finished.", Theme.Ink);
             HelpText(col, "<b>Hints and Check</b>  AD: HINT shows one step after a short ad, framed in green. CHECK marks wrong squares in red and costs one credit; you start with 3 and earn 1 for every puzzle you solve.", Theme.Ink);
             HelpText(col, "<b>Saving my progress</b>  Open the account menu and sign in with Apple. Your progress then saves to the cloud and comes back on a new iPhone.", Theme.Ink);
             HelpText(col, "<b>Deleting my account</b>  Account menu, then Account, then Delete account. It removes everything we keep about you.", Theme.Ink);
             HelpText(col, "<b>Daily puzzles</b>  Everyone gets the same five puzzles each day, picked from all the logic and word puzzles. Your fastest times count in the weekly league with your friends, which resets every Monday.", Theme.Ink);
 
-            HelpHeading(col, "CONTACT");
-            HelpButton(col, "EMAIL " + SupportEmail.ToUpperInvariant(), Theme.Panel, () => Application.OpenURL("mailto:" + SupportEmail + "?subject=" + Uri.EscapeDataString("Think Fuel help")));
+            HelpHeading(col, "STILL STUCK?");
+            HelpButton(col, "SEND US A REPORT", Theme.Pow, OpenBugReport);
             HelpText(col, "Think Fuel " + AppVersion() + " · OrbitNorth Software · Made in Canada", Theme.Soft);
         }
 
@@ -120,13 +121,11 @@ namespace ThinkFuel.UI
         {
             var message = bugText != null ? bugText.text.Trim() : "";
             if (message.Length < 5) { Toast("Tell us a little about what happened first"); return; }
-            CloseDialog();
             string device = SystemInfo.deviceModel, os = SystemInfo.operatingSystem, version = AppVersion();
             if (!ServerLink.Online) await ServerLink.Connect(PlayerName());
-            if (await ServerLink.ReportBug(message, helpFrom, version, device, os)) { Toast("Thanks! Your report was sent."); return; }
-            // Offline or the server said no: hand it to the Mail app instead, already filled in.
-            var body = message + "\n\n---\nThink Fuel " + version + "\n" + device + "\n" + os + "\nScreen: " + helpFrom;
-            Application.OpenURL("mailto:" + SupportEmail + "?subject=" + Uri.EscapeDataString("Think Fuel bug report") + "&body=" + Uri.EscapeDataString(body));
+            if (await ServerLink.ReportBug(message, helpFrom, version, device, os)) { CloseDialog(); Toast("Thanks! Your report was sent."); return; }
+            // Not sent (offline, or the daily limit): keep the form open so nothing typed is lost.
+            Toast(ServerLink.Online ? "Couldn't send that just now. Please try again later." : "You're offline. Connect and tap SEND again.");
         }
 
         /// <summary>"1.0 (7)": the version, plus the build number Build Automation stamps into Resources/build_number.</summary>

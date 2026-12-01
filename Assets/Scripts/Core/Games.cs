@@ -131,6 +131,7 @@ namespace ThinkFuel.Core
         public int Credits = 3;
         public List<string> PackSolved = new List<string>(); // "game:pack:index:seconds", best time kept (see Packs)     // spent on "Check" (mark wrong squares); +1 for each puzzle solved
         public bool HeroChosen;
+        public bool ChatRulesAccepted;   // agreed to the chat rules (asked once, before the first message)
         public string PlayerName = "";
         public string HeroGender = "m";
         public int HeroLook = 2;

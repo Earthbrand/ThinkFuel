@@ -57,7 +57,9 @@ namespace ThinkFuel.UI
         void DailyList()
         {
             RectTransform body;
-            Titled("Daily Challenges", DateTime.Today.ToString("dddd, MMM d") + " · the same 5 puzzles for everyone", Theme.Daily, out body);
+            var holiday = Holidays.For(DateTime.Today);
+            if (holiday != null) Titled(holiday.Name, holiday.Tagline + " Same 5 puzzles for everyone.", Theme.Hex(holiday.Colour), out body);
+            else Titled("Daily Challenges", DateTime.Today.ToString("dddd, MMM d") + " · the same 5 puzzles for everyone", Theme.Daily, out body);
             var list = ScrollList(body);
             for (int k = 0; k < 5; k++)
             {
@@ -118,11 +120,7 @@ namespace ThinkFuel.UI
             var more = K.Rect(fi, "More"); K.Place(more, .62f, .15f, 1, .85f); more.offsetMax = new Vector2(-10, 0);
             K.TextButton(more, "AD: +3 puzzles", Theme.Yellow, Theme.Hex("141414"), () => Rewarded("3 more puzzles", () => { P.FreePuzzlesLeft += 3; Save(); Show(PuzzleList, "puzzles"); }), 17);
             LeaderboardRow(list);
-            for (int k = 0; k < Daily.Logic.Length; k++)
-            {
-                string key = Daily.Logic[k];
-                ListRow(Row(list, 66), (k + 1).ToString(), TypeNames[key].ToUpperInvariant(), PacksLine(key), "PACKS", Theme.Puzzles, () => Show(() => GameScreen(key), "puzzles"));
-            }
+            GameTileGrid(list, Daily.Logic, Theme.Puzzles, "puzzles", false);
         }
 
         // ---------- Word Games ----------
@@ -139,12 +137,7 @@ namespace ThinkFuel.UI
             K.TextButton(more, "AD: +3 puzzles", Theme.Yellow, Theme.Hex("141414"), () => Rewarded("3 more puzzles", () => { P.FreePuzzlesLeft += 3; Save(); Show(WordsList, "words"); }), 17);
             if (!WordData.Loaded) { Toast("Word lists are missing from this build"); return; }
             LeaderboardRow(list);
-            for (int k = 0; k < Daily.WordGames.Length; k++)
-            {
-                string key = Daily.WordGames[k];
-                ListRow(Row(list, 66), (k + 1).ToString(), TypeNames[key].ToUpperInvariant(), PacksLine(key), "PACKS", Theme.Words, () => Show(() => GameScreen(key), "words"));
-            }
-            ListRow(Row(list, 66), "4", "CROSSWORD", "Full-size crosswords with our own clues", "SOON", Theme.Panel, () => Toast("Crosswords are on the way"));
+            GameTileGrid(list, Daily.WordGames, Theme.Words, "words", true);
         }
 
         // ---------- Puzzle packs ----------
@@ -155,7 +148,7 @@ namespace ThinkFuel.UI
         {
             int solved = 0, packsDone = 0;
             for (int k = 0; k < Packs.Count; k++) { int c = P.PackCount(game, k); solved += c; if (c == Packs.PerPack) packsDone++; }
-            return solved == 0 ? TypeBlurbs[game] : packsDone + "/" + Packs.Count + " packs done · " + solved + " puzzles solved";
+            return solved == 0 ? TypeBlurbs[game] : packsDone + "/" + Packs.Count + " packs done · " + solved + (solved == 1 ? " puzzle solved" : " puzzles solved");
         }
 
         void LeaderboardRow(RectTransform list)
@@ -258,34 +251,6 @@ namespace ThinkFuel.UI
         }
 
         // ---------- Card Games ----------
-        void CardsList()
-        {
-            RectTransform body;
-            Titled("Card Games", "Classic solo card games, any time", Theme.Cards, out body);
-            var list = ScrollList(body);
-            var golfRow = Row(list, 210);
-            var gi = K.Panel(golfRow, Theme.Panel, 6, 3, .7f);
-            var gt = K.Inked(K.Label(gi, "GOLF SOLITAIRE", Theme.Display, 28, Theme.Ink, TextAnchor.UpperLeft, true), 3, Theme.Cards);
-            K.Place(gt.rectTransform, 0, .74f, 1, 1); gt.rectTransform.offsetMin = new Vector2(12, 0); gt.rectTransform.offsetMax = new Vector2(-12, -10);
-            var rules = K.Label(gi, "Clear all seven columns. Tap a bottom card that is one higher or one lower than the card on the pile. Aces are high or low, so they go on a 2 or a king. Tap the deck when you're stuck.", Theme.Body, 17, Theme.Soft, TextAnchor.UpperLeft, true);
-            K.Place(rules.rectTransform, 0, .34f, 1, .74f); rules.rectTransform.offsetMin = new Vector2(12, 0); rules.rectTransform.offsetMax = new Vector2(-12, 0);
-            var b1 = K.Rect(gi, "Daily"); K.Place(b1, 0, .05f, .5f, .3f); b1.offsetMin = new Vector2(12, 0); b1.offsetMax = new Vector2(-6, 0);
-            K.TextButton(b1, "Daily deal", Theme.Cards, Theme.Ink, () => StartGolf(Daily.DateSeed(DateTime.Today)));
-            var b2 = K.Rect(gi, "Random"); K.Place(b2, .5f, .05f, 1, .3f); b2.offsetMin = new Vector2(6, 0); b2.offsetMax = new Vector2(-12, 0);
-            K.TextButton(b2, "Random deal", Theme.News, Theme.Hex("141414"), () => StartGolf(DateTime.Now.Ticks));
-            ListRow(Row(list, 66), "+", "KLONDIKE, FREECELL, SPIDER", "Coming in the full build", "", Theme.Cards, null);
-        }
-
-        // ---------- Challenge a Friend ----------
-        void FriendsList()
-        {
-            RectTransform body;
-            Titled("Challenge a Friend", "Take your turn whenever. We'll ping your friend.", Theme.Friends, out body);
-            var list = ScrollList(body);
-            OnlineFriendsRows(list);
-            ListRow(Row(list, 66), "C", "PRACTICE VS. COMPUTER", "Four Down \u00b7 record " + P.SarahWins + "\u2013" + P.SarahLosses, "PLAY", Theme.Friends, StartFourDown);
-        }
-
         // ---------- Hero picker ----------
         string draftGender, draftName; int draftLook;
         static readonly Color[] Tones = { Theme.Hex("f1d3bd"), Theme.Hex("ddb08a"), Theme.Hex("b98658"), Theme.Hex("8d5a35"), Theme.Hex("5e3a22"), Theme.Hex("3b2414") };
@@ -338,7 +303,7 @@ namespace ThinkFuel.UI
                 var nm = (draftName ?? "").Trim();
                 if (nm.Length < 2) { Toast("Pick a name your friends will see"); return; }
                 P.HeroGender = draftGender; P.HeroLook = draftLook; P.HeroChosen = true; P.PlayerName = nm; draftGender = null; Save(); UpdateHud();
-                if (ServerLink.Online) { var _ = ServerLink.SetName(nm); } else ConnectServer();
+                if (ServerLink.Online) ApplyNameNow(nm); else ConnectServer();
                 Toast("Hero locked in"); Show(Home, "home");
             }, 24);
         }
