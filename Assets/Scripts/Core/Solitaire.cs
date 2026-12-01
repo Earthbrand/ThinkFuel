@@ -277,4 +277,62 @@ namespace ThinkFuel.Core
             if (history.Count > 3000) { var keep = history.Take(2500).Reverse().ToList(); history.Clear(); foreach (var s in keep) history.Push(s); }
         }
     }
+
+    /// <summary>TriPeaks: 28 cards in three overlapping peaks. Tap an uncovered card one higher or lower than the
+    /// pile card (ace high or low, so K-A-2 all link). Tap the deck when stuck. Clear all three peaks to win.</summary>
+    public class TriPeaks
+    {
+        public Card[] Board = new Card[28];
+        public bool[] Gone = new bool[28];
+        public List<Card> Stock, Waste;
+        public int Streak, BestStreak;
+        readonly Stack<string> history = new Stack<string>();
+
+        // Rows: 0..2 the peak tops, 3..8, 9..17, 18..27 the bottom row (all face up at the start).
+        public static int RowOf(int i) { return i < 3 ? 0 : i < 9 ? 1 : i < 18 ? 2 : 3; }
+
+        /// <summary>The two cards lying on top of card i (none for the bottom row).</summary>
+        public static int[] CoveredBy(int i)
+        {
+            if (i < 3) return new[] { 3 + 2 * i, 4 + 2 * i };
+            if (i < 9) { int j = i - 3, p = j / 2, o = j % 2; return new[] { 9 + 3 * p + o, 10 + 3 * p + o }; }
+            if (i < 18) { int m = i - 9; return new[] { 18 + m, 19 + m }; }
+            return new int[0];
+        }
+
+        public TriPeaks(long seed)
+        {
+            var deck = Deck.Shuffled(seed);
+            for (int i = 0; i < 28; i++) Board[i] = deck[i];
+            Stock = deck.Skip(28).Take(23).ToList();
+            Waste = new List<Card> { deck[51] };
+        }
+
+        public Card Top { get { return Waste[Waste.Count - 1]; } }
+        public bool Exposed(int i) { return !Gone[i] && CoveredBy(i).All(k => Gone[k]); }
+        public bool CanPlay(int i) { return Exposed(i) && Golf.Next(Board[i].Rank, Top.Rank); }
+        public int CardsLeft { get { return Gone.Count(g => !g); } }
+        public bool IsWon { get { return CardsLeft == 0; } }
+        public bool IsStuck { get { return Stock.Count == 0 && !Enumerable.Range(0, 28).Any(CanPlay); } }
+
+        public bool Play(int i)
+        {
+            if (!CanPlay(i)) return false;
+            Snapshot(); Gone[i] = true; Waste.Add(Board[i]); Streak++; BestStreak = Math.Max(BestStreak, Streak); return true;
+        }
+        public bool Draw()
+        {
+            if (Stock.Count == 0) return false;
+            Snapshot(); Waste.Add(Stock[Stock.Count - 1]); Stock.RemoveAt(Stock.Count - 1); Streak = 0; return true;
+        }
+        public bool Undo()
+        {
+            if (history.Count == 0) return false;
+            var p = history.Pop().Split('#');
+            for (int i = 0; i < 28; i++) Gone[i] = p[0][i] == '1';
+            Stock = Deck.Dec(p[1]); Waste = Deck.Dec(p[2]); Streak = int.Parse(p[3]);
+            return true;
+        }
+        void Snapshot() { history.Push(new string(Gone.Select(g => g ? '1' : '0').ToArray()) + "#" + Deck.Enc(Stock) + "#" + Deck.Enc(Waste) + "#" + Streak); }
+    }
 }

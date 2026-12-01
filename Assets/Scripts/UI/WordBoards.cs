@@ -19,7 +19,7 @@ namespace ThinkFuel.UI
         static readonly Color[] FoundColours = { Theme.Hex("2f7d6d"), Theme.Hex("8d3b72"), Theme.Hex("3c5fa8"), Theme.Hex("a5561e"),
                                                  Theme.Hex("6a7d22"), Theme.Hex("7b3fa6"), Theme.Hex("a8333b"), Theme.Hex("2c7ea8") };
 
-        static bool IsWordGame(IPuzzle p) { return p is WordSearch || p is FiveLetters || p is WordHive; }
+        static bool IsWordGame(IPuzzle p) { return p is WordSearch || p is FiveLetters || p is WordHive || p is Crossword; }
 
         // ================= Word Search =================
         void DrawSearch(WordSearch s)
@@ -69,6 +69,7 @@ namespace ThinkFuel.UI
         {
             var s = playing as WordSearch; if (s == null || wordSel < 0) return;
             var w = s.Select(wordSel, wordEnd); wordSel = wordEnd = -1;
+            if (w != null && !s.IsSolved()) Sfx.Play("good");
             DrawBoard();
             if (w != null && s.IsSolved()) Solved();
         }
@@ -79,7 +80,9 @@ namespace ThinkFuel.UI
         void DrawFive(FiveLetters f)
         {
             const float gridTop = .05f, gridBottom = .63f;
-            float rowH = (gridBottom - gridTop) / f.Tries;
+            float rowH = (gridBottom - gridTop) / FiveLetters.Rows;
+            // No limit on guesses: after six rows the board scrolls so the newest guesses and the typing row show.
+            int first = Math.Max(0, f.Guesses.Count + (f.IsSolved() ? 0 : 1) - FiveLetters.Rows);
             float tileW = rowH / WordAspect;                       // square tiles, as a fraction of the width
             float left = .5f - tileW * FiveLetters.Len / 2f;
             // Letters revealed by hints, above their columns.
@@ -89,13 +92,13 @@ namespace ThinkFuel.UI
                     var hl = CellText(Box("Hint" + c, left + c * tileW, 0, left + (c + 1) * tileW, gridTop - .006f), f.HintLetters[c].ToString(), HintColour, 20);
                     hl.raycastTarget = false;
                 }
-            for (int g = 0; g < f.Tries; g++)
+            for (int g = first; g < first + FiveLetters.Rows; g++)
                 for (int c = 0; c < FiveLetters.Len; c++)
                 {
                     string letter = ""; Color fill = TileGrey; bool typing = false;
                     if (g < f.Guesses.Count) { letter = f.Guesses[g][c].ToString(); fill = f.Marks[g][c] == 2 ? Green : f.Marks[g][c] == 1 ? Amber : Slate; }
                     else if (g == f.Guesses.Count && c < f.Typing.Length) { letter = f.Typing[c].ToString(); typing = true; }
-                    var cell = Box("Cell" + (g * 5 + c), left + c * tileW, gridTop + g * rowH, left + (c + 1) * tileW, gridTop + (g + 1) * rowH);
+                    int vr = g - first; var cell = Box("Cell" + (g * 5 + c), left + c * tileW, gridTop + vr * rowH, left + (c + 1) * tileW, gridTop + (vr + 1) * rowH);
                     var edge = cell.gameObject.AddComponent<Image>(); edge.raycastTarget = false;
                     edge.color = typing ? Theme.Ink : Color.black;
                     var face = K.Img(cell, "Face", fill); face.raycastTarget = false; K.Place(face.rectTransform, 0, 0, 1, 1, 3);
@@ -127,17 +130,18 @@ namespace ThinkFuel.UI
             var bg = inner.gameObject.AddComponent<Image>(); bg.color = fill;
             var shade = K.Img(inner, "Shade", new Color(0, 0, 0, .25f)); shade.raycastTarget = false; K.Place(shade.rectTransform, 0, 0, 1, .12f);
             var t = CellText(inner, label, Theme.Ink, size); t.raycastTarget = false;
-            var b = inner.gameObject.AddComponent<Button>(); b.targetGraphic = bg; b.onClick.AddListener(() => onTap());
+            var b = inner.gameObject.AddComponent<Button>(); b.targetGraphic = bg; b.onClick.AddListener(() => { Sfx.Play("key"); onTap(); });
         }
 
         void FiveEnter()
         {
             var f = playing as FiveLetters; if (f == null) return;
             var err = f.Enter();
-            if (err != null) { Toast(err); return; }
+            if (err != null) { Sfx.Play("error"); Toast(err); return; }
+            if (!f.IsSolved()) Sfx.Play("place");
             DrawBoard();
             if (f.IsSolved()) Solved();
-            else if (f.Lost) PuzzleLost("OUT OF TRIES", "The word was " + f.Answer + ". A new one comes along in Word Games, or tomorrow's daily set.");
+
         }
 
         // ================= Word Hive =================
@@ -191,7 +195,7 @@ namespace ThinkFuel.UI
             var face = K.Raw(rt, "Face", hexTex, fill); face.raycastTarget = true;
             var t = CellText(rt, c.ToString(), ink, 34); t.raycastTarget = false;
             var b = rt.gameObject.AddComponent<Button>(); b.targetGraphic = face; b.transition = Selectable.Transition.ColorTint;
-            b.onClick.AddListener(() => { var hv = playing as WordHive; if (hv != null) { hv.Type(c); DrawBoard(); } });
+            b.onClick.AddListener(() => { Sfx.Play("key"); var hv = playing as WordHive; if (hv != null) { hv.Type(c); DrawBoard(); } });
         }
 
         void HiveEnter()
@@ -199,8 +203,8 @@ namespace ThinkFuel.UI
             var h = playing as WordHive; if (h == null) return;
             var typed = h.Typing;
             var err = h.Enter();
-            if (err != null) Toast(err);
-            else Toast(h.IsPangram(typed) ? "ALL SEVEN! +" + h.Points(typed) : "+" + h.Points(typed));
+            if (err != null) { Sfx.Play("error"); Toast(err); }
+            else { if (!h.IsSolved()) Sfx.Play("good"); Toast(h.IsPangram(typed) ? "ALL SEVEN! +" + h.Points(typed) : "+" + h.Points(typed)); }
             DrawBoard();
             if (h.IsSolved()) Solved();
         }
@@ -214,6 +218,18 @@ namespace ThinkFuel.UI
             if (nine != null)
             {
                 foreach (char ch in Input.inputString) { if (ch >= '1' && ch <= '9') NinePut(ch - '0'); else if (ch == '\b' || ch == '0') NinePut(0); }
+                return;
+            }
+            var cw = playing as Crossword;
+            if (cw != null)
+            {
+                foreach (char ch in Input.inputString)
+                {
+                    if (ch == '\b') { cw.Back(); DrawBoard(); }
+                    else if (ch == '\n' || ch == '\r' || ch == '\t') { cw.NextWord(); DrawBoard(); }
+                    else if (ch == ' ') { cw.Tap(cw.Cursor); DrawBoard(); }
+                    else if (char.IsLetter(ch)) { CrossType(char.ToUpperInvariant(ch)); if (playing != cw) return; }
+                }
                 return;
             }
             var f = playing as FiveLetters; var h = playing as WordHive;

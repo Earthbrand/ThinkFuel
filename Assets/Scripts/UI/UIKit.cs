@@ -193,7 +193,7 @@ namespace ThinkFuel.UI
             if (img == null) { img = rt.gameObject.AddComponent<Image>(); img.color = new Color(0, 0, 0, 0); }
             var b = rt.gameObject.AddComponent<Button>(); b.targetGraphic = img;
             var cb = b.colors; cb.pressedColor = new Color(.8f, .8f, .8f, 1); cb.highlightedColor = Color.white; cb.selectedColor = Color.white; b.colors = cb;
-            b.onClick.AddListener(() => onClick());
+            b.onClick.AddListener(() => { onClick(); ThinkFuel.UI.Sfx.Tap(); });   // the tap sound, unless the button played its own
             return b;
         }
 
@@ -235,8 +235,10 @@ namespace ThinkFuel.UI
             var text = Label(bg.transform, "", Theme.Body, size, Theme.Ink, TextAnchor.MiddleLeft);
             text.rectTransform.offsetMin = new Vector2(12, 4); text.rectTransform.offsetMax = new Vector2(-12, -4);
             text.supportRichText = false; text.horizontalOverflow = HorizontalWrapMode.Overflow;
+            text.verticalOverflow = VerticalWrapMode.Overflow;   // a short box mustn't hide the text
             var ph = Label(bg.transform, placeholder, Theme.Body, size, Theme.Soft, TextAnchor.MiddleLeft);
             ph.rectTransform.offsetMin = new Vector2(12, 4); ph.rectTransform.offsetMax = new Vector2(-12, -4); ph.fontStyle = FontStyle.Italic;
+            ph.verticalOverflow = VerticalWrapMode.Overflow;
             var f = bg.gameObject.AddComponent<InputField>();
             f.textComponent = text; f.placeholder = ph; f.targetGraphic = bg; f.lineType = InputField.LineType.SingleLine;
             return f;

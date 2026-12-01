@@ -21,6 +21,7 @@ namespace ThinkFuel.UI
         /// <summary>Starburst with a sound-effect word ("POW!"), then calls next.</summary>
         void Burst(string word, Action next)
         {
+            Sfx.Play(word == "FULL TANK!" ? "level" : "pow");
             var shade = Shade("Burst", .55f);
             var holder = K.Rect(shade, "Star"); holder.anchorMin = holder.anchorMax = new Vector2(.5f, .55f); holder.sizeDelta = new Vector2(340, 340);
             var outer = K.Raw(holder, "Outer", Theme.Star, Color.black); K.Place(outer.rectTransform, -.02f, -.02f, 1.02f, 1.02f);
@@ -49,6 +50,7 @@ namespace ThinkFuel.UI
         /// <summary>Full-screen ad placeholder, shown after each finished game. Close appears after 3 seconds.</summary>
         void Interstitial(Action next)
         {
+            if (P.IsVip) { if (next != null) next(); return; }   // VIP: no ads
             var shade = Shade("Interstitial", .85f);
             var box = AdBox(shade, "Full-screen ad slot", "Shows after each finished game. Real ads load here through mediation.");
             var btnRt = K.Rect(box, "Close"); K.Place(btnRt, .2f, .06f, .8f, .24f);
@@ -58,6 +60,7 @@ namespace ThinkFuel.UI
         /// <summary>Rewarded video placeholder: "watch" for 4 seconds, then collect the reward.</summary>
         void Rewarded(string reward, Action grant)
         {
+            if (P.IsVip) { grant(); return; }   // VIP: the reward without the ad
             var shade = Shade("Rewarded", .85f);
             var box = AdBox(shade, "Rewarded video slot", "Watching to unlock: " + reward);
             var bar = K.Rect(box, "Progress"); K.Place(bar, .1f, .3f, .9f, .36f);

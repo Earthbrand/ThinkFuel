@@ -4,6 +4,7 @@
 //   answers5.txt  common 5-letter words that can be the hidden word (SCOWL size 35, no plurals)
 //   hive.txt      common words (SCOWL size 50) of 4+ letters, at most 7 different letters, no S
 //   themes.txt    Word Search themes: "THEME: WORD, WORD, ..." one per line
+//   clues.txt     Crossword answers and clues: "WORD|Clue" one per line (written for Think Fuel)
 // Word lists: SCOWL/ESDB, Copyright 2000-2026 Kevin Atkinson (see Resources/Words/WORDLIST-LICENSE.txt),
 // and ENABLE (public domain). Offensive words were filtered out when the lists were built.
 using System;
@@ -18,6 +19,7 @@ namespace ThinkFuel.Core
         public static HashSet<string> Valid5 = new HashSet<string>();
         public static string[] Hive = new string[0];
         public static List<KeyValuePair<string, string[]>> Themes = new List<KeyValuePair<string, string[]>>();
+        public static Dictionary<string, string> Clues = new Dictionary<string, string>();   // Crossword: WORD -> clue
         public static bool Loaded { get; private set; }
 
         /// <summary>Loads the lists; read(name) returns a file's text (the app passes Resources.Load).</summary>
@@ -34,7 +36,14 @@ namespace ThinkFuel.Core
                 return new KeyValuePair<string, string[]>(l.Substring(0, c).Trim(),
                     l.Substring(c + 1).Split(',').Select(w => w.Trim().ToUpperInvariant()).Where(w => w.Length > 0).ToArray());
             }).Where(t => t.Value.Length >= 8).ToList();
-            Loaded = Answers5.Length > 0 && Hive.Length > 0 && Themes.Count > 0;
+            Clues = new Dictionary<string, string>();
+            foreach (var l in lines("clues"))
+            {
+                int bar = l.IndexOf('|'); if (bar < 3) continue;
+                var w = l.Substring(0, bar).Trim().ToUpperInvariant(); var clue = l.Substring(bar + 1).Trim();
+                if (w.All(ch => ch >= 'A' && ch <= 'Z') && clue.Length > 0 && !Clues.ContainsKey(w)) Clues[w] = clue;
+            }
+            Loaded = Clues.Count >= 100 && Answers5.Length > 0 && Hive.Length > 0 && Themes.Count > 0;
         }
     }
 
@@ -145,9 +154,10 @@ namespace ThinkFuel.Core
     public class FiveLetters : IPuzzle
     {
         public const int Len = 5;
-        public readonly int Tries; // level 0/1/2: 7, 6, 5 tries (the daily gets 6)
+        public const int Rows = 6;   // rows on screen; after six guesses the board scrolls up
+        public readonly int Tries;   // par: level 0/1/2 = 5, 4, 3 guesses (the daily is medium: 4). There's no limit.
         public string Name { get { return "Five Letters"; } }
-        public string Rules { get { return "Guess the hidden five-letter word in " + new[] { "", "", "", "", "", "five", "six", "seven" }[Tries] + " tries. Green: right letter, right spot. Yellow: in the word, wrong spot. Grey: not in the word."; } }
+        public string Rules { get { return "Guess the hidden five-letter word. Keep going until you get it: the fewer guesses, the more points (par is " + Tries + "). Green: right letter, right spot. Yellow: in the word, wrong spot. Grey: not in the word."; } }
         public int Size { get { return Len; } }
         public string Answer;
         public List<string> Guesses = new List<string>();
@@ -155,12 +165,15 @@ namespace ThinkFuel.Core
         public string Typing = "";
         public char[] HintLetters = new char[Len]; // revealed by hints, shown above the board
 
-        public FiveLetters(Rng r, int level = 1) { Tries = 7 - Lv.C(level); Answer = r.Pick(WordData.Answers5); }
+        public FiveLetters(Rng r, int level = 1) { Tries = 5 - Lv.C(level); Answer = r.Pick(WordData.Answers5); }
         /// <summary>A set answer (holiday dailies). It must be in the word list so it can be guessed.</summary>
-        public FiveLetters(string answer, int level = 1) { Tries = 7 - Lv.C(level); Answer = answer.ToUpperInvariant(); }
+        public FiveLetters(string answer, int level = 1) { Tries = 5 - Lv.C(level); Answer = answer.ToUpperInvariant(); }
 
-        public bool Lost { get { return Guesses.Count >= Tries && !IsSolved(); } }
-        public bool Over { get { return IsSolved() || Lost; } }
+        public bool Lost { get { return false; } }   // you can't run out: play until it's solved
+        public bool Over { get { return IsSolved(); } }
+        public int Turns { get { return Guesses.Count; } }
+        /// <summary>Points for a daily solved in this many guesses: 200 for one, 25 less for each extra, at least 50.</summary>
+        public static int TurnPoints(int turns) { return Math.Max(50, 200 - 25 * (Math.Max(1, turns) - 1)); }
 
         public void Type(char c) { if (!Over && Typing.Length < Len && char.IsLetter(c)) Typing += char.ToUpperInvariant(c); }
         public void Back() { if (Typing.Length > 0) Typing = Typing.Substring(0, Typing.Length - 1); }

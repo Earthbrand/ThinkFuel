@@ -44,8 +44,9 @@ namespace ThinkFuel.UI
             for (int v = 1; v <= 10; v++)
             {
                 int row = (v - 1) / 5, col = (v - 1) % 5, vv = v == 10 ? 0 : v;
+                bool used = v < 10 && NineAllPlaced(q, v);   // all nine placed: greyed out (erasing a square still works)
                 KeyButton(v == 10 ? "ERASE" : v.ToString(), col / 5f, top + row * rowH, (col + 1) / 5f, top + (row + 1) * rowH,
-                    v == 10 ? KeyBlank : Theme.Puzzles, () => NinePut(vv), v == 10 ? 16 : 26);
+                    v == 10 ? KeyBlank : used ? Theme.Hex("2a2830") : Theme.Puzzles, () => NinePut(vv), v == 10 ? 16 : 26);
             }
         }
 
@@ -53,8 +54,11 @@ namespace ThinkFuel.UI
         {
             var q = playing as NineLock; if (q == null) return;
             if (q.Selected < 0) { Toast("Tap a square first"); return; }
+            if (v > 0 && NineAllPlaced(q, v) && q.Cells[q.Selected] != v) { Toast("All nine " + v + "s are placed"); return; }
             if (q.Put(v)) { wrong.Clear(); DrawBoard(); if (q.IsSolved()) Solved(); }
         }
+
+        static bool NineAllPlaced(NineLock q, int v) { int n = 0; foreach (var c in q.Cells) if (c == v) n++; return n >= 9; }
 
         // ================= Bridges =================
         int bridgeFrom = -1, bridgeTo = -1;

@@ -11,7 +11,7 @@ namespace ThinkFuel.Core
     {
         public const int PerPack = 9;
         public static int Count = 10;   // packs per game; raised as players finish them
-        public static readonly string[] Games = { "zip", "spark", "flip", "pixel", "crunch", "nine", "bridges", "circuits", "search", "five", "hive" };
+        public static readonly string[] Games = { "zip", "spark", "flip", "pixel", "crunch", "nine", "bridges", "circuits", "search", "five", "hive", "cross" };
         public static readonly int[] Points = { 10, 25, 50 };   // easy, medium, hard
         public const int StarBonus = 10, PackBonus = 100;
 
@@ -20,7 +20,7 @@ namespace ThinkFuel.Core
             { "zip", new[] { 45, 75, 120 } }, { "spark", new[] { 60, 90, 150 } }, { "flip", new[] { 60, 90, 150 } },
             { "pixel", new[] { 60, 150, 300 } }, { "crunch", new[] { 60, 150, 300 } }, { "nine", new[] { 300, 480, 720 } },
             { "bridges", new[] { 60, 150, 300 } }, { "circuits", new[] { 45, 90, 150 } }, { "search", new[] { 90, 150, 240 } },
-            { "five", new[] { 90, 120, 150 } }, { "hive", new[] { 180, 300, 480 } } };
+            { "five", new[] { 5, 4, 3 } } /* Five Letters: guesses, not seconds */, { "hive", new[] { 180, 300, 480 } }, { "cross", new[] { 150, 270, 420 } } };
 
         public static int LevelOf(int index) { return Math.Max(0, Math.Min(2, index / 3)); }
         public static int ParFor(string game, int index) { int[] p; return Par.TryGetValue(game, out p) ? p[LevelOf(index)] : 120; }
@@ -47,6 +47,7 @@ namespace ThinkFuel.Core
                 case "circuits": return new Circuits(r, lv);
                 case "search": return new WordSearch(r, lv);
                 case "five": return new FiveLetters(r, lv);
+                case "cross": return new Crossword(r, lv);
                 default: return new WordHive(r, lv);
             }
         }

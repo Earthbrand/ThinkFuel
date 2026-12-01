@@ -65,19 +65,23 @@ namespace ThinkFuel.UI
                 frame.Find("Shadow").GetComponent<Image>().color = accent;
                 board = K.Rect(inner, "Board"); K.Place(board, 0, 0, 1, 1, 8);
 
-                // Hint (watch an ad) | Check (spend a credit, or an ad when out) | Reset. Word games have no Check.
+                // Hint (watch an ad) | Check (spend a credit, or an ad when out) | Reset. Word games have no Check,
+                // except Crossword, where it marks wrong letters.
+                bool noCheck = word && !(p is Crossword);
                 var buttons = K.Strip(K.Rect(area, "Buttons"), false, 56, 4);
-                float third = word ? .5f : 1 / 3f;
+                float third = noCheck ? .5f : 1 / 3f;
                 var h = K.Rect(buttons, "Hint"); K.Place(h, 0, 0, third, 1); h.offsetMax = new Vector2(-4, 0);
-                K.TextButton(h, "AD: Hint", Theme.Yellow, Theme.Hex("141414"), () => Rewarded("a hint", () => { if (playing == p) GiveHint(p); }), 20);
+                if (P.FreeHints > 0)
+                    K.TextButton(h, "Hint (" + P.FreeHints + " free)", Theme.Yellow, Theme.Hex("141414"), () => { if (playing == p) { P.FreeHints--; Save(); GiveHint(p); } }, 18);
+                else K.TextButton(h, P.IsVip ? "Hint" : "AD: Hint", Theme.Yellow, Theme.Hex("141414"), () => Rewarded("a hint", () => { if (playing == p) GiveHint(p); }), 20);
                 checkLabel = null;
-                if (!word)
+                if (!noCheck)
                 {
                     var c = K.Rect(buttons, "Check"); K.Place(c, 1 / 3f, 0, 2 / 3f, 1); c.offsetMin = new Vector2(4, 0); c.offsetMax = new Vector2(-4, 0);
                     checkLabel = K.TextButton(c, "Check", WrongColour, Theme.Ink, () => Check(p), 20).GetComponentInChildren<Text>();
                     UpdateCheckLabel();
                 }
-                var r = K.Rect(buttons, "Reset"); K.Place(r, word ? .5f : 2 / 3f, 0, 1, 1); r.offsetMin = new Vector2(4, 0);
+                var r = K.Rect(buttons, "Reset"); K.Place(r, noCheck ? .5f : 2 / 3f, 0, 1, 1); r.offsetMin = new Vector2(4, 0);
                 K.TextButton(r, "Reset", Theme.News, Theme.Hex("141414"), () => { p.Reset(); hinted.Clear(); wrong.Clear(); DrawBoard(); }, 20);
                 DrawBoard();
             }, daily ? "daily" : IsWordGame(p) ? "words" : "puzzles");
@@ -104,6 +108,7 @@ namespace ThinkFuel.UI
             var tIn = K.Panel(tRt, Color.black, 3, 2, 0);
             timerText = K.Label(tIn, "0:00", Theme.Display, 22, Theme.Yellow, TextAnchor.MiddleCenter, true);
             timerText.verticalOverflow = VerticalWrapMode.Overflow; // the box is shorter than a full line of Anton
+            tRt.gameObject.SetActive(ShowTimer);   // Settings can hide it; it still counts
         }
 
         void GiveHint(IPuzzle p)
@@ -125,6 +130,7 @@ namespace ThinkFuel.UI
         {
             wrong.Clear(); foreach (var cell in p.Wrong()) wrong.Add(cell);
             DrawBoard(); UpdateCheckLabel();
+            Sfx.Play(wrong.Count == 0 ? "good" : "error");
             Toast(wrong.Count == 0 ? "Nothing wrong so far. Keep going!" : wrong.Count + (wrong.Count == 1 ? " square is" : " squares are") + " wrong (marked in red)");
         }
 
@@ -163,7 +169,7 @@ namespace ThinkFuel.UI
         void TapCell(int i)
         {
             if (playing == null) return;
-            playing.Tap(i); wrong.Clear(); DrawBoard();
+            playing.Tap(i); wrong.Clear(); Sfx.Play("place"); DrawBoard();
             if (playing.IsSolved()) Solved();
         }
 
@@ -172,8 +178,13 @@ namespace ThinkFuel.UI
             int secs = Mathf.FloorToInt(Time.time - startTime); var p = playing; playing = null; timerRunning = false;
             P.Credits++; // every solved puzzle earns a Check credit
             string packGame = playingPackGame; int pack = playingPack, packIndex = playingIndex;
-            if (packGame != null) { P.RecordPack(packGame, pack, packIndex, secs); Save(); SubmitPack(packGame, pack, packIndex, secs); }
-            if (playingDaily) { P.DailyDone[playingIndex] = true; P.DailySeconds[playingIndex] = secs; SubmitDaily(playingIndex, secs); }
+            // Five Letters is scored on guesses, not time: its "seconds" are the number of guesses.
+            var five = p as FiveLetters;
+            int result = five != null ? five.Turns : secs;
+            if (packGame != null) { P.RecordPack(packGame, pack, packIndex, result); Save(); SubmitPack(packGame, pack, packIndex, result); }
+            if (playingDaily) { P.DailyDone[playingIndex] = true; P.DailySeconds[playingIndex] = result; SubmitDaily(playingIndex, secs, five != null ? five.Turns : 0); }
+            if (five != null) Toast("Solved in " + five.Turns + " guess" + (five.Turns == 1 ? "" : "es") + (five.Turns <= five.Tries ? ": under par!" : ""));
+            Sfx.Play("solve");
             bool up = AddFuel(playingDaily ? FuelDaily : FuelPuzzle);
             string[] words = { "SOLVED!", "POW!", "ZAP!", "KABOOM!" };
             bool all = playingDaily && DailyDoneCount() == 5; bool daily = playingDaily;
@@ -182,7 +193,6 @@ namespace ThinkFuel.UI
                 string tab = playingTab;
                 Action back = () =>
                 {
-                    if (up) Toast("Power up! Your hero reached level " + P.Level);
                     if (packGame != null) Show(() => PackScreen(packGame, pack), tab); else GoTab(tab);
                 };
                 if (all) Burst("FULL TANK!", () => Interstitial(back)); else Interstitial(back);
@@ -258,6 +268,7 @@ namespace ThinkFuel.UI
             else if (playing is WordSearch) DrawSearch((WordSearch)playing);
             else if (playing is FiveLetters) DrawFive((FiveLetters)playing);
             else if (playing is WordHive) DrawHive((WordHive)playing);
+            else if (playing is Crossword) DrawCross((Crossword)playing);
             else if (playing is NineLock) DrawNine((NineLock)playing);
             else if (playing is Bridges) DrawBridges((Bridges)playing);
             else if (playing is Circuits) DrawCircuits((Circuits)playing);
@@ -533,9 +544,13 @@ namespace ThinkFuel.UI
             var face = K.Img(rt, "Face", Theme.News); K.Place(face.rectTransform, 0, 0, 1, 1, playable ? 3 : 1.5f);
             var col = c.Red ? Theme.Pow : Theme.Hex("141414");
             var rank = K.Label(face.transform, c.ToString().Substring(0, c.ToString().Length - 1), Theme.Display, 22, col, TextAnchor.UpperLeft, true);
-            K.Place(rank.rectTransform, .08f, .5f, 1, 1);
-            var suit = K.Label(face.transform, c.ToString().Substring(c.ToString().Length - 1), Theme.Symbols, 22, col, TextAnchor.LowerRight, true);
-            K.Place(suit.rectTransform, 0, 0, .94f, .55f);
+            K.Place(rank.rectTransform, .08f, .62f, 1, 1);
+            string mark = c.ToString().Substring(c.ToString().Length - 1);
+            // A small suit under the rank, so overlapped cards (fanned hands, columns) still show their suit.
+            var corner = K.Label(face.transform, mark, Theme.Symbols, 16, col, TextAnchor.UpperLeft, true);
+            K.Place(corner.rectTransform, .08f, .4f, .6f, .64f);
+            var suit = K.Label(face.transform, mark, Theme.Symbols, 22, col, TextAnchor.LowerRight, true);
+            K.Place(suit.rectTransform, 0, 0, .94f, .45f);
             if (onTap != null) K.Button(rt, onTap);
             return rt;
         }
@@ -554,7 +569,7 @@ namespace ThinkFuel.UI
                     CardAt(col[k], gap + c * (w + gap), k * step, w, h, top && golf.CanPlay(c), top ? (Action)(() =>
                     {
                         if (!golf.Play(cc)) { Toast("Needs to be one higher or lower (aces go on 2s and kings)"); return; }
-                        DrawGolf(); if (golf.IsWon) { timerRunning = false; AddFuel(FuelCards); Burst("CLEARED!", () => Interstitial(() => GoTab("cards"))); }
+                        DrawGolf(); if (golf.IsWon) { timerRunning = false; CardDailyWon(); AddFuel(FuelCards); Burst("CLEARED!", () => Interstitial(() => GoTab("cards"))); }
                     }) : null);
                 }
             }
@@ -681,7 +696,7 @@ namespace ThinkFuel.UI
         {
             if (onlineGame != null) { OnlineTap(c); return; }
             if (four == null || four.Winner != 0 || four.Turn != 1 || four.Board[c] != 0) return;
-            lastDrop = four.Move(c); DrawFour();
+            lastDrop = four.Move(c); Sfx.Play("place"); DrawFour();
             if (four.Winner != 0) { FourOver(); return; }
             var game = four;
             StartCoroutine(After(.9f, () =>

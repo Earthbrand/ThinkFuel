@@ -1,5 +1,6 @@
 // "Your Progress": what the hero level means, how to fill the fuel tank, and a completion rating
 // (puzzles solved out of every pack puzzle published so far). Opened by tapping the level bar.
+using System;
 using UnityEngine;
 using UnityEngine.UI;
 using ThinkFuel.Core;
@@ -40,11 +41,11 @@ namespace ThinkFuel.UI
             K.Place(ls.rectTransform, 0, .06f, 1, .32f); ls.rectTransform.offsetMin = new Vector2(14, 0); ls.rectTransform.offsetMax = new Vector2(-14, 0);
 
             // How to level up.
-            var how = K.Panel(Row(list, 196), Theme.Panel, 4, 3, .8f);
+            var how = K.Panel(Row(list, 216), Theme.Panel, 4, 3, .8f);
             var ht = K.Inked(K.Label(how, "HOW TO LEVEL UP", Theme.Display, 22, Theme.Ink, TextAnchor.MiddleLeft, true), 2, Theme.Gold);
             K.Place(ht.rectTransform, 0, .8f, 1, 1); ht.rectTransform.offsetMin = new Vector2(14, 0); ht.rectTransform.offsetMax = new Vector2(-14, -6);
             var hb = K.Label(how,
-                "Every win puts fuel in your tank. Fill it (" + FuelPerLevel + " fuel) and your hero goes up a level.\n" +
+                "Every win puts fuel in your tank. Fill it (" + FuelPerLevel + " fuel) and your hero goes up a level: +2 Check credits (+5 every 5th level), a free hint, and new unlocks.\n" +
                 "• Daily challenge solved: +" + FuelDaily + "\n" +
                 "• Pack or quick-play puzzle solved: +" + FuelPuzzle + "\n" +
                 "• Card game cleared: +" + FuelCards + "\n" +
@@ -72,6 +73,9 @@ namespace ThinkFuel.UI
                 Theme.Body, 15, Theme.Soft, TextAnchor.MiddleLeft, true);
             K.Place(cs.rectTransform, 0, .04f, 1, .32f); cs.rectTransform.offsetMin = new Vector2(14, 0); cs.rectTransform.offsetMax = new Vector2(-14, 0);
 
+            // VIP and today's pack puzzles.
+            Note(list, (P.IsVip ? "VIP until " + new DateTime(P.VipUntil, DateTimeKind.Utc).ToLocalTime().ToString("MMM d") + " (no ads, 10 pack puzzles a day). " : "") + PackAllowanceLine() + ". Free hints: " + P.FreeHints + ". Check credits: " + P.Credits + ".", 50);
+
             // Per game.
             foreach (var g in Packs.Games)
             {
@@ -84,6 +88,7 @@ namespace ThinkFuel.UI
                 var v = K.Label(r, c + "/" + perGame, Theme.Display, 17, Theme.Soft, TextAnchor.MiddleRight, true);
                 K.Place(v.rectTransform, .78f, 0, 1, 1); v.rectTransform.offsetMax = new Vector2(-12, 0);
             }
+            UnlockRows(list);
         }
 
         static void ProgressBar(RectTransform rt, float frac, Color fill)

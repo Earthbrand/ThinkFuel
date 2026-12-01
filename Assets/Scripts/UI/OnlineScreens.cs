@@ -22,7 +22,7 @@ namespace ThinkFuel.UI
         async void ConnectServer()
         {
             bool ok = await ServerLink.Connect(PlayerName());
-            if (ok) { await CheckName(); await SyncPacks(); await RefreshOnline(); await CheckInbox(); }
+            if (ok) { await CheckName(); var __ = ServerLink.SetLevel(P.Level); await SyncPacks(); await RefreshOnline(); await CheckInbox(); }
             else if (ServerLink.LastError != null && ServerLink.LastError.ToLowerInvariant().Contains("banned")) Suspended();
         }
 
@@ -39,6 +39,7 @@ namespace ThinkFuel.UI
                 if (list != null && list.games != null) onlineGames = list.games.ToList();
                 var lg = await ServerLink.WeeklyLeague();
                 if (lg != null) league = lg;
+                await LoadHeartsGames();
                 var fr = await ServerLink.Friends();
                 if (fr != null) { friendsInfo = fr; friendsAt = Time.time; }
             }
@@ -173,7 +174,7 @@ namespace ThinkFuel.UI
             if (!g.your_turn) { Toast("Waiting on " + (g.opponent_name ?? "your friend")); return; }
             if (four.Board[col] != 0) return;
             // Show the move straight away, then confirm it with the server.
-            lastDrop = four.Move(col); four.Turn = 2; DrawFour();
+            lastDrop = four.Move(col); four.Turn = 2; Sfx.Play("place"); DrawFour();
             var res = await ServerLink.Move(g.id, col);
             if (onlineGame == null || onlineGame.id != g.id) return;
             if (res == null) { Toast(ServerLink.LastError ?? "Move didn't go through"); ApplyOnline(g, false); return; }
@@ -237,10 +238,10 @@ namespace ThinkFuel.UI
             }
         }
 
-        async void SubmitDaily(int index, int seconds)
+        async void SubmitDaily(int index, int seconds, int turns = 0)
         {
             if (!ServerLink.Online) return;
-            var r = await ServerLink.SubmitDaily(DateTime.Today, index, seconds);
+            var r = await ServerLink.SubmitDaily(DateTime.Today, index, seconds, turns);
             if (r != null && !r.already) { var lg = await ServerLink.WeeklyLeague(); if (lg != null) league = lg; }
         }
     }

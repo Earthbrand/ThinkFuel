@@ -19,15 +19,15 @@ namespace ThinkFuel.Online
     [Serializable] public class GameList { public OnlineGame[] games; }
     [Serializable] public class Invite { public string code; public long expires; }
     [Serializable] public class InviteResult { public string friend_id; public string friend_name; public OnlineGame game; }
-    [Serializable] public class LeagueRow { public string user_id; public string name; public int score; public bool you; }
+    [Serializable] public class LeagueRow { public string user_id; public string name; public int score; public bool you; public int level; }
     [Serializable] public class League { public LeagueRow[] rows; }
     [Serializable] public class DailyResult { public int points; public bool already; }
     [Serializable] public class PackResult { public int points; public bool star; public bool pack_complete; public bool already; }
     [Serializable] public class PackProgress { public string[] solved; }
-    [Serializable] public class BoardRow { public int rank; public string name; public long score; public bool you; }
+    [Serializable] public class BoardRow { public int rank; public string name; public long score; public bool you; public int level; }
     [Serializable] public class BoardYou { public int rank; public long score; }
     [Serializable] public class PackBoard { public BoardRow[] rows; public BoardYou you; public string period; }
-    [Serializable] public class Person { public string id; public string name; public int unread; }
+    [Serializable] public class Person { public string id; public string name; public int unread; public int level; }
     [Serializable] public class FriendInvite { public string code; public long expires; }
     [Serializable] public class FriendsInfo
     {
@@ -42,6 +42,19 @@ namespace ThinkFuel.Online
     [Serializable] public class ChatImage { public string data; }
     [Serializable] public class InboxMessage { public string id; public int code; public string title; public string text; public long time; public bool read; }
     [Serializable] public class Broadcast { public string id; public string title; public string text; public long created; }
+    [Serializable] public class HeartsSeat { public string name; public bool bot; public int score; public int taken; public int cards; public bool passed; public bool you; }
+    [Serializable] public class HeartsPlay { public int seat; public int card; }
+    [Serializable] public class HeartsTrick { public HeartsPlay[] cards; public int winner; }
+    [Serializable] public class HeartsGame
+    {
+        public string id; public int you; public HeartsSeat[] seats; public int[] hand; public int[] legal; public string phase;
+        public int pass_dir; public int hand_no; public int target; public int turn; public HeartsPlay[] trick; public HeartsTrick last_trick;
+        public int[] received; public bool hearts_broken; public bool your_turn; public int[] winners; public long updated;
+    }
+    [Serializable] public class HeartsSummary { public string id; public string[] others; public int score; public bool your_turn; public string phase; public bool over; public bool won; public int hand_no; public long updated; }
+    [Serializable] public class HeartsList { public HeartsSummary[] games; }
+    [Serializable] public class Reward { public string id; public int credits; public int fuel; public int vip_days; public string title; public string text; }
+    [Serializable] public class Rewards { public Reward[] rewards; }
     [Serializable] public class Inbox { public InboxMessage[] messages; public Broadcast[] broadcasts; }
     [Serializable] public class NameResult { public string status; public string name; public string requested; public bool approved; }
 
@@ -205,8 +218,23 @@ namespace ThinkFuel.Online
         public static Task<Invite> CreateFriendInvite() { return Rpc<Invite>("invite_create", "{\"game\":false}"); }
         public static Task<OkResult> CancelInvite(string code) { return Rpc<OkResult>("invite_cancel", "{\"code\":" + Q(code) + "}"); }
 
+        // ---- Hearts with friends ----
+        public static Task<HeartsGame> HeartsCreate(string[] friendIds, int target)
+        {
+            var parts = new System.Collections.Generic.List<string>();
+            foreach (var id in friendIds) parts.Add(Q(id));
+            return Rpc<HeartsGame>("hearts_create", "{\"friends\":[" + string.Join(",", parts) + "],\"target\":" + target + "}");
+        }
+        public static Task<HeartsList> HeartsGames() { return Rpc<HeartsList>("hearts_list", "{}"); }
+        public static Task<HeartsGame> HeartsGet(string id) { return Rpc<HeartsGame>("hearts_get", "{\"id\":" + Q(id) + "}"); }
+        public static Task<HeartsGame> HeartsPass(string id, int[] cards) { return Rpc<HeartsGame>("hearts_pass", "{\"id\":" + Q(id) + ",\"cards\":[" + string.Join(",", cards) + "]}"); }
+        public static Task<HeartsGame> HeartsPlayCard(string id, int card) { return Rpc<HeartsGame>("hearts_play", "{\"id\":" + Q(id) + ",\"card\":" + card + "}"); }
+        public static Task<OkResult> HeartsLeave(string id) { return Rpc<OkResult>("hearts_leave", "{\"id\":" + Q(id) + "}"); }
+
         // ---- Inbox: messages and broadcasts from Think Fuel ----
         public static Task<Inbox> InboxList() { return Rpc<Inbox>("inbox_list", "{}"); }
+        public static Task<OkResult> SetLevel(int level) { return Rpc<OkResult>("level_set", "{\"level\":" + level + "}"); }
+        public static Task<Rewards> ClaimRewards() { return Rpc<Rewards>("reward_claim", "{}"); }
         public static Task<OkResult> InboxRead(string[] ids)
         {
             var parts = new System.Collections.Generic.List<string>();
@@ -271,10 +299,10 @@ namespace ThinkFuel.Online
         public static Task<Invite> CreateInvite() { return Rpc<Invite>("invite_create", "{}"); }
         public static Task<InviteResult> AcceptInvite(string code) { return Rpc<InviteResult>("invite_accept", "{\"code\":" + Q(code.Trim().ToUpperInvariant()) + "}"); }
         public static Task<League> WeeklyLeague() { return Rpc<League>("league_week", "{}"); }
-        public static Task<DailyResult> SubmitDaily(DateTime day, int index, int seconds)
+        public static Task<DailyResult> SubmitDaily(DateTime day, int index, int seconds, int turns = 0)
         {
             int date = day.Year * 10000 + day.Month * 100 + day.Day;
-            return Rpc<DailyResult>("daily_submit", "{\"date\":\"" + date + "\",\"index\":" + index + ",\"seconds\":" + seconds + "}");
+            return Rpc<DailyResult>("daily_submit", "{\"date\":\"" + date + "\",\"index\":" + index + ",\"seconds\":" + seconds + (turns > 0 ? ",\"turns\":" + turns : "") + "}");
         }
     }
 }

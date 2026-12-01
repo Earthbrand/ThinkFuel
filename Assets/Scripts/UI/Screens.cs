@@ -12,10 +12,10 @@ namespace ThinkFuel.UI
     {
         static readonly System.Collections.Generic.Dictionary<string, string> TypeNames = new System.Collections.Generic.Dictionary<string, string> {
             { "zip", "Zip Line" }, { "spark", "Spark Drop" }, { "flip", "Flip Grid" }, { "pixel", "Pixel Pop" }, { "crunch", "Number Crunch" },
-            { "search", "Word Search" }, { "five", "Five Letters" }, { "hive", "Word Hive" },
+            { "search", "Word Search" }, { "five", "Five Letters" }, { "hive", "Word Hive" }, { "cross", "Crossword" },
             { "nine", "Nine Lock" }, { "bridges", "Bridges" }, { "circuits", "Circuits" } };
         static readonly System.Collections.Generic.Dictionary<string, string> TypeBlurbs = new System.Collections.Generic.Dictionary<string, string> {
-            { "search", "Find the theme's words hidden in the grid." }, { "five", "Guess the hidden word in six tries." }, { "hive", "Make words from seven letters." },
+            { "search", "Find the theme's words hidden in the grid." }, { "five", "Guess the hidden word: fewer guesses, more points." }, { "hive", "Make words from seven letters." }, { "cross", "Fill the grid from the clues." },
             { "zip", "Draw one line through every square." }, { "spark", "One spark per row, column and zone." }, { "flip", "Balance orange and blue in every line." },
             { "pixel", "Shade squares to match the clues." }, { "crunch", "Fill the grid; cages make their targets." }, { "nine", "1 to 9 in every row, column and box." },
             { "bridges", "Link every island with bridges." }, { "circuits", "Wire up each pair of terminals." } };
@@ -61,12 +61,19 @@ namespace ThinkFuel.UI
             if (holiday != null) Titled(holiday.Name, holiday.Tagline + " Same 5 puzzles for everyone.", Theme.Hex(holiday.Colour), out body);
             else Titled("Daily Challenges", DateTime.Today.ToString("dddd, MMM d") + " · the same 5 puzzles for everyone", Theme.Daily, out body);
             var list = ScrollList(body);
+            // Today's five as tiles (3 + 2), each showing its board; solved ones are stamped DONE with the time.
+            var types = Daily.TypesFor(DateTime.Today);
+            RectTransform row = null;
             for (int k = 0; k < 5; k++)
             {
-                int kk = k; bool done = P.DailyDone[k];
-                ListRow(Row(list, 66), (k + 1).ToString(), TodayName(k).ToUpperInvariant(),
-                    done ? (P.DailyLost[k] ? "Out of tries today" : "Solved in " + Clock(P.DailySeconds[k])) : "1 to 3 minutes", done ? "DONE" : "PLAY", Theme.Daily,
-                    () => { if (P.DailyDone[kk]) Toast("Already solved today. Try Puzzle Games for more!"); else StartPuzzle(Daily.ForDate(DateTime.Today, kk), true, kk); });
+                int kk = k, c = k % 3; bool done = P.DailyDone[k];
+                if (c == 0) row = Row(list, TileRowHeight);
+                var cell = K.Rect(row, "Tile"); K.Place(cell, c / 3f, 0, (c + 1) / 3f, 1);
+                cell.offsetMin = new Vector2(c == 0 ? 0 : 5, 0); cell.offsetMax = new Vector2(c == 2 ? 0 : -5, 0);
+                string sub = !done ? "PLAY" : P.DailyLost[k] ? "MISSED" : types[k] == "five" ? P.DailySeconds[k] + " GUESSES" : "SOLVED " + Clock(P.DailySeconds[k]);
+                GameTile(cell, types[k], (k + 1) + ". " + TodayName(k), sub, Theme.Daily, false,
+                    () => { if (P.DailyDone[kk]) Toast("Already solved today. Try Puzzle Games for more!"); else StartPuzzle(Daily.ForDate(DateTime.Today, kk), true, kk); },
+                    done && !P.DailyLost[k]);
             }
             if (DailyDoneCount() == 5)
             {
@@ -101,7 +108,7 @@ namespace ThinkFuel.UI
         string ShareText()
         {
             var s = "THINK FUEL · Daily " + DateTime.Today.ToString("MMM d") + "\n";
-            for (int k = 0; k < 5; k++) s += "⚡ " + TodayName(k) + "  " + (P.DailyLost[k] ? "missed" : Clock(P.DailySeconds[k])) + "\n";
+            for (int k = 0; k < 5; k++) s += "⚡ " + TodayName(k) + "  " + (P.DailyLost[k] ? "missed" : Daily.TypesFor(DateTime.Today)[k] == "five" ? P.DailySeconds[k] + " guesses" : Clock(P.DailySeconds[k])) + "\n";
             return s + "Score " + P.DailyScore() + ". Can you beat me?";
         }
 
@@ -137,7 +144,7 @@ namespace ThinkFuel.UI
             K.TextButton(more, "AD: +3 puzzles", Theme.Yellow, Theme.Hex("141414"), () => Rewarded("3 more puzzles", () => { P.FreePuzzlesLeft += 3; Save(); Show(WordsList, "words"); }), 17);
             if (!WordData.Loaded) { Toast("Word lists are missing from this build"); return; }
             LeaderboardRow(list);
-            GameTileGrid(list, Daily.WordGames, Theme.Words, "words", true);
+            GameTileGrid(list, Daily.WordGames, Theme.Words, "words", false);
         }
 
         // ---------- Puzzle packs ----------
@@ -160,21 +167,52 @@ namespace ThinkFuel.UI
         void GameScreen(string game)
         {
             RectTransform body; string tab = IsWordKey(game) ? "words" : "puzzles"; var accent = AccentFor(game);
-            Titled(TypeNames[game], Packs.Count + " packs · 3 easy, 3 medium, 3 hard each", accent, out body);
+            Titled(TypeNames[game], Packs.Count + " packs · 3 easy, 3 medium, 3 hard each · " + PackAllowanceLine(), accent, out body);
             var list = ScrollList(body);
-            ListRow(Row(list, 66), "‹", "BACK", IsWordKey(game) ? "Word Games" : "Puzzle Games", "BACK", Theme.Panel, () => GoTab(tab));
+            ListRow(Row(list, 56), "‹", IsWordKey(game) ? "WORD GAMES" : "PUZZLE GAMES", "Back to all games", "BACK", Theme.Panel, () => GoTab(tab));
             ListRow(Row(list, 66), "?", "QUICK PLAY", "A random medium puzzle · free puzzles left today: " + P.FreePuzzlesLeft, "PLAY", accent, () =>
             {
                 Action go = () => { P.FreePuzzlesLeft--; Save(); StartPuzzle(Packs.Create(game, 1000 + (int)(DateTime.Now.Ticks % 100000), 4), false, 4); };
                 if (P.FreePuzzlesLeft > 0) go(); else Rewarded("3 more puzzles", () => { P.FreePuzzlesLeft += 3; Save(); go(); });
             });
-            for (int k = 0; k < Packs.Count; k++)
+            // Packs as tiles, three to a row. Each shows its 9 puzzles as dots (rows: easy, medium, hard):
+            // dark = not solved, colour = solved, gold = beat par.
+            for (int k = 0; k < Packs.Count; k += 3)
             {
-                int kk = k, done = P.PackCount(game, k), stars = P.PackStars(game, k);
-                string sub = done == 0 ? "9 puzzles: 3 easy, 3 medium, 3 hard" : done + "/9 solved · " + stars + " beat par" + (done == Packs.PerPack ? " · COMPLETE" : "");
-                ListRow(Row(list, 66), (k + 1).ToString(), "PACK " + (k + 1), sub, done == Packs.PerPack ? "DONE" : done > 0 ? "GO" : "PLAY", accent,
-                    () => Show(() => PackScreen(game, kk), tab));
+                var row = Row(list, 150);
+                for (int j = 0; j < 3 && k + j < Packs.Count; j++)
+                {
+                    int kk = k + j;
+                    var cell = K.Rect(row, "Pack"); K.Place(cell, j / 3f, 0, (j + 1) / 3f, 1);
+                    cell.offsetMin = new Vector2(j == 0 ? 0 : 5, 0); cell.offsetMax = new Vector2(j == 2 ? 0 : -5, 0);
+                    PackTile(cell, game, kk, accent, () => Show(() => PackScreen(game, kk), tab));
+                }
             }
+        }
+
+        void PackTile(RectTransform rt, string game, int pack, Color accent, Action open)
+        {
+            int done = P.PackCount(game, pack), stars = P.PackStars(game, pack);
+            bool complete = done == Packs.PerPack;
+            var inner = K.Panel(rt, complete ? Color.Lerp(accent, Color.black, .35f) : Theme.Panel, 4, 3, .8f);
+            var t = K.Inked(K.Label(inner, "PACK " + (pack + 1), Theme.Display, 24, Theme.Ink, TextAnchor.MiddleCenter, true), 2, accent, false);
+            K.Place(t.rectTransform, 0, .74f, 1, 1); t.rectTransform.offsetMin = new Vector2(6, 0); t.rectTransform.offsetMax = new Vector2(-6, -6);
+            t.raycastTarget = false;
+            var dots = K.Rect(inner, "Dots"); K.Place(dots, .5f, .24f, .5f, .74f);
+            dots.sizeDelta = new Vector2(66, dots.sizeDelta.y);
+            for (int i = 0; i < Packs.PerPack; i++)
+            {
+                var best = P.PackBest(game, pack, i);
+                Color c = !best.HasValue ? Theme.Hex("2a2733") : best.Value.Star ? Theme.Gold : accent;
+                var d = K.Raw(dots, "Dot", Theme.Circle, c);
+                int r = i / 3, col = i % 3;
+                K.Place(d.rectTransform, col / 3f, 1 - (r + 1) / 3f, (col + 1) / 3f, 1 - r / 3f, 3);
+                d.raycastTarget = false;
+            }
+            string sub = done == 0 ? "NEW" : complete ? "COMPLETE!" : done + "/9 SOLVED";
+            var st = K.Label(inner, sub, Theme.Display, 16, done == 0 ? Theme.Yellow : Theme.Ink, TextAnchor.MiddleCenter, true);
+            K.Place(st.rectTransform, 0, .04f, 1, .24f); st.raycastTarget = false;
+            K.Button(rt, open);
         }
 
         /// <summary>One pack: its 9 puzzles in rows of easy, medium and hard.</summary>
@@ -198,7 +236,7 @@ namespace ThinkFuel.UI
                     var inner = K.Panel(tile, best.HasValue ? Color.Lerp(accent, Color.black, .35f) : Theme.Panel, 4, 3, .8f);
                     var num = K.Inked(K.Label(inner, (j + 1).ToString(), Theme.Display, 40, Theme.Ink, TextAnchor.MiddleCenter, true), 2, null, false);
                     K.Place(num.rectTransform, 0, .38f, 1, 1);
-                    string status = best.HasValue ? Clock(best.Value.Seconds) : "PAR " + Clock(Packs.ParFor(game, index));
+                    string status = game == "five" ? (best.HasValue ? best.Value.Seconds + " GUESSES" : "PAR " + Packs.ParFor(game, index) + " GUESSES") : best.HasValue ? Clock(best.Value.Seconds) : "PAR " + Clock(Packs.ParFor(game, index));
                     var st = K.Label(inner, status, Theme.Display, 18, best.HasValue ? Theme.Yellow : Theme.Soft, TextAnchor.MiddleCenter, true);
                     K.Place(st.rectTransform, 0, .06f, 1, .38f);
                     if (best.HasValue && best.Value.Star)
@@ -206,7 +244,7 @@ namespace ThinkFuel.UI
                         var star = K.Raw(inner, "Star", Theme.Star, Theme.Yellow); K.Place(star.rectTransform, .72f, .68f, .95f, .95f);
                     }
                     int ii = index;
-                    K.Button(tile, () => StartPuzzle(Packs.Create(game, pack, ii), false, ii, game, pack));
+                    K.Button(tile, () => PlayPackPuzzle(game, pack, ii));
                 }
             }
         }
@@ -243,7 +281,7 @@ namespace ThinkFuel.UI
                 var inner = K.Panel(row, r.you ? Color.Lerp(Theme.Gold, Color.black, .45f) : Theme.Panel, 3, 2, .6f);
                 var rank = K.Inked(K.Label(inner, "#" + r.rank, Theme.Display, 24, r.rank <= 3 ? Theme.Yellow : Theme.Ink, TextAnchor.MiddleLeft, true), 1.5f, null, false);
                 K.Place(rank.rectTransform, 0, 0, .18f, 1); rank.rectTransform.offsetMin = new Vector2(12, 0);
-                var name = K.Label(inner, (r.name ?? "Player").ToUpperInvariant() + (r.you ? "  (YOU)" : ""), Theme.Display, 22, Theme.Ink, TextAnchor.MiddleLeft, true);
+                var name = K.Label(inner, (r.name ?? "Player").ToUpperInvariant() + (r.you ? "  (YOU)" : "") + "  \u00b7 LV " + Math.Max(1, r.level), Theme.Display, 22, Theme.Ink, TextAnchor.MiddleLeft, true);
                 K.Place(name.rectTransform, .18f, 0, .72f, 1);
                 var score = K.Label(inner, r.score + " PTS", Theme.Display, 22, Theme.Yellow, TextAnchor.MiddleRight, true);
                 K.Place(score.rectTransform, .72f, 0, 1, 1); score.rectTransform.offsetMax = new Vector2(-12, 0);
@@ -253,17 +291,16 @@ namespace ThinkFuel.UI
         // ---------- Card Games ----------
         // ---------- Hero picker ----------
         string draftGender, draftName; int draftLook;
-        static readonly Color[] Tones = { Theme.Hex("f1d3bd"), Theme.Hex("ddb08a"), Theme.Hex("b98658"), Theme.Hex("8d5a35"), Theme.Hex("5e3a22"), Theme.Hex("3b2414") };
-        const int FinishedLook = 2; // the look the 2 finished portraits show; other looks need their own art
+        const int FinishedLook = 2; // the look the finished portraits show (skin-tone choice removed; more heroes are coming instead)
 
         void HeroPicker()
         {
-            if (draftGender == null) { draftGender = P.HeroGender; draftLook = P.HeroLook; draftName = P.PlayerName; }
+            if (draftGender == null) { draftGender = P.HeroGender; draftLook = FinishedLook; draftName = P.PlayerName; }
             RectTransform body;
             Titled("Choose your hero", "Your hero fronts every win and every share card", Theme.Pow, out body);
 
-            var artArea = K.Rect(body, "ArtArea"); K.Place(artArea, .05f, .5f, .95f, 1);
-            var nameField = K.Input(body, "Your name (friends see this)", 22); K.Place((RectTransform)nameField.transform.parent, 0, .415f, 1, .485f);
+            var artArea = K.Rect(body, "ArtArea"); K.Place(artArea, .05f, .4f, .95f, 1);
+            var nameField = K.Input(body, "Your name (friends see this)", 22); K.Place((RectTransform)nameField.transform.parent, 0, .305f, 1, .375f);
             nameField.characterLimit = 16; nameField.text = draftName ?? "";
             nameField.onValueChanged.AddListener(v => draftName = v);
             var artBox = K.Rect(artArea, "Art");
@@ -277,25 +314,14 @@ namespace ThinkFuel.UI
                 K.Label(rib.transform, "PREVIEW: FINAL ART FOR THIS LOOK IS IN PRODUCTION", Theme.Display, 14, Theme.Yellow, TextAnchor.MiddleCenter, true);
             }
 
-            var g = K.Rect(body, "Gender"); K.Place(g, 0, .31f, 1, .4f);
+            var g = K.Rect(body, "Gender"); K.Place(g, 0, .19f, 1, .28f);
             var m = K.Rect(g, "Male"); K.Place(m, 0, 0, .5f, 1); m.offsetMax = new Vector2(-6, 0);
             K.TextButton(m, "Male", draftGender == "m" ? Theme.Yellow : Theme.News, Theme.Hex("141414"), () => { draftGender = "m"; Show(HeroPicker, ""); });
             var f = K.Rect(g, "Female"); K.Place(f, .5f, 0, 1, 1); f.offsetMin = new Vector2(6, 0);
             K.TextButton(f, "Female", draftGender == "f" ? Theme.Yellow : Theme.News, Theme.Hex("141414"), () => { draftGender = "f"; Show(HeroPicker, ""); });
 
-            var lbl = K.Label(K.Place(K.Rect(body, "ToneLabel"), 0, .24f, 1, .3f), "SKIN TONE AND FEATURES", Theme.Display, 18, Theme.Ink);
-            var tones = K.Rect(body, "Tones"); K.Place(tones, 0, .13f, 1, .24f);
-            for (int k = 0; k < Tones.Length; k++)
-            {
-                int kk = k; var slot = K.Rect(tones, "Slot" + k);
-                K.Place(slot, k / 6f, 0, (k + 1) / 6f, 1, 5);
-                var sw = K.Rect(slot, "Tone" + k);
-                var a = sw.gameObject.AddComponent<AspectRatioFitter>(); a.aspectMode = AspectRatioFitter.AspectMode.FitInParent; a.aspectRatio = 1;
-                if (k == draftLook) K.Raw(sw, "Selected", Theme.Circle, Theme.Yellow);
-                var ring = K.Raw(sw, "Ring", Theme.Circle, Color.black); K.Place(ring.rectTransform, .08f, .08f, .92f, .92f);
-                var dot = K.Raw(sw, "Tone", Theme.Circle, Tones[k]); K.Place(dot.rectTransform, .14f, .14f, .86f, .86f);
-                K.Button(sw, () => { draftLook = kk; Show(HeroPicker, ""); });
-            }
+            var more = K.Label(K.Place(K.Rect(body, "More"), 0, .12f, 1, .17f), "MORE HEROES ARRIVE SOON", Theme.Display, 16, Theme.Soft, TextAnchor.MiddleCenter, true);
+            more.raycastTarget = false;
 
             var go = K.Rect(body, "Save"); K.Place(go, 0, 0, 1, .1f);
             K.TextButton(go, P.HeroChosen ? "Save hero" : "Suit up", Theme.Pow, Theme.Ink, () =>

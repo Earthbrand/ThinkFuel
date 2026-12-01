@@ -437,9 +437,10 @@ namespace ThinkFuel.Core
     public static class Daily
     {
         public static readonly string[] Logic = { "zip", "spark", "flip", "pixel", "crunch", "nine", "bridges", "circuits" };
-        public static readonly string[] WordGames = { "search", "five", "hive" };
+        public static readonly string[] WordGames = { "search", "five", "hive", "cross" };
         public static readonly string[] All = Logic.Concat(WordGames).ToArray();
         [Obsolete("Daily types now change each day: use TypesFor(date)")] public static readonly string[] Order = Logic;
+        public static readonly DateTime CrosswordFrom = new DateTime(2026, 12, 2);
         public static int DateSeed(DateTime d) { return d.Year * 10000 + d.Month * 100 + d.Day; }
         public static IPuzzle Create(string key, long seed)
         {
@@ -453,6 +454,7 @@ namespace ThinkFuel.Core
                 case "search": return new WordSearch(r, 1);
                 case "five": return new FiveLetters(r, 1);
                 case "hive": return new WordHive(r, 1);
+                case "cross": return new Crossword(r, 1);
                 case "nine": return new NineLock(r, 0);
                 case "bridges": return new Bridges(r, 0);
                 case "circuits": return new Circuits(r, 1);
@@ -470,6 +472,7 @@ namespace ThinkFuel.Core
                 return hr.Shuffle(new List<string> { "search", "five", "hive", "pixel", logic }).ToArray();
             }
             var pool = (WordData.Loaded ? All : Logic).ToList();
+            if (d < CrosswordFrom) pool.Remove("cross");   // days before Crossword came out keep their old set
             return new Rng((long)DateSeed(d) * 7919).Shuffle(pool).Take(5).ToArray();
         }
         /// <summary>Daily puzzle k (0..4) for a date.</summary>

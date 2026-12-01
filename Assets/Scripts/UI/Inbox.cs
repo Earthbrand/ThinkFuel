@@ -38,6 +38,10 @@ namespace ThinkFuel.UI
         /// <summary>After connecting: loads the inbox and shows the newest unread message or unseen broadcast once.</summary>
         async Task CheckInbox()
         {
+            // Rewards waiting (for example from inviting friends): add them now; their message pops up below.
+            var rw = await ServerLink.ClaimRewards();
+            if (rw != null && rw.rewards != null)
+                foreach (var r in rw.rewards) { P.Credits += r.credits; if (r.vip_days > 0) P.AddVipDays(r.vip_days); if (r.fuel > 0) AddFuel(r.fuel); Save(); }
             var ib = await ServerLink.InboxList();
             if (ib == null) return;
             inbox = ib;
@@ -51,8 +55,9 @@ namespace ThinkFuel.UI
         void ShowInboxMessage(InboxMessage m)
         {
             string title = string.IsNullOrEmpty(m.title) ? "FROM ORBITNORTH" : m.title.ToUpperInvariant();
+            Sfx.Play("message");
             Dialog(title, m.text, new[] { "GOT IT" }, new Action[] { () => { CloseDialog(); ReadMessage(m); } },
-                new[] { m.code == 902 || m.code == 903 ? Theme.Pow : Theme.Friends });
+                new[] { m.code == 902 || m.code == 903 ? Theme.Pow : m.code == 904 ? Theme.Gold : Theme.Friends });
         }
 
         async void ReadMessage(InboxMessage m)
@@ -65,6 +70,7 @@ namespace ThinkFuel.UI
 
         void ShowBroadcast(Broadcast b)
         {
+            Sfx.Play("message");
             Dialog(string.IsNullOrEmpty(b.title) ? "THINK FUEL NEWS" : b.title.ToUpperInvariant(), b.text, new[] { "GOT IT" },
                 new Action[] { () => { CloseDialog(); MarkBroadcastSeen(b.id); } }, new[] { Theme.Gold });
         }

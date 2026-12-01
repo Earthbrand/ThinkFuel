@@ -158,11 +158,11 @@ namespace ThinkFuel.UI
                 else
                 {
                     K.Img(ph, "Hidden", Theme.Hex("141218")).raycastTarget = false;
-                    var hl = K.Label(ph, "PHOTO\nTAP TO VIEW", Theme.Display, 20, Theme.Soft, TextAnchor.MiddleCenter, true);
+                    var hl = K.Label(ph, m.mine || PictureUnlocked(m.image_id) ? "PHOTO\nTAP TO VIEW" : "PHOTO\nWATCH AN AD TO VIEW", Theme.Display, 20, Theme.Soft, TextAnchor.MiddleCenter, true);
                     K.Place(hl.rectTransform, 0, 0, 1, 1, 8);
                 }
                 var msg = m;
-                K.Button(ph, () => ViewPicture(msg));
+                K.Button(ph, () => OpenPicture(msg));
                 y -= picH + 6;
             }
             if (hasText)
@@ -321,6 +321,23 @@ namespace ThinkFuel.UI
                 }
                 finally { if (tex != null) Destroy(tex); }
             }, "Send a picture");
+        }
+
+        // Pictures from friends unlock with a rewarded ad (studio rule for every game); your own don't need one.
+        const string UnlockedKey = "tf.unlockedPictures";
+        bool PictureUnlocked(string id) { return ("|" + PlayerPrefs.GetString(UnlockedKey, "") + "|").Contains("|" + id + "|"); }
+        void MarkUnlocked(string id)
+        {
+            var ids = new List<string>(PlayerPrefs.GetString(UnlockedKey, "").Split(new[] { '|' }, StringSplitOptions.RemoveEmptyEntries));
+            if (!ids.Contains(id)) ids.Add(id);
+            if (ids.Count > 200) ids.RemoveRange(0, ids.Count - 200);
+            PlayerPrefs.SetString(UnlockedKey, string.Join("|", ids)); PlayerPrefs.Save();
+        }
+
+        void OpenPicture(ChatMessage m)
+        {
+            if (m.mine || PictureUnlocked(m.image_id)) { ViewPicture(m); return; }
+            Rewarded("picture", () => { MarkUnlocked(m.image_id); ViewPicture(m); });
         }
 
         async void ViewPicture(ChatMessage m)

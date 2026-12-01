@@ -131,7 +131,39 @@ namespace ThinkFuel.Core
         public int Credits = 3;
         public List<string> PackSolved = new List<string>(); // "game:pack:index:seconds", best time kept (see Packs)     // spent on "Check" (mark wrong squares); +1 for each puzzle solved
         public bool HeroChosen;
-        public bool ChatRulesAccepted;   // agreed to the chat rules (asked once, before the first message)
+        public bool ChatRulesAccepted;
+        public long VipUntil;              // UTC ticks; VIP: no ads and 10 pack puzzles a day
+        public int FreeHints;              // earned by levelling up; used before the hint ad
+        public string PackDay = ""; public int PackPlays, PackExtra;   // pack puzzles started today, and extra plays from ads
+        public int Felt, Back;             // chosen card-table colour and card back (unlocked by level)
+        public bool IsVip { get { return VipUntil > DateTime.UtcNow.Ticks; } }
+        public const int FreePackPlays = 3, VipPackPlays = 10;
+        public int PackPlaysAllowed { get { return (IsVip ? VipPackPlays : FreePackPlays) + PackExtra; } }
+        public void RollPackDay(DateTime today)
+        {
+            string d = today.ToString("yyyyMMdd");
+            if (PackDay != d) { PackDay = d; PackPlays = 0; PackExtra = 0; }
+        }
+        public void AddVipDays(int days)
+        {
+            long start = Math.Max(VipUntil, DateTime.UtcNow.Ticks);
+            VipUntil = start + TimeSpan.FromDays(days).Ticks;
+        }
+        public List<string> CardDaily = new List<string>();  // card-game daily deals won: "game:yyyymmdd:seconds" (last 60 kept)
+
+        /// <summary>Seconds taken on this game's daily deal for the date, or -1 if not won yet.</summary>
+        public int CardDailyTime(string game, string date)
+        {
+            string head = game + ":" + date + ":";
+            foreach (var s in CardDaily) if (s.StartsWith(head)) { int t; if (int.TryParse(s.Substring(head.Length), out t)) return t; }
+            return -1;
+        }
+        public void RecordCardDaily(string game, string date, int seconds)
+        {
+            if (CardDailyTime(game, date) >= 0) return;
+            CardDaily.Add(game + ":" + date + ":" + seconds);
+            if (CardDaily.Count > 60) CardDaily.RemoveRange(0, CardDaily.Count - 60);
+        }   // agreed to the chat rules (asked once, before the first message)
         public string PlayerName = "";
         public string HeroGender = "m";
         public int HeroLook = 2;
@@ -171,6 +203,11 @@ namespace ThinkFuel.Core
         public int PackCount(string game, int pack) { int n = 0; for (int i = 0; i < Packs.PerPack; i++) if (PackBest(game, pack, i).HasValue) n++; return n; }
         public int PackStars(string game, int pack) { int n = 0; for (int i = 0; i < Packs.PerPack; i++) { var b = PackBest(game, pack, i); if (b.HasValue && b.Value.Star) n++; } return n; }
 
-        public int DailyScore() { int s = 0; for (int k = 0; k < 5; k++) if (DailyDone[k] && !DailyLost[k]) s += Daily.Score(DailySeconds[k]); return s; }
+        public int DailyScore()
+        {
+            int s = 0; var types = Daily.TypesFor(DateTime.Today);
+            for (int k = 0; k < 5; k++) if (DailyDone[k] && !DailyLost[k]) s += types[k] == "five" ? FiveLetters.TurnPoints(DailySeconds[k]) : Daily.Score(DailySeconds[k]);
+            return s;
+        }
     }
 }

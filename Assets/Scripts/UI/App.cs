@@ -183,7 +183,7 @@ namespace ThinkFuel.UI
             K.Raw(b.transform, "Grunge", Theme.Grunge, new Color(1, 1, 1, .5f));
             K.Strip(K.Img(b.transform, "TopRule", Color.black).rectTransform, true, 2);
             K.Strip(K.Img(b.transform, "BottomRule", Color.black).rectTransform, false, 2);
-            var t = K.Label(b.transform, "BANNER AD SLOT · PLACEHOLDER", Theme.Display, 15, Theme.Hex("cdbf9c"), TextAnchor.MiddleCenter);
+            var t = K.Label(b.transform, P.IsVip ? "VIP · NO ADS" : "BANNER AD SLOT · PLACEHOLDER", Theme.Display, 15, P.IsVip ? Theme.Gold : Theme.Hex("cdbf9c"), TextAnchor.MiddleCenter);
         }
 
         void BuildNav()
@@ -272,6 +272,7 @@ namespace ThinkFuel.UI
             Tile(tiles, .5f, 1 / 3f, 1, 2 / 3f, "WORD GAMES", "SEARCH, FIVE LETTERS, HIVE", Theme.Words, () => Show(WordsList, "words"));
             int waiting = OnlineYourTurnCount();
             int unread = UnreadTotal(), asks = IncomingCount();
+            waiting += HeartsYourTurns();
             string fsub = !ServerLink.Online ? "FOUR DOWN, PRACTICE"
                 : unread > 0 ? unread + " NEW MESSAGE" + (unread == 1 ? "" : "S") + (waiting > 0 ? " · " + waiting + " YOUR TURN" : "")
                 : asks > 0 ? asks + " FRIEND REQUEST" + (asks == 1 ? "" : "S")
@@ -414,13 +415,13 @@ namespace ThinkFuel.UI
             K.Button(av, OpenPictureDialog); // tap the picture to change it
             var name = K.Label(head, (string.IsNullOrEmpty(P.PlayerName) ? "YOUR ACCOUNT" : P.PlayerName.ToUpperInvariant()) + "\nLevel " + P.Level, Theme.Display, 20, Theme.Ink, TextAnchor.MiddleLeft, true);
             name.rectTransform.offsetMin = new Vector2(66, 0);
-            var items = new[] { "CHANGE HERO", ServerLink.AppleLinked ? "ACCOUNT \u00b7 SAVED TO CLOUD" : "SIGN IN TO SAVE PROGRESS", InboxUnread() > 0 ? "MESSAGES (" + InboxUnread() + " NEW)" : "MESSAGES", "REMOVE ADS", "SETTINGS", "HELP AND BUG REPORTS" };
+            var items = new[] { "CHANGE HERO", ServerLink.AppleLinked ? "ACCOUNT \u00b7 SAVED TO CLOUD" : "SIGN IN TO SAVE PROGRESS", InboxUnread() > 0 ? "MESSAGES (" + InboxUnread() + " NEW)" : "MESSAGES", "REMOVE ADS", "SETTINGS", "HELP" };
             Action[] acts = {
                 () => Show(HeroPicker, ""),
                 OpenAccountDialog,
                 () => { CloseMenu(); Show(InboxScreen, ""); },
                 () => { CloseMenu(); Toast("Remove ads: in-app purchase goes here"); },
-                () => { CloseMenu(); Toast("Settings: sound, notifications, privacy"); },
+                OpenSettings,
                 OpenHelp
             };
             for (int k = 0; k < items.Length; k++)
@@ -435,7 +436,15 @@ namespace ThinkFuel.UI
         }
 
         // ---------- shared ----------
-        bool AddFuel(int amount) { bool up = P.AddFuel(amount); Save(); UpdateHud(); return up; }
+        bool AddFuel(int amount)
+        {
+            int before = P.Level;
+            bool up = P.AddFuel(amount);
+            if (up) for (int lv = before + 1; lv <= P.Level; lv++) LevelReward(lv);
+            Save(); UpdateHud();
+            if (up && ServerLink.Online) { var _ = ServerLink.SetLevel(P.Level); }
+            return up;
+        }
         int DailyDoneCount() { int n = 0; foreach (var d in P.DailyDone) if (d) n++; return n; }
     }
 }

@@ -4,6 +4,7 @@
 //   ADD      your friend code, find a player by name / friend code / invite code, invite someone new.
 // Someone is only a friend once a request or invite is accepted. Declining removes it from both sides.
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using ThinkFuel.Online;
 using UnityEngine;
@@ -129,9 +130,11 @@ namespace ThinkFuel.UI
         void FriendsView(RectTransform list)
         {
             var active = onlineGames.Where(g => !g.Over).OrderByDescending(g => g.your_turn).ThenByDescending(g => g.updated).ToList();
-            if (active.Count > 0)
+            var hearts = heartsGames != null ? heartsGames.Where(g => !g.over).OrderByDescending(g => g.your_turn).ToList() : new List<HeartsSummary>();
+            if (active.Count + hearts.Count > 0)
             {
                 Section(list, "GAMES");
+                foreach (var g in hearts) HeartsRow(list, g);
                 foreach (var g in active) GameRow(list, g);
             }
             Section(list, "YOUR FRIENDS");
@@ -140,7 +143,7 @@ namespace ThinkFuel.UI
             foreach (var f in friends)
             {
                 var p = f;
-                string sub = p.unread > 0 ? p.unread + " new message" + (p.unread == 1 ? "" : "s") : "Chat or start a game of Four Down";
+                string sub = "LV " + Math.Max(1, p.level) + " \u00b7 " + (p.unread > 0 ? p.unread + " new message" + (p.unread == 1 ? "" : "s") : "Chat or start a game");
                 PersonRow(list, p.name, sub, "CHAT", p.unread > 0 ? Theme.Pow : Theme.Friends, () => OpenChat(p),
                     "PLAY", Theme.Hex("3a3640"), () => ChallengeFriend(p), () => OpenChat(p));
             }
@@ -150,6 +153,7 @@ namespace ThinkFuel.UI
                 Section(list, "RECENT GAMES");
                 foreach (var g in done) GameRow(list, g);
             }
+            K.TextButton(Row(list, 56), "New game of Hearts", Theme.Cards, Theme.Ink, () => { heartsInvite.Clear(); Show(HeartsNew, "cards"); }, 19);
             Section(list, "PRACTICE");
             ListRow(Row(list, 66), "C", "PRACTICE VS. COMPUTER", "Four Down · record " + P.SarahWins + "–" + P.SarahLosses, "PLAY", Theme.Friends, StartFourDown);
         }
@@ -253,7 +257,7 @@ namespace ThinkFuel.UI
 
         static string InviteMessage(string code)
         {
-            return "Add me on Think Fuel! Get the app, open Friends > Add, and enter code " + code + " (good for 14 days).";
+            return "Play Think Fuel with me: daily puzzles, word games and solitaire. Get it at https://thinkfuel.app then open Friends > Add and enter my invite code " + code + " (good for 14 days).";
         }
 
         // ---------- ADD ----------
@@ -294,13 +298,19 @@ namespace ThinkFuel.UI
                 }
 
             // Someone who isn't on Think Fuel yet.
-            var ni = K.Panel(Row(list, 150), Theme.Panel, 4, 3, .8f);
+            var ni = K.Panel(Row(list, 176), Theme.Panel, 4, 3, .8f);
             var nt = K.Inked(K.Label(ni, "INVITE SOMEONE NEW", Theme.Display, 22, Theme.Ink, TextAnchor.UpperLeft, true), 3, Theme.Friends);
-            K.Place(nt.rectTransform, 0, .74f, 1, 1); nt.rectTransform.offsetMin = new Vector2(12, 0); nt.rectTransform.offsetMax = new Vector2(-12, -8);
-            var nb = K.Label(ni, "Not on Think Fuel yet? Send them a code. It shows under PENDING until they join and enter it.", Theme.Body, 16, Theme.Soft, TextAnchor.UpperLeft, true);
-            K.Place(nb.rectTransform, 0, .42f, 1, .74f); nb.rectTransform.offsetMin = new Vector2(12, 0); nb.rectTransform.offsetMax = new Vector2(-12, 0);
-            var ib = K.Rect(ni, "Invite"); K.Place(ib, 0, .08f, 1, .4f); ib.offsetMin = new Vector2(12, 0); ib.offsetMax = new Vector2(-12, 0);
-            K.TextButton(ib, "Make an invite code", Theme.Friends, Theme.Ink, MakeFriendInvite, 20);
+            K.Place(nt.rectTransform, 0, .78f, 1, 1); nt.rectTransform.offsetMin = new Vector2(12, 0); nt.rectTransform.offsetMax = new Vector2(-12, -8);
+            var nb = K.Label(ni, "Send an invite by text or email. When they join you get +5 Check credits, and +10 more if they're still playing a week later.", Theme.Body, 16, Theme.Soft, TextAnchor.UpperLeft, true);
+            K.Place(nb.rectTransform, 0, .4f, 1, .78f); nb.rectTransform.offsetMin = new Vector2(12, 0); nb.rectTransform.offsetMax = new Vector2(-12, 0);
+            string[] how = { "TEXT", "EMAIL", "COPY" };
+            for (int i = 0; i < 3; i++)
+            {
+                string h = how[i];
+                var b = K.Rect(ni, h); K.Place(b, i / 3f, .07f, (i + 1) / 3f, .37f);
+                b.offsetMin = new Vector2(i == 0 ? 12 : 4, 0); b.offsetMax = new Vector2(i == 2 ? -12 : -4, 0);
+                K.TextButton(b, h, i == 2 ? Theme.Panel : Theme.Friends, Theme.Ink, () => SendInvite(h), 20);
+            }
         }
 
         /// <summary>Null if you could send this player a request; otherwise why not.</summary>
@@ -344,12 +354,15 @@ namespace ThinkFuel.UI
             Show(FriendsList, "friends");
         }
 
-        async void MakeFriendInvite()
+        /// <summary>Makes a fresh invite code and sends it by text or email (the phone's own apps), or copies it.</summary>
+        async void SendInvite(string how)
         {
             var inv = await ServerLink.CreateFriendInvite();
             if (inv == null) { Toast(ServerLink.LastError ?? "Couldn't make an invite"); return; }
-            GUIUtility.systemCopyBuffer = InviteMessage(inv.code);
-            ShowCode(inv.code);
+            string msg = InviteMessage(inv.code);
+            if (how == "TEXT") Application.OpenURL("sms:&body=" + Uri.EscapeDataString(msg));
+            else if (how == "EMAIL") Application.OpenURL("mailto:?subject=" + Uri.EscapeDataString("Play Think Fuel with me") + "&body=" + Uri.EscapeDataString(msg));
+            else { GUIUtility.systemCopyBuffer = msg; ShowCode(inv.code); }
             var _ = LoadFriends(true);
         }
     }

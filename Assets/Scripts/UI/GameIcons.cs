@@ -43,7 +43,7 @@ namespace ThinkFuel.UI
             return packsDone + "/" + Packs.Count + " PACKS · " + solved + " SOLVED";
         }
 
-        void GameTile(RectTransform rt, string game, string title, string sub, Color accent, bool soon, Action onTap)
+        void GameTile(RectTransform rt, string game, string title, string sub, Color accent, bool soon, Action onTap, bool done = false)
         {
             var inner = K.Panel(rt, Theme.Panel, 4, 3, .8f);
             var iconArea = K.Rect(inner, "Icon"); K.Place(iconArea, 0, .3f, 1, 1);
@@ -60,10 +60,18 @@ namespace ThinkFuel.UI
                 var tg = K.Panel(tagRt, Theme.Pow, 2, 2, .6f);
                 K.Inked(K.Label(tg, "SOON", Theme.Display, 18, Theme.Ink, TextAnchor.MiddleCenter, true), 2, null, false).raycastTarget = false;
             }
+            if (done)
+            {
+                // Checked off: a green stamp across the corner of the board picture.
+                var stamp = K.Rect(sq, "Done"); K.Place(stamp, .42f, .68f, 1.04f, .94f);
+                stamp.localEulerAngles = new Vector3(0, 0, 12);
+                var sp = K.Panel(stamp, Theme.Hex("2f9e44"), 2, 2, .5f);
+                K.Inked(K.Label(sp, "DONE", Theme.Display, 18, Theme.Ink, TextAnchor.MiddleCenter, true), 2, null, false).raycastTarget = false;
+            }
             var t = K.Inked(K.Label(inner, title.ToUpperInvariant(), Theme.Display, 18, Theme.Ink, TextAnchor.MiddleCenter, true), 2, null, false);
             K.Place(t.rectTransform, 0, .13f, 1, .3f); t.rectTransform.offsetMin = new Vector2(6, 0); t.rectTransform.offsetMax = new Vector2(-6, 0);
             t.raycastTarget = false;
-            var s = K.Label(inner, sub, Theme.Body, 13, sub == "NEW" ? Theme.Yellow : Theme.Soft, TextAnchor.MiddleCenter, true);
+            var s = K.Label(inner, sub, Theme.Body, 13, sub == "NEW" || sub == "PLAY" || sub == "DAILY DEAL READY" ? Theme.Yellow : Theme.Soft, TextAnchor.MiddleCenter, true);
             K.Place(s.rectTransform, 0, .01f, 1, .14f); s.rectTransform.offsetMin = new Vector2(6, 2); s.rectTransform.offsetMax = new Vector2(-6, 0);
             s.raycastTarget = false;
             K.Button(rt, onTap);
@@ -228,6 +236,63 @@ namespace ThinkFuel.UI
                     }
                     break;
                 }
+                case "hearts":
+                {
+                    d.Box(0, 0, 1, 1, Theme.Hex("0f4a42"));
+                    float w = .26f, h = w * 1.35f;
+                    string[] r = { "Q", "A", "K", "7" };
+                    float[] xs = { .37f, .1f, .37f, .64f }, ys = { .58f, .32f, .08f, .32f };
+                    for (int k = 0; k < 4; k++)
+                    {
+                        d.Box(xs[k], ys[k], xs[k] + w, ys[k] + h, Theme.Hex("efe6d2"));
+                        d.Text(xs[k], ys[k] + h * .35f, xs[k] + w, ys[k] + h, r[k], k == 0 ? IconDark : Theme.Hex("c8102e"));
+                    }
+                    break;
+                }
+                case "tripeaks":
+                {
+                    d.Box(0, 0, 1, 1, Theme.Hex("0f4a42"));
+                    float w = .15f, h = w * 1.35f;
+                    float[][] rows = { new[] { .14f, .43f, .72f }, new[] { .06f, .22f, .35f, .51f, .64f, .80f } };
+                    for (int r = 0; r < 2; r++)
+                        for (int k = 0; k < rows[r].Length; k++)
+                        {
+                            float x = rows[r][k], y1 = .92f - r * .18f;
+                            d.Box(x, y1 - h, x + w, y1, Theme.Hex("efe6d2"));
+                            if (r == 0) d.Box(x + .01f, y1 - h + .01f, x + w - .01f, y1 - .01f, Theme.Hex("0b5a4f"));
+                            else d.Text(x, y1 - h * .5f, x + w, y1, "A7K4Q9"[k].ToString(), k % 2 == 0 ? Theme.Hex("c8102e") : IconDark);
+                        }
+                    d.Box(.36f, .06f, .52f, .06f + h, Theme.Hex("0b5a4f")); d.Box(.56f, .06f, .72f, .06f + h, Theme.Hex("efe6d2"));
+                    d.Text(.56f, .06f + h * .5f, .72f, .06f + h, "8", IconDark);
+                    break;
+                }
+                case "golf":
+                case "klondike":
+                case "freecell":
+                {
+                    d.Box(0, 0, 1, 1, Theme.Hex("0f4a42"));
+                    int cols = game == "freecell" ? 6 : 5;
+                    float w = 1f / cols, cw = w * .8f, chh = cw * 1.35f;
+                    string[] ranks = { "A", "7", "K", "4", "9", "Q" };
+                    for (int c = 0; c < cols; c++)
+                    {
+                        float x0 = c * w + (w - cw) / 2;
+                        int backs = game == "klondike" ? c % 4 : 0;
+                        int depth = game == "golf" ? 3 : game == "freecell" ? 3 + c % 2 : 2;
+                        float step = game == "golf" ? .13f : .12f, top = .06f;
+                        for (int i = 0; i < backs + depth; i++)
+                        {
+                            float y1 = 1 - top - i * step, y0 = y1 - chh;
+                            if (i < backs) { d.Box(x0, y0, x0 + cw, y1, Theme.Hex("efe6d2")); d.Box(x0 + .01f, y0 + .01f, x0 + cw - .01f, y1 - .01f, Theme.Hex("0b5a4f")); continue; }
+                            d.Box(x0, y0, x0 + cw, y1, Theme.Hex("efe6d2"));
+                            bool red = (c + i) % 2 == 0;
+                            d.Text(x0, y1 - chh * .45f, x0 + cw, y1, ranks[(c + i) % ranks.Length], red ? Theme.Hex("c8102e") : IconDark);
+                        }
+                    }
+                    if (game == "golf") { d.Box(.3f, .04f, .5f, .04f + chh, Theme.Hex("efe6d2")); d.Text(.3f, .04f + chh * .55f, .5f, .04f + chh, "8", IconDark); d.Box(.56f, .04f, .76f, .04f + chh, Theme.Hex("0b5a4f")); }
+                    break;
+                }
+                case "cross":
                 case "crossword":
                 {
                     string[] g = { "...#.", ".#...", ".....", "...#.", ".#..." };

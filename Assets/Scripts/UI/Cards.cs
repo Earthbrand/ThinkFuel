@@ -10,7 +10,7 @@ namespace ThinkFuel.UI
 {
     public partial class App
     {
-        Klondike klondike; FreeCell freecell;
+        Klondike klondike; FreeCell freecell; TriPeaks tripeaks;
         Text cardStatus;
         int freeUndos;
         const float CardAspect = .8f;              // board width / height for both games
@@ -23,7 +23,7 @@ namespace ThinkFuel.UI
             var area = K.Rect(content, "Cards"); K.Place(area, 0, 0, 1, 1, 12);
             var head = K.Strip(K.Rect(area, "Head"), true, 52);
             var back = K.Rect(head, "Back"); back.anchorMin = new Vector2(0, 0); back.anchorMax = new Vector2(0, 1); back.pivot = new Vector2(0, .5f); back.sizeDelta = new Vector2(48, -4);
-            K.TextButton(back, "‹", Theme.News, Theme.Hex("141414"), () => { klondike = null; freecell = null; GoTab("cards"); }, 30);
+            K.TextButton(back, "‹", Theme.News, Theme.Hex("141414"), () => { klondike = null; freecell = null; tripeaks = null; GoTab("cards"); }, 30);
             var t = K.Inked(K.Label(head, title, Theme.Display, 32, Theme.Ink, TextAnchor.MiddleLeft, true), 3, Theme.Cards);
             t.rectTransform.offsetMin = new Vector2(60, 0); t.rectTransform.offsetMax = new Vector2(-96, 0);
             TimerBox(head); startTime = Time.time; timerRunning = true;
@@ -32,6 +32,7 @@ namespace ThinkFuel.UI
             var frame = K.Rect(boardArea, "Frame");
             var fit = frame.gameObject.AddComponent<AspectRatioFitter>(); fit.aspectMode = AspectRatioFitter.AspectMode.FitInParent; fit.aspectRatio = CardAspect;
             board = frame;
+            K.Img(frame, "Felt", FeltColour).raycastTarget = false;
         }
 
         RectTransform CardBack(float x0, float yTop, float w, float h)
@@ -39,7 +40,7 @@ namespace ThinkFuel.UI
             var rt = Box("Back", x0, yTop, x0 + w, yTop + h);
             var sh = K.Img(rt, "Shadow", Color.black); sh.rectTransform.offsetMin = new Vector2(1.5f, -1.5f); sh.rectTransform.offsetMax = new Vector2(1.5f, -1.5f); sh.raycastTarget = false;
             var edge = K.Img(rt, "Edge", Theme.Hex("efe6d2")); edge.raycastTarget = false;
-            var face = K.Img(rt, "Face", Theme.Hex("0b5a4f")); K.Place(face.rectTransform, 0, 0, 1, 1, 2); face.raycastTarget = false;
+            var face = K.Img(rt, "Face", BackColour); K.Place(face.rectTransform, 0, 0, 1, 1, 2); face.raycastTarget = false;
             var g = K.Raw(face.transform, "Grunge", Theme.Grunge, new Color(1, 1, 1, .35f));
             return rt;
         }
@@ -61,13 +62,15 @@ namespace ThinkFuel.UI
 
         void CardMoved(bool ok, string why)
         {
-            if (!ok) { Toast(why); return; }
-            if (klondike != null) DrawKlondike(); else DrawFreeCell();
-            bool won = (klondike != null && klondike.IsWon) || (freecell != null && freecell.IsWon);
+            if (!ok) { Sfx.Play("error"); Toast(why); return; }
+            Sfx.Play("card");
+            if (klondike != null) DrawKlondike(); else if (freecell != null) DrawFreeCell();
+            if (tripeaks != null) DrawTriPeaks();
+            bool won = (klondike != null && klondike.IsWon) || (freecell != null && freecell.IsWon) || (tripeaks != null && tripeaks.IsWon);
             if (won)
             {
-                timerRunning = false; AddFuel(FuelCards);
-                Burst("CLEARED!", () => Interstitial(() => { klondike = null; freecell = null; GoTab("cards"); }));
+                timerRunning = false; CardDailyWon(); AddFuel(FuelCards);
+                Burst("CLEARED!", () => Interstitial(() => { klondike = null; freecell = null; tripeaks = null; GoTab("cards"); }));
             }
         }
 
@@ -87,7 +90,7 @@ namespace ThinkFuel.UI
             K.TextButton(n, "New deal", Theme.Cards, Theme.Ink, newDeal, 17);
         }
 
-        void Redraw() { if (klondike != null) DrawKlondike(); else if (freecell != null) DrawFreeCell(); }
+        void Redraw() { if (klondike != null) DrawKlondike(); else if (freecell != null) DrawFreeCell(); else if (tripeaks != null) DrawTriPeaks(); }
 
         IEnumerator AutoFinish()
         {
@@ -107,7 +110,7 @@ namespace ThinkFuel.UI
         // ---------- Klondike ----------
         void StartKlondike(long seed)
         {
-            klondike = new Klondike(seed); freecell = null; freeUndos = FreeUndosPerGame;
+            klondike = new Klondike(seed); freecell = null; tripeaks = null; freeUndos = FreeUndosPerGame;
             Show(() =>
             {
                 CardScreen("KLONDIKE");
@@ -164,7 +167,7 @@ namespace ThinkFuel.UI
         // ---------- FreeCell ----------
         void StartFreeCell(long seed)
         {
-            freecell = new FreeCell(seed); klondike = null; freeUndos = FreeUndosPerGame;
+            freecell = new FreeCell(seed); klondike = null; tripeaks = null; freeUndos = FreeUndosPerGame;
             Show(() =>
             {
                 CardScreen("FREECELL");
@@ -211,36 +214,112 @@ namespace ThinkFuel.UI
                 CardButtons(cardBar, f.Undo, () => StartFreeCell(DateTime.Now.Ticks), f.CanAutoFinish, () => StartCoroutine(AutoFinish()));
         }
 
-        // ---------- Card Games list ----------
-        void CardGamePanel(RectTransform list, string title, string rules, Action daily, Action random)
+        // ---------- TriPeaks ----------
+        void StartTriPeaks(long seed)
         {
-            var row = Row(list, 196);
-            var gi = K.Panel(row, Theme.Panel, 6, 3, .7f);
-            var gt = K.Inked(K.Label(gi, title, Theme.Display, 28, Theme.Ink, TextAnchor.UpperLeft, true), 3, Theme.Cards);
-            K.Place(gt.rectTransform, 0, .74f, 1, 1); gt.rectTransform.offsetMin = new Vector2(12, 0); gt.rectTransform.offsetMax = new Vector2(-12, -10);
-            var r = K.Label(gi, rules, Theme.Body, 16, Theme.Soft, TextAnchor.UpperLeft, true);
-            K.Place(r.rectTransform, 0, .34f, 1, .74f); r.rectTransform.offsetMin = new Vector2(12, 0); r.rectTransform.offsetMax = new Vector2(-12, 0);
-            var b1 = K.Rect(gi, "Daily"); K.Place(b1, 0, .05f, .5f, .3f); b1.offsetMin = new Vector2(12, 0); b1.offsetMax = new Vector2(-6, 0);
-            K.TextButton(b1, "Daily deal", Theme.Cards, Theme.Ink, daily);
-            var b2 = K.Rect(gi, "Random"); K.Place(b2, .5f, .05f, 1, .3f); b2.offsetMin = new Vector2(6, 0); b2.offsetMax = new Vector2(-12, 0);
-            K.TextButton(b2, "Random deal", Theme.News, Theme.Hex("141414"), random);
+            tripeaks = new TriPeaks(seed); klondike = null; freecell = null; freeUndos = FreeUndosPerGame;
+            Show(() =>
+            {
+                CardScreen("TRIPEAKS");
+                cardBar = K.Strip(K.Rect((RectTransform)board.parent.parent, "Bar"), false, 52, 4);
+                DrawTriPeaks();
+            }, "cards");
+        }
+
+        void DrawTriPeaks()
+        {
+            var t = tripeaks; if (t == null || board == null) return;
+            K.Clear(board);
+            float w = 1f / 10.6f, h = w * 1.4f * CardAspect, x0 = (1 - 10 * w) / 2;
+            float[] xs = new float[28];
+            for (int i = 18; i < 28; i++) xs[i] = x0 + (i - 18) * w;
+            for (int i = 17; i >= 0; i--) { var cov = TriPeaks.CoveredBy(i); xs[i] = (xs[cov[0]] + xs[cov[1]]) / 2; }
+            float rowStep = h * .52f, yTop = .04f;
+            for (int i = 0; i < 28; i++)
+            {
+                if (t.Gone[i]) continue;
+                int ii = i; float y = yTop + TriPeaks.RowOf(i) * rowStep;
+                if (!t.Exposed(i)) { CardBack(xs[i] + w * .04f, y, w * .92f, h); continue; }
+                CardAt(t.Board[i], xs[i] + w * .04f, y, w * .92f, h, t.CanPlay(i), () => CardMoved(t.Play(ii), "Needs to be one higher or lower than the pile card"));
+            }
+            // Deck and pile.
+            float by = yTop + 3 * rowStep + h + .08f, bw = w * 1.3f, bh = bw * 1.4f * CardAspect;
+            if (t.Stock.Count > 0) { var s = CardBack(.5f - bw - .03f, by, bw, bh); K.Button(s, () => CardMoved(t.Draw(), "No cards left")); }
+            else EmptySlot(.5f - bw - .03f, by, bw, bh, "", null);
+            CardAt(t.Top, .5f + .03f, by, bw, bh, false, null);
+            if (cardStatus != null)
+                cardStatus.text = t.CardsLeft + " cards left \u00b7 " + t.Stock.Count + " in the deck \u00b7 streak " + t.Streak + (t.BestStreak > 1 ? " (best " + t.BestStreak + ")" : "");
+            if (t.IsStuck && !t.IsWon) Toast("No moves left. Undo, or tap New deal.");
+            if (cardBar != null) CardButtons(cardBar, t.Undo, () => StartTriPeaks(DateTime.Now.Ticks), false, null);
+        }
+
+        // ---------- Card Games list: a tile per game; tap to pick the daily deal or a random one ----------
+        string cardDaily;   // the game whose daily deal is being played, or null for a random deal
+        static string TodayKey() { return DateTime.Today.ToString("yyyyMMdd"); }
+
+        void CardDailyWon()
+        {
+            if (cardDaily == null) return;
+            P.RecordCardDaily(cardDaily, TodayKey(), Mathf.Max(1, Mathf.RoundToInt(Time.time - startTime)));
+            Save(); cardDaily = null;
+        }
+
+        static readonly string[] CardGames = { "golf", "klondike", "freecell", "tripeaks" };
+        static readonly string[] CardNames = { "Golf", "Klondike", "FreeCell", "TriPeaks" };
+        static readonly string[] CardRules = {
+            "Clear all seven columns. Tap a bottom card one higher or lower than the pile card. Aces go on a 2 or a king.",
+            "Build the four suits up from ace to king. Columns go down in alternating colours; only a king fills an empty column.",
+            "Every card is face up. Park cards in the four free cells while you build each suit up from the ace.",
+            "Clear three peaks. Tap an uncovered card one higher or lower than the pile card; K, A and 2 all link. Long runs score streaks." };
+
+        void StartCard(string game, bool daily)
+        {
+            long today = Daily.DateSeed(DateTime.Today);
+            cardDaily = daily ? game : null;
+            long seed = daily ? today + Array.IndexOf(CardGames, game) : DateTime.Now.Ticks;
+            if (game == "golf") StartGolf(seed); else if (game == "klondike") StartKlondike(seed); else if (game == "tripeaks") StartTriPeaks(seed); else StartFreeCell(seed);
+        }
+
+        void PickDeal(int k)
+        {
+            string game = CardGames[k];
+            int done = P.CardDailyTime(game, TodayKey());
+            string dailyLabel = done >= 0 ? "DONE TODAY · " + Clock(done) : "DAILY DEAL";
+            Dialog(CardNames[k].ToUpperInvariant(), CardRules[k],
+                new[] { dailyLabel, "RANDOM DEAL", "CANCEL" },
+                new Action[] {
+                    () => { if (done >= 0) { Toast("Today's deal is done in " + Clock(done) + ". New deal tomorrow!"); return; } CloseDialog(); StartCard(game, true); },
+                    () => { CloseDialog(); StartCard(game, false); },
+                    CloseDialog },
+                new[] { done >= 0 ? Theme.Hex("3a3640") : Theme.Cards, Theme.News, Theme.Panel });
         }
 
         void CardsList()
         {
             RectTransform body;
-            Titled("Card Games", "Classic solo card games, any time", Theme.Cards, out body);
+            Titled("Card Games", "Classic solo card games, any time · a new daily deal every day", Theme.Cards, out body);
             var list = ScrollList(body);
-            long today = Daily.DateSeed(DateTime.Today);
-            CardGamePanel(list, "GOLF SOLITAIRE",
-                "Clear all seven columns. Tap a bottom card one higher or lower than the pile card. Aces go on a 2 or a king. Tap the deck when stuck.",
-                () => StartGolf(today), () => StartGolf(DateTime.Now.Ticks));
-            CardGamePanel(list, "KLONDIKE",
-                "The classic. Build the four suits up from ace to king. Columns go down in alternating colours; only a king fills an empty column.",
-                () => StartKlondike(today + 1), () => StartKlondike(DateTime.Now.Ticks));
-            CardGamePanel(list, "FREECELL",
-                "Every card is face up. Use the four free cells to park cards while you build each suit up from the ace. Almost every deal can be won.",
-                () => StartFreeCell(today + 2), () => StartFreeCell(DateTime.Now.Ticks));
+            RectTransform row = null;
+            for (int k = 0; k <= CardGames.Length; k++)
+            {
+                if (k == CardGames.Length)
+                {
+                    // Hearts with friends: its own lobby rather than a daily/random deal.
+                    int hc = k % 3;
+                    if (hc == 0) row = Row(list, TileRowHeight);
+                    var hcell = K.Rect(row, "Hearts"); K.Place(hcell, hc / 3f, 0, (hc + 1) / 3f, 1);
+                    hcell.offsetMin = new Vector2(hc == 0 ? 0 : 5, 0); hcell.offsetMax = new Vector2(hc == 2 ? 0 : -5, 0);
+                    int turns = HeartsYourTurns();
+                    GameTile(hcell, "hearts", "Hearts", turns > 0 ? turns + " YOUR TURN" : "WITH FRIENDS", Theme.Cards, false, () => { heartsGames = null; Show(HeartsLobby, "cards"); });
+                    break;
+                }
+                int kk = k, c = k % 3;
+                if (c == 0) row = Row(list, TileRowHeight);
+                var cell = K.Rect(row, "Tile"); K.Place(cell, c / 3f, 0, (c + 1) / 3f, 1);
+                cell.offsetMin = new Vector2(c == 0 ? 0 : 5, 0); cell.offsetMax = new Vector2(c == 2 ? 0 : -5, 0);
+                int done = P.CardDailyTime(CardGames[k], TodayKey());
+                GameTile(cell, CardGames[k], CardNames[k], done >= 0 ? "DONE TODAY · " + Clock(done) : "DAILY DEAL READY", Theme.Cards, false, () => PickDeal(kk), done >= 0);
+            }
         }
     }
 }

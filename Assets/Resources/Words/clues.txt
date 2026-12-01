@@ -1,0 +1,762 @@
+ACE|Card that can be high or low
+ACHE|Dull, steady pain
+ACORN|Oak tree's nut
+ACRE|Unit of land area
+ACT|Part of a play
+ADD|Find the sum
+ADULT|Grown-up
+AGE|Number of birthdays
+AGENT|Spy or sports rep
+AGREE|See eye to eye
+AIM|Point at a target
+AIR|What we breathe
+AISLE|Path between seats
+ALARM|Morning wake-up call
+ALBUM|Collection of songs or photos
+ALIEN|Visitor from outer space
+ALLEY|Narrow lane behind houses
+ALOHA|Hawaiian hello
+AMBER|Fossil resin; traffic light colour
+ANCHOR|It keeps a ship in place
+ANGEL|Winged figure on a tree top
+ANGER|Strong annoyance
+ANGLE|Corner measured in degrees
+ANKLE|Joint above the foot
+ANT|Tiny picnic pest
+ANTLER|Moose's branching horn
+APE|Gorilla or chimp
+APPLE|Fruit that fell on Newton
+APRIL|Month of showers
+APRON|Cook's cover-up
+ARCH|Curved doorway shape
+ARENA|Hockey venue
+ARM|Limb with an elbow
+ARMOR|Knight's metal suit
+ARROW|Archer's shot
+ART|Gallery display
+ASH|What's left after a fire
+ASK|Pose a question
+ATLAS|Book of maps
+ATOM|Tiny building block of matter
+ATTIC|Room under the roof
+AUNT|Parent's sister
+AUTUMN|Season of falling leaves
+AVOID|Steer clear of
+AWAKE|Not asleep
+AXE|Lumberjack's tool
+BACON|Breakfast strips
+BADGE|Officer's shield
+BAGEL|Ring-shaped bread
+BAKER|Person who makes bread
+BALL|Round toy that bounces
+BAMBOO|Panda's favourite food
+BANANA|Long yellow fruit
+BAND|Group of musicians
+BANK|Place to keep money
+BARN|Farm building for animals
+BASIN|Sink or bowl
+BAT|Flying mammal; slugger's tool
+BEACH|Sandy shore
+BEAK|Bird's bill
+BEAN|Coffee or jelly ___
+BEAR|Grizzly or polar animal
+BEARD|Hair on the chin
+BEAVER|Canadian dam builder
+BED|Place to sleep
+BEE|Honey maker
+BEET|Red root vegetable
+BELL|It rings in a tower
+BELT|Pants holder-upper
+BENCH|Park seat
+BERRY|Small juicy fruit
+BIKE|Two-wheeler
+BIRCH|Tree with white peeling bark
+BIRD|Feathered flyer
+BISON|Shaggy prairie animal
+BLADE|Sharp edge of a knife
+BLANKET|Warm bed cover
+BLAZE|Big fire
+BLIMP|Floating airship
+BLUE|Colour of a clear sky
+BOAT|Lake vessel
+BOLT|Lightning flash; door lock
+BONE|Part of a skeleton
+BOOK|Something to read
+BOOT|Winter footwear
+BOX|Cardboard container
+BRAIN|Organ you think with
+BRAVE|Full of courage
+BREAD|Sandwich slices
+BRICK|Building block of clay
+BRIDGE|Span over a river
+BROOK|Small stream
+BROOM|Sweeping tool
+BRUSH|Painter's tool
+BUBBLE|Soapy sphere
+BUCKET|Pail
+BUG|Insect; software glitch
+BUS|Big yellow school ride
+BUTTER|Spread for toast
+CABIN|Cottage in the woods
+CACTUS|Prickly desert plant
+CAFE|Coffee shop
+CAKE|Birthday dessert
+CAMEL|Desert animal with a hump
+CAMERA|Picture taker
+CAMP|Sleep in a tent
+CANAL|Man-made waterway
+CANDLE|Wax light
+CANDY|Sweet treat
+CANOE|Paddled boat
+CANVAS|Painter's surface
+CAP|Ball ___
+CAPE|Superhero's cloak
+CAR|Four-wheeled ride
+CARD|Birthday greeting
+CARGO|Ship's load
+CARROT|Snowman's nose
+CASTLE|King's fortress
+CAT|Purring pet
+CAVE|Bat's home
+CEDAR|Fragrant evergreen tree
+CELLO|Big string instrument
+CHAIR|Seat with a back
+CHALK|Blackboard writer
+CHEESE|Pizza topping
+CHEF|Restaurant cook
+CHERRY|Sundae topper
+CHESS|Game with kings and pawns
+CHICK|Baby chicken
+CHIN|Bottom of the face
+CHIP|Potato snack
+CIRCLE|Round shape
+CIRCUS|Show with clowns and acrobats
+CITY|Big town
+CLAM|Shellfish
+CLAP|Applaud
+CLAY|Potter's material
+CLIFF|Steep rock face
+CLOCK|It tells the time
+CLOUD|Puffy white sky sight
+CLOWN|Circus joker
+COAST|Shoreline
+COAT|Winter jacket
+COCOA|Hot chocolate powder
+COIN|Loonie, for one
+COLD|Not hot
+COMB|Hair tidier
+COMET|Ball of ice with a tail
+CORAL|Reef builder
+CORN|Cob vegetable
+COUCH|Living room sofa
+COW|Milk giver
+CRAB|Sideways walker of the beach
+CRANE|Tall bird; construction lifter
+CRAYON|Waxy colouring stick
+CREEK|Small stream
+CROWN|Royal headwear
+CUB|Baby bear
+CUP|Mug
+CURL|Ringlet of hair
+DAISY|White petalled flower
+DANCE|Move to music
+DART|Small pointed throw
+DATE|Calendar day
+DAWN|Sunrise
+DECK|Pack of cards
+DEER|Animal with antlers
+DESERT|Dry, sandy land
+DESK|School table
+DIAL|Phone or clock face
+DIARY|Private journal
+DICE|Pair of cubes in a board game
+DINER|Retro restaurant
+DIVE|Jump in head first
+DOCK|Boat's parking spot
+DOCTOR|Hospital healer
+DOG|Barking pet
+DOLL|Toy figure
+DOLPHIN|Smart sea mammal
+DONUT|Treat with a hole
+DOOR|It opens and closes
+DOVE|Bird of peace
+DRAGON|Fire-breathing beast
+DRAIN|Sink hole
+DREAM|Night vision while asleep
+DRESS|One-piece outfit
+DRUM|It's beaten in a band
+DUCK|Quacker
+DUNE|Sand hill
+EAGLE|Bald bird of prey
+EAR|Hearing organ
+EARTH|Our planet
+EASEL|Painting stand
+EAST|Where the sun rises
+ECHO|Sound bounced back
+EDGE|Border or rim
+EEL|Slippery fish
+EGG|Hen's product
+ELBOW|Arm's bend
+ELF|Santa's helper
+ELK|Big deer
+EMBER|Glowing coal
+EMPTY|Nothing inside
+ENERGY|Get-up-and-go
+ENGINE|Car's motor
+ERASER|Pencil's pink end
+ERROR|Mistake
+EVENT|Happening
+EXAM|Test
+EXIT|Way out
+EYE|Organ of sight
+FABLE|Story with a moral
+FACE|Front of the head
+FAIRY|Tiny winged sprite
+FALCON|Fast bird of prey
+FAN|Cooling blower; supporter
+FARM|Place with a barn and fields
+FEAST|Big meal
+FENCE|Yard border
+FERN|Leafy forest plant
+FERRY|Boat that carries cars
+FIDDLE|Violin
+FIELD|Meadow
+FIG|Sweet fruit in a cookie
+FILM|Movie
+FIRE|Campsite blaze
+FISH|Swimmer with fins
+FLAG|Maple leaf banner
+FLAME|Candle's light
+FLUTE|Woodwind instrument
+FOAM|Bubbles on a latte
+FOG|Thick mist
+FOREST|Lots of trees
+FORK|Utensil with prongs
+FORT|Snow castle, maybe
+FOX|Sly red animal
+FROG|Lily pad jumper
+FROST|Icy coating on the lawn
+FRUIT|Apple or orange
+GALAXY|Huge system of stars
+GAME|Something to play
+GARDEN|Place to grow flowers
+GATE|Fence opening
+GEAR|Toothed wheel
+GECKO|Small lizard
+GEM|Precious stone
+GHOST|Spooky spirit
+GIANT|Huge person in a fairy tale
+GIFT|Present
+GIRAFFE|Tallest animal
+GLASS|Window material
+GLOBE|Spinning world map
+GLOVE|Hand warmer with fingers
+GLUE|Sticky stuff
+GOAL|Hockey score
+GOAT|Bearded farm animal
+GOLD|First-place medal
+GOOSE|Honking Canadian bird
+GRAPE|Vine fruit
+GRASS|Lawn
+GRAVY|Sauce on poutine
+GRILL|Barbecue
+GUITAR|Six-string instrument
+HAIL|Icy rain pellets
+HAM|Holiday roast
+HAMMER|Nail hitter
+HAND|Five fingers and a palm
+HARBOR|Safe place for ships
+HARP|Angel's instrument
+HAT|Head cover
+HAWK|Sharp-eyed bird of prey
+HAY|Dried grass for horses
+HEART|Love symbol
+HEDGE|Row of bushes
+HELMET|Protective headgear
+HEN|Mother chicken
+HERO|Rescuer
+HIKE|Long walk on a trail
+HILL|Small mountain
+HIVE|Bees' home
+HOCKEY|Canada's winter sport
+HONEY|Sweet bee product
+HOOD|Part of a parka
+HORN|Car's honker
+HORSE|Animal with a mane
+HOTEL|Place to stay on a trip
+HOUSE|Home
+HUG|Warm embrace
+HUT|Small shack
+ICE|Frozen water
+ICICLE|Frozen drip from the eaves
+IGLOO|Snow house
+INK|Pen's fluid
+INN|Small hotel
+ISLAND|Land surrounded by water
+IVORY|Off-white colour
+IVY|Climbing vine
+JACKET|Light coat
+JAM|Toast spread
+JAR|Glass container
+JAZZ|Music with improvising
+JELLY|Wobbly dessert
+JET|Fast plane
+JEWEL|Gem
+JOKE|Something to laugh at
+JUDGE|Courtroom official
+JUICE|Orange drink
+JUMP|Leap
+JUNGLE|Tropical forest
+KAYAK|One-person paddle boat
+KETTLE|Tea water boiler
+KEY|Lock opener
+KING|Chess piece that must be protected
+KITE|It flies on a string
+KITTEN|Baby cat
+KNEE|Leg joint
+KNIFE|Cutting utensil
+KNOT|Tied loop
+KOALA|Australian tree hugger
+LADDER|Climbing tool with rungs
+LAKE|Body of fresh water
+LAMB|Baby sheep
+LAMP|Desk light
+LANTERN|Camping light
+LAPTOP|Portable computer
+LASER|Narrow beam of light
+LAUGH|Ha-ha
+LAVA|Volcano's flow
+LAWN|Grassy yard
+LEAF|Maple ___
+LEASH|Dog walker's line
+LEMON|Sour yellow fruit
+LETTER|Mail item
+LIBRARY|Place to borrow books
+LIGHT|Opposite of dark
+LILY|Pond flower
+LIME|Green citrus
+LION|King of the jungle
+LIP|Part of a smile
+LLAMA|Woolly Andes animal
+LOBSTER|East coast seafood
+LOCK|Key's partner
+LOG|Piece of firewood
+LOON|Bird on the loonie
+LUNCH|Midday meal
+MAGIC|Wizard's power
+MAGNET|Fridge sticker
+MANGO|Tropical fruit
+MAP|Guide to a place
+MAPLE|Tree on Canada's flag
+MARBLE|Small glass ball
+MARCH|Month after February
+MASK|Face cover
+MAZE|Puzzle of paths
+MEADOW|Grassy field
+MELON|Juicy fruit with a rind
+MENU|Restaurant list
+METAL|Iron or tin
+MILK|Cereal pourer
+MINT|Fresh herb
+MIRROR|Reflecting glass
+MITTEN|Glove without fingers
+MONKEY|Banana-loving swinger
+MOON|Night light in the sky
+MOOSE|Big antlered animal of the north
+MOP|Floor washer
+MOTH|Night flyer drawn to light
+MOUSE|Computer clicker
+MOUTH|Place for your teeth
+MUD|Wet dirt
+MUFFIN|Breakfast bakery treat
+MUG|Coffee cup
+MUSIC|Songs
+NAIL|Hammer's target
+NAME|What you're called
+NAP|Short sleep
+NECK|Scarf's place
+NEST|Bird's home
+NET|Goal's mesh
+NICKEL|Five-cent coin
+NIGHT|Time of darkness
+NOODLE|Pasta strand
+NORTH|Compass direction
+NOSE|Sniffer
+NOTE|Short message
+NUT|Squirrel's snack
+OAK|Tree from an acorn
+OAR|Rowing paddle
+OASIS|Desert water spot
+OATS|Porridge grain
+OCEAN|Pacific or Atlantic
+OCTOPUS|Eight-armed sea animal
+OLIVE|Small fruit on a pizza
+ONION|Tear-jerking vegetable
+OPERA|Sung drama
+ORANGE|Citrus fruit
+ORBIT|Path around a planet
+ORCA|Killer whale
+OTTER|Playful river animal
+OVEN|Baking box
+OWL|Hooting night bird
+PADDLE|Canoe oar
+PAGE|Book sheet
+PAIL|Bucket
+PAINT|Artist's colours
+PALM|Tropical tree
+PAN|Frying ___
+PANDA|Black and white bear
+PAPER|Writing sheet
+PARADE|Street march
+PARK|Green space in a city
+PARROT|Talking bird
+PARTY|Celebration
+PASTA|Spaghetti
+PATH|Trail
+PEACH|Fuzzy fruit
+PEAR|Fruit with a bell shape
+PEARL|Oyster's gem
+PEN|Writing tool
+PENCIL|Writing tool with lead
+PENGUIN|Tuxedoed bird
+PEPPER|Salt's partner
+PIANO|Instrument with 88 keys
+PIE|Pumpkin dessert
+PIG|Oinker
+PILLOW|Head rest in bed
+PILOT|Plane flyer
+PINE|Evergreen with needles
+PIRATE|Sailor with a treasure map
+PIZZA|Pie with toppings
+PLANET|Mars or Venus
+PLANT|Something green to water
+PLATE|Dinner dish
+PLUM|Purple fruit
+POCKET|Pant's pouch
+POEM|Verse
+POLE|North or South end
+POND|Small lake
+PONY|Small horse
+POOL|Swimming spot
+POT|Cooking vessel
+PUCK|Hockey disc
+PUMPKIN|Jack-o'-lantern
+PUPPY|Baby dog
+PURPLE|Grape colour
+PUZZLE|Brain teaser
+QUEEN|Most powerful chess piece
+QUEST|Hero's journey
+QUILT|Patchwork blanket
+QUIZ|Short test
+RABBIT|Hopping animal
+RACE|Competition of speed
+RADIO|Station to tune in
+RAFT|Simple floating platform
+RAIN|Drops from the sky
+RAKE|Leaf gatherer
+RAVEN|Big black bird
+RECIPE|Cooking instructions
+RIBBON|Gift wrap decoration
+RICE|Sushi grain
+RIDDLE|Puzzling question
+RING|Wedding band
+RIVER|Flowing water
+ROAD|Highway
+ROBIN|Red-breasted bird of spring
+ROBOT|Mechanical helper
+ROCK|Stone
+ROCKET|Space launcher
+ROOF|House top
+ROOT|Underground part of a plant
+ROPE|Tug-of-war line
+ROSE|Thorny flower
+RULER|Measuring stick
+SAIL|Boat's canvas
+SALAD|Leafy side dish
+SALMON|Pink fish that swims upstream
+SALT|Pepper's partner
+SAND|Beach grains
+SAUCE|Pasta topping
+SCARF|Neck warmer
+SCHOOL|Place of learning
+SEA|Ocean
+SEAL|Flippered sea animal
+SEED|Plant starter
+SHARK|Toothy ocean predator
+SHEEP|Wool giver
+SHELL|Beach find
+SHIP|Big boat
+SHIRT|Top with buttons
+SHOE|Foot covering
+SHOVEL|Snow mover
+SILVER|Second-place medal
+SKATE|Glide on ice
+SKI|Slide down a slope
+SKUNK|Smelly striped animal
+SKY|It's blue on a clear day
+SLED|Snow hill ride
+SLIDE|Playground chute
+SLOTH|Very slow tree dweller
+SMILE|Happy face
+SNACK|Bite between meals
+SNAIL|Slow shelled crawler
+SNAKE|Slithering reptile
+SNOW|Winter flakes
+SOAP|Bubble maker
+SOCK|Foot warmer
+SOFA|Couch
+SOUP|Hot bowl of broth
+SPACE|Final frontier
+SPIDER|Web spinner
+SPOON|Soup utensil
+SPRING|Season after winter
+SQUID|Inky sea creature
+STAGE|Theatre platform
+STAIR|Single step
+STAR|Twinkler at night
+STEAM|Kettle's vapour
+STICK|Hockey tool
+STONE|Rock
+STORM|Thunder and lightning
+STORY|Tale
+STOVE|Kitchen cooker
+STRAW|Drinking tube
+STREAM|Brook
+SUGAR|Sweetener
+SUMMER|Warmest season
+SUN|Daytime star
+SUNSET|End of the day's light
+SWAN|Graceful white bird
+SWEATER|Knitted top
+SWING|Playground seat on chains
+SYRUP|Maple pancake topper
+TABLE|Dining surface
+TACO|Folded tortilla
+TAIL|Wagging end
+TEA|Hot drink from leaves
+TEACHER|Classroom leader
+TEAM|Squad
+TENT|Camping shelter
+THUMB|Opposable digit
+TICKET|Concert pass
+TIGER|Striped big cat
+TOAD|Warty jumper
+TOAST|Browned bread
+TOE|Foot digit
+TOMATO|Ketchup base
+TOOTH|Biter
+TORCH|Flaming stick
+TOWEL|Bath dryer
+TOWER|Tall building
+TOY|Plaything
+TRACK|Running path
+TRAIL|Forest path
+TRAIN|Railway ride
+TREE|Woody plant
+TROPHY|Championship cup
+TRUCK|Big hauler
+TRUMPET|Brass horn
+TULIP|Spring bulb flower
+TUNA|Sandwich fish
+TURTLE|Shelled reptile
+TWIG|Small stick
+UMBRELLA|Rainy day shelter
+UNCLE|Parent's brother
+UNICORN|One-horned horse of legend
+VALLEY|Low land between hills
+VASE|Flower holder
+VELVET|Soft fabric
+VIOLIN|Fiddle
+VOLCANO|Erupting mountain
+WAFFLE|Breakfast grid
+WAGON|Covered pioneer cart
+WALL|Room divider
+WALNUT|Wrinkled nut
+WALRUS|Tusked sea animal
+WAND|Magician's stick
+WATCH|Wrist timepiece
+WATER|H2O
+WAVE|Surfer's ride
+WAX|Candle material
+WHALE|Largest sea mammal
+WHEAT|Bread grain
+WHEEL|Tire's frame
+WHISTLE|Referee's tool
+WIND|Moving air
+WINDOW|Glass pane in a wall
+WING|Bird's flapper
+WINTER|Snowy season
+WIZARD|Spell caster
+WOLF|Howling pack animal
+WOOD|Lumber
+WOOL|Sheep's coat
+WORM|Early bird's catch
+YACHT|Fancy boat
+YARD|Back lawn
+YARN|Knitting thread
+YAWN|Sleepy mouth stretch
+YEAR|365 days
+YOLK|Egg's yellow
+YOGURT|Cultured dairy snack
+ZEBRA|Striped horse
+ZERO|Nothing
+ZIPPER|Jacket closer
+ZOO|Place to see animals
+ARCTIC|Polar region
+BALLOON|Party floater
+BANJO|Twangy string instrument
+BASKET|Picnic carrier
+BEAD|Bracelet bauble
+BLOSSOM|Flower on a fruit tree
+BREEZE|Gentle wind
+BUTTON|Shirt fastener
+CAMPFIRE|Marshmallow roaster
+CHIMNEY|Santa's way in
+COOKIE|Milk's dunking partner
+CORNER|Where two walls meet
+COTTAGE|Lakeside getaway
+CRICKET|Chirping insect
+DIAMOND|Hardest gem
+DRAGONFLY|Winged insect over a pond
+FEATHER|Quill
+FIREFLY|Glowing bug
+FLOWER|Bloom
+GLACIER|Slow river of ice
+HAMSTER|Pet in a wheel
+HARVEST|Fall crop gathering
+HORIZON|Where sky meets land
+JIGSAW|Puzzle of pieces
+KITCHEN|Room to cook
+LAGOON|Shallow coastal pool
+LANTERN|Camping light
+LEMONADE|Summer stand drink
+MAILBOX|Letter drop
+MEADOW|Grassy field
+MINUTE|Sixty seconds
+MONSTER|Scary creature
+MORNING|Start of the day
+MUSHROOM|Fungus on a pizza
+NAPKIN|Dinner lap cloth
+NOTEBOOK|Lined paper pad
+ORCHARD|Apple grove
+OSTRICH|Big bird that can't fly
+PANCAKE|Syrup-soaked breakfast
+PEANUT|Butter base
+PICNIC|Lunch on a blanket
+POPCORN|Movie snack
+POSTER|Wall picture
+PRAIRIE|Wide grassland
+PRINCE|King's son
+PUDDLE|Rain pool
+RAINBOW|Arc of colours
+RAINCOAT|Wet weather jacket
+SANDWICH|Lunch between bread
+SATURN|Ringed planet
+SCOOTER|Kick ride
+SEASHELL|Beach find
+SHADOW|Dark shape on the ground
+SNOWMAN|Frosty figure
+SPARROW|Small brown bird
+SQUIRREL|Nut-hoarding critter
+STARFISH|Five-armed sea creature
+SUNFLOWER|Tall yellow bloom
+TEAPOT|Spouted pourer
+THUNDER|Storm's boom
+TIGHTROPE|Circus wire
+TOASTER|Bread browner
+TORNADO|Twister
+TRACTOR|Farm vehicle
+TREASURE|Pirate's chest of gold
+TRIANGLE|Three-sided shape
+TUNNEL|Underground passage
+TURKEY|Thanksgiving bird
+VILLAGE|Small town
+WATERFALL|Niagara, for one
+WEATHER|Forecast topic
+WHISPER|Speak softly
+WILLOW|Weeping tree
+WINDMILL|Farm tower with blades
+ALE|Pub drink
+ARK|Noah's boat
+BEE|Spelling contest
+COD|Atlantic fish
+DEN|Fox's home
+DEW|Morning grass drops
+EMU|Big bird from Australia
+ERA|Long period of time
+FIN|Shark's back part
+GUM|Chewy treat
+HUE|Shade of colour
+INCH|Tiny unit of length
+JOG|Slow run
+KID|Young goat
+LID|Pot cover
+MAT|Welcome ___
+NUN|Sister in a convent
+ODE|Poem of praise
+OIL|Salad dressing base
+ORE|Mined rock
+OWE|Be in debt
+PEA|Pod vegetable
+RAY|Sunbeam
+RUG|Floor covering
+SAP|Tree's sugary fluid
+SEW|Use a needle and thread
+TAN|Sunny glow
+TIP|Server's extra
+URN|Big vase
+VAN|Moving vehicle
+WEB|Spider's trap
+YAK|Hairy Himalayan ox
+YEN|Japanese money
+ZAP|Quick jolt
+AREA|Length times width
+AXIS|Earth spins on it
+BLOOM|Flower
+CRISP|Fresh and crunchy
+DRIZZLE|Light rain
+ELM|Shade tree
+EVEN|Not odd
+GRIN|Big smile
+HALO|Angel's ring
+IDEA|Lightbulb moment
+IRON|Wrinkle remover
+ITEM|Thing on a list
+LANE|Bowling alley strip
+LOOP|Roller coaster circle
+MEAL|Breakfast or dinner
+NEAR|Close by
+OPAL|Shimmering gem
+OVAL|Egg shape
+PEEL|Banana skin
+RACE|Contest
+REEL|Fishing spool
+RIDE|Amusement park attraction
+ROAM|Wander
+SALE|Store discount
+SEAT|Chair
+SOLO|Performance alone
+TALE|Story
+TIDE|Ocean's rise and fall
+TILE|Floor square
+TONE|Musical sound
+TRIO|Group of three
+TUBE|Toothpaste holder
+UNIT|One
+VOTE|Election choice
+WAKE|Stop sleeping
+ALTO|Singer's range
+OLIVE|Martini fruit
+RAVINE|Narrow gorge
+TOTEM|Carved pole
+POUTINE|Fries, curds and gravy
+TOQUE|Canadian winter hat
+CANADA|Country of the maple leaf
+OTTAWA|Canada's capital
+TORONTO|City with the CN Tower
+YUKON|Northern territory
+MANITOBA|Prairie province with Winnipeg
+QUEBEC|Province with Montreal
+ONTARIO|Most populous province
+ALBERTA|Province with Calgary
+NUNAVUT|Canada's newest territory
