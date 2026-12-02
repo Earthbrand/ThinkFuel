@@ -162,7 +162,12 @@ namespace ThinkFuel.Core
         public string Answer;
         public List<string> Guesses = new List<string>();
         public List<int[]> Marks = new List<int[]>();
-        public string Typing = "";
+        /// <summary>The row being typed: one slot per square ('\0' = empty). Squares can be filled in any order:
+        /// tap a square to put the cursor there, or tap a filled square to clear it (Mike, Dec 2 2026).</summary>
+        public char[] Slots = new char[Len];
+        public int Cursor;                       // where the next letter goes (Len = past the end, row full)
+        public string Typing { get { return new string(Slots.Select(ch => ch == '\0' ? ' ' : ch).ToArray()).TrimEnd(); } }
+        bool RowFull { get { return Slots.All(ch => ch != '\0'); } }
         public char[] HintLetters = new char[Len]; // revealed by hints, shown above the board
 
         public FiveLetters(Rng r, int level = 1) { Tries = 5 - Lv.C(level); Answer = r.Pick(WordData.Answers5); }
@@ -175,16 +180,42 @@ namespace ThinkFuel.Core
         /// <summary>Points for a daily solved in this many guesses: 200 for one, 25 less for each extra, at least 50.</summary>
         public static int TurnPoints(int turns) { return Math.Max(50, 200 - 25 * (Math.Max(1, turns) - 1)); }
 
-        public void Type(char c) { if (!Over && Typing.Length < Len && char.IsLetter(c)) Typing += char.ToUpperInvariant(c); }
-        public void Back() { if (Typing.Length > 0) Typing = Typing.Substring(0, Typing.Length - 1); }
+        /// <summary>Puts a letter at the cursor, then moves to the next empty square (to the right first).</summary>
+        public void Type(char c)
+        {
+            if (Over || !char.IsLetter(c)) return;
+            if (Cursor >= Len) { Cursor = Array.IndexOf(Slots, '\0'); if (Cursor < 0) { Cursor = Len; return; } }
+            Slots[Cursor] = char.ToUpperInvariant(c);
+            int next = -1;
+            for (int i = Cursor + 1; i < Len && next < 0; i++) if (Slots[i] == '\0') next = i;
+            if (next < 0) next = Array.IndexOf(Slots, '\0');
+            Cursor = next < 0 ? Len : next;
+        }
+
+        /// <summary>DEL: clears the nearest letter before the cursor (or the last letter when the row is full).</summary>
+        public void Back()
+        {
+            for (int i = Math.Min(Cursor, Len) - 1; i >= 0; i--)
+                if (Slots[i] != '\0') { Slots[i] = '\0'; Cursor = i; return; }
+            for (int i = Len - 1; i >= 0; i--)
+                if (Slots[i] != '\0') { Slots[i] = '\0'; Cursor = i; return; }
+        }
+
+        /// <summary>Tapping a square of the typing row: a filled square is cleared; either way the cursor moves there.</summary>
+        public void TapSlot(int i)
+        {
+            if (Over || i < 0 || i >= Len) return;
+            Slots[i] = '\0'; Cursor = i;
+        }
 
         /// <summary>Submits the typed word. Returns null if accepted, else why not.</summary>
         public string Enter()
         {
             if (Over) return "Game over";
-            if (Typing.Length < Len) return "Not enough letters";
-            if (!WordData.Valid5.Contains(Typing)) return "Not in the word list";
-            Guesses.Add(Typing); Marks.Add(Score(Typing, Answer)); Typing = "";
+            if (!RowFull) return "Not enough letters";
+            var word = new string(Slots);
+            if (!WordData.Valid5.Contains(word)) return "Not in the word list";
+            Guesses.Add(word); Marks.Add(Score(word, Answer)); Slots = new char[Len]; Cursor = 0;
             return null;
         }
 
@@ -213,7 +244,7 @@ namespace ThinkFuel.Core
                 if (HintLetters[i] == '\0' && !Guesses.Any(g => g[i] == Answer[i])) { HintLetters[i] = Answer[i]; return new int[0]; }
             return new int[0];
         }
-        public void Reset() { Typing = ""; }
+        public void Reset() { Slots = new char[Len]; Cursor = 0; }
         public int StateOf(int i) { return 0; }
         public List<int> Wrong() { return new List<int>(); }
     }

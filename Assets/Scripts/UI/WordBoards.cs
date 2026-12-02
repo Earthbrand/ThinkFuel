@@ -50,8 +50,8 @@ namespace ThinkFuel.UI
             {
                 int col = w % 4, row = w / 4; bool f = s.Found.Contains(s.Words[w]);
                 var rt = Box("Word" + w, col / 4f, top + row * rowH, (col + 1) / 4f, top + (row + 1) * rowH);
-                var lbl = K.Label(rt, s.Words[w], Theme.Display, 17, f ? new Color(.67f, .64f, .73f, .45f) : Theme.Ink, TextAnchor.MiddleCenter, true);
-                lbl.raycastTarget = false;
+                var lbl = K.Label(rt, s.Words[w], Theme.Grid, 14, f ? new Color(.67f, .64f, .73f, .45f) : Theme.Ink, TextAnchor.MiddleCenter, true);
+                lbl.raycastTarget = false; K.Place(lbl.rectTransform, .05f, 0, .95f, 1);   // a gap between neighbouring words
                 if (f) { var strike = K.Img(rt, "Strike", FoundColours[w % FoundColours.Length]); strike.raycastTarget = false; K.Place(strike.rectTransform, .08f, .46f, .92f, .54f); }
             }
             BoardDrag(n, 0, 0, .5f, SearchInput, 1, gh, SearchUp);
@@ -97,12 +97,18 @@ namespace ThinkFuel.UI
                 {
                     string letter = ""; Color fill = TileGrey; bool typing = false;
                     if (g < f.Guesses.Count) { letter = f.Guesses[g][c].ToString(); fill = f.Marks[g][c] == 2 ? Green : f.Marks[g][c] == 1 ? Amber : Slate; }
-                    else if (g == f.Guesses.Count && c < f.Typing.Length) { letter = f.Typing[c].ToString(); typing = true; }
+                    else if (g == f.Guesses.Count) { if (f.Slots[c] != '\0') letter = f.Slots[c].ToString(); typing = true; }
                     int vr = g - first; var cell = Box("Cell" + (g * 5 + c), left + c * tileW, gridTop + vr * rowH, left + (c + 1) * tileW, gridTop + (vr + 1) * rowH);
                     var edge = cell.gameObject.AddComponent<Image>(); edge.raycastTarget = false;
-                    edge.color = typing ? Theme.Ink : Color.black;
-                    var face = K.Img(cell, "Face", fill); face.raycastTarget = false; K.Place(face.rectTransform, 0, 0, 1, 1, 3);
+                    bool here = typing && c == f.Cursor && !f.IsSolved();
+                    edge.color = here ? Theme.Yellow : typing ? Theme.Ink : Color.black;
+                    var face = K.Img(cell, "Face", fill); face.raycastTarget = false; K.Place(face.rectTransform, 0, 0, 1, 1, here ? 5 : 3);
                     if (letter != "") { var t = CellText(cell, letter, Theme.Ink, 30); t.raycastTarget = false; }
+                    if (typing && !f.IsSolved())
+                    {
+                        // Tap a square of the typing row: clears its letter and puts the cursor there.
+                        int cc = c; edge.raycastTarget = true; K.Button(cell, () => { f.TapSlot(cc); Sfx.Play("key"); DrawBoard(); });
+                    }
                 }
             // On-screen keyboard.
             const float kTop = .66f; float kRow = (1 - kTop) / 3f;
@@ -156,7 +162,7 @@ namespace ThinkFuel.UI
 
             // The word being typed: the centre letter in yellow.
             var typed = h.Typing.Length == 0 ? "" : string.Concat(h.Typing.Select(ch => ch == h.Centre ? "<color=#ffcc00>" + ch + "</color>" : ch.ToString()));
-            var tt = K.Inked(K.Label(Box("Typed", 0, .11f, 1, .2f), typed, Theme.Display, 34, Theme.Ink, TextAnchor.MiddleCenter, true), 2, null, false);
+            var tt = K.Inked(K.Label(Box("Typed", 0, .11f, 1, .2f), typed, Theme.Grid, 30, Theme.Ink, TextAnchor.MiddleCenter, true), 2, null, false);
             tt.supportRichText = true; tt.raycastTarget = false;
 
             // The hive: centre plus six around it (pointy-top hexagons).

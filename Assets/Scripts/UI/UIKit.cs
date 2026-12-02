@@ -24,6 +24,9 @@ namespace ThinkFuel.UI
         public static readonly Color Black = Color.black;
 
         public static Font Display, Body, Symbols;
+        /// <summary>Letters and numbers on puzzle boards: Archivo Black, wide and even, easier to read than the condensed
+        /// Anton (Mike, Dec 2 2026). Falls back to Display if missing.</summary>
+        public static Font Grid;
         public static Texture2D Grunge, HeroM, HeroF, Circle, Bolt, Star, FadeRight, FadeDown, Vignette;
 
         public static Color Hex(string h)
@@ -35,6 +38,7 @@ namespace ThinkFuel.UI
         {
             Display = Resources.Load<Font>("Fonts/Anton-Regular");
             Body = Resources.Load<Font>("Fonts/BarlowCondensed-SemiBold");
+            Grid = Resources.Load<Font>("Fonts/ArchivoBlack-Regular") ?? Display;
             Symbols = Font.CreateDynamicFontFromOSFont(new[] { "Apple Symbols", "Helvetica Neue", "Arial Unicode MS", "Arial" }, 32);
             Grunge = Resources.Load<Texture2D>("Art/grunge");
             HeroM = Resources.Load<Texture2D>("Art/hero-m");

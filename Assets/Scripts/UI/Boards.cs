@@ -210,7 +210,7 @@ namespace ThinkFuel.UI
         }
         Text CellText(RectTransform cell, string s, Color c, float size = 30, Font font = null)
         {
-            var t = K.Label(cell, s, font ?? Theme.Display, (int)size, c, TextAnchor.MiddleCenter, true); return t;
+            var t = K.Label(cell, s, font ?? Theme.Grid, (int)size, c, TextAnchor.MiddleCenter, true); return t;
         }
 
         /// <summary>One square of an n-by-n grid inside [x0,x1]x[y0,y1] (fractions, y from top), tappable.</summary>
@@ -415,7 +415,7 @@ namespace ThinkFuel.UI
                 var nums = p.ColClues[k]; float slot = .78f / most;
                 for (int m = 0; m < nums.Count; m++)
                 {
-                    var t = K.Inked(K.Label(cs, nums[m].ToString(), Theme.Display, 22, cDone ? Theme.Soft : Theme.Ink, TextAnchor.MiddleCenter, true), 1.5f, null, false);
+                    var t = K.Inked(K.Label(cs, nums[m].ToString(), Theme.Grid, 18, cDone ? Theme.Soft : Theme.Ink, TextAnchor.MiddleCenter, true), 1.5f, null, false);
                     // stacked from the bottom up, so the last number sits just above the arrow
                     K.Place(t.rectTransform, 0, .22f + (nums.Count - 1 - m) * slot, 1, .22f + (nums.Count - m) * slot);
                 }
@@ -428,7 +428,7 @@ namespace ThinkFuel.UI
                 var rn = p.RowClues[k]; float cw = .8f / most;
                 for (int m = 0; m < rn.Count; m++)
                 {
-                    var t = K.Inked(K.Label(rs, rn[m].ToString(), Theme.Display, 22, rDone ? Theme.Soft : Theme.Ink, TextAnchor.MiddleCenter, true), 1.5f, null, false);
+                    var t = K.Inked(K.Label(rs, rn[m].ToString(), Theme.Grid, 18, rDone ? Theme.Soft : Theme.Ink, TextAnchor.MiddleCenter, true), 1.5f, null, false);
                     float right = .8f - (rn.Count - 1 - m) * cw; // right-aligned, next to the arrow
                     K.Place(t.rectTransform, right - cw, 0, right, 1);
                 }
@@ -508,7 +508,7 @@ namespace ThinkFuel.UI
                     var plate = K.Img(cell, "LabelPlate", Color.black); plate.raycastTarget = false;
                     plate.rectTransform.anchorMin = plate.rectTransform.anchorMax = new Vector2(0, 1); plate.rectTransform.pivot = new Vector2(0, 1);
                     plate.rectTransform.anchoredPosition = new Vector2(5 * scale, -5 * scale); plate.rectTransform.sizeDelta = new Vector2(46 * Mathf.Sqrt(scale), 24 * Mathf.Sqrt(scale));
-                    K.Label(plate.transform, cage.Target + cage.Op, Theme.Display, 17, Theme.Yellow, TextAnchor.MiddleCenter, true);
+                    K.Label(plate.transform, cage.Target + cage.Op, Theme.Grid, 14, Theme.Yellow, TextAnchor.MiddleCenter, true);
                 }
             }
         }
