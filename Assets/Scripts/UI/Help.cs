@@ -147,10 +147,12 @@ namespace ThinkFuel.UI
         /// <summary>A small underlined text link.</summary>
         void HelpLink(RectTransform col, string text, Action onTap)
         {
-            var t = K.Label(col, "<color=#f2c230><b>" + text + "  ›</b></color>", Theme.Body, 17, Theme.Ink, TextAnchor.MiddleLeft);
-            t.supportRichText = true; t.verticalOverflow = VerticalWrapMode.Overflow;
-            t.gameObject.AddComponent<LayoutElement>().minHeight = 36;
-            K.Button((RectTransform)t.transform, onTap);
+            // The tap area sits on a holder: a Text can't also carry the button's hit image.
+            var holder = K.Rect(col, "Link");
+            holder.gameObject.AddComponent<LayoutElement>().minHeight = 36;
+            var t = K.Label(holder, "<color=#f2c230><b>" + text + "  ›</b></color>", Theme.Body, 17, Theme.Ink, TextAnchor.MiddleLeft);
+            t.supportRichText = true; t.verticalOverflow = VerticalWrapMode.Overflow; t.raycastTarget = false;
+            K.Button(holder, onTap);
         }
 
         void HelpButton(RectTransform col, string label, Color fill, Action onTap, float height = 54)
