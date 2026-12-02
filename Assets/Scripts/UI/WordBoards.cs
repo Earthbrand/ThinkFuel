@@ -223,7 +223,12 @@ namespace ThinkFuel.UI
             var nine = playing as NineLock;
             if (nine != null)
             {
-                foreach (char ch in Input.inputString) { if (ch >= '1' && ch <= '9') NinePut(ch - '0'); else if (ch == '\b' || ch == '0') NinePut(0); }
+                foreach (char ch in Input.inputString)
+                {
+                    if (ch >= '1' && ch <= '9') NinePut(ch - '0');
+                    else if (ch == '\b' || ch == '0') NinePut(0);
+                    else if (ch == 'n' || ch == 'N') { nine.NoteMode = !nine.NoteMode; DrawBoard(); }   // N toggles notes
+                }
                 return;
             }
             var cw = playing as Crossword;

@@ -37,23 +37,45 @@ namespace ThinkFuel.UI
                     var ink = i == sel ? Theme.Hex("141414") : q.Clash(i) ? Theme.Hex("ff5a4a") : q.Given[i] ? Theme.Hex("b9b3c4") : Theme.Ink;
                     var t = CellText(cell, q.Cells[i].ToString(), ink, 30); t.raycastTarget = false;
                 }
+                else if (q.Notes[i] != 0)
+                {
+                    // Pencil marks: small numbers in a 3 x 3 layout (1 top left ... 9 bottom right).
+                    var noteInk = i == sel ? Theme.Hex("141414") : Theme.Hex("c9c2d6");
+                    for (int v = 1; v <= 9; v++)
+                    {
+                        if (!q.HasNote(i, v)) continue;
+                        int nr = (v - 1) / 3, nc = (v - 1) % 3;
+                        var spot = K.Rect(cell, "Note" + v); K.Place(spot, nc / 3f, 1 - (nr + 1) / 3f, (nc + 1) / 3f, 1 - nr / 3f);
+                        var nt = CellText(spot, v.ToString(), noteInk, 13); nt.raycastTarget = false;
+                        nt.resizeTextMinSize = 4; nt.verticalOverflow = VerticalWrapMode.Overflow;   // tiny boxes: never hide the mark
+                    }
+                }
                 int ii = i; K.Button(cell, () => TapCell(ii));
             }
-            // Number pad: 1-5, then 6-9 and erase.
-            float top = gh + .02f, rowH = (1 - top) / 2f;
-            for (int v = 1; v <= 10; v++)
+            // Number pad: 1-5 and NOTES, then 6-9 and ERASE. In notes mode the numbers pencil in guesses.
+            float top = gh + .02f, rowH = (1 - top) / 2f, kw = 1f / 6;
+            for (int v = 1; v <= 9; v++)
             {
-                int row = (v - 1) / 5, col = (v - 1) % 5, vv = v == 10 ? 0 : v;
-                bool used = v < 10 && NineAllPlaced(q, v);   // all nine placed: greyed out (erasing a square still works)
-                KeyButton(v == 10 ? "ERASE" : v.ToString(), col / 5f, top + row * rowH, (col + 1) / 5f, top + (row + 1) * rowH,
-                    v == 10 ? KeyBlank : used ? Theme.Hex("2a2830") : Theme.Puzzles, () => NinePut(vv), v == 10 ? 16 : 26);
+                int row = (v - 1) / 5, col = (v - 1) % 5, vv = v;
+                bool used = NineAllPlaced(q, v);   // all nine placed: greyed out (erasing a square still works)
+                var fill = used ? Theme.Hex("2a2830") : q.NoteMode ? Theme.Hex("5b5470") : Theme.Puzzles;
+                KeyButton(v.ToString(), col * kw, top + row * rowH, (col + 1) * kw, top + (row + 1) * rowH, fill, () => NinePut(vv), q.NoteMode ? 20 : 26);
             }
+            KeyButton(q.NoteMode ? "NOTES ON" : "NOTES", 5 * kw, top, 1, top + rowH, q.NoteMode ? Theme.Yellow : KeyBlank,
+                () => { q.NoteMode = !q.NoteMode; DrawBoard(); }, 14);
+            KeyButton("ERASE", 4 * kw, top + rowH, 1, 1, KeyBlank, () => NinePut(0), 16);
         }
 
         void NinePut(int v)
         {
             var q = playing as NineLock; if (q == null) return;
             if (q.Selected < 0) { Toast("Tap a square first"); return; }
+            if (q.NoteMode && v > 0)
+            {
+                if (q.Given[q.Selected] || q.Cells[q.Selected] != 0) { Toast("Notes go in empty squares"); return; }
+                if (q.ToggleNote(v)) DrawBoard();
+                return;
+            }
             if (v > 0 && NineAllPlaced(q, v) && q.Cells[q.Selected] != v) { Toast("All nine " + v + "s are placed"); return; }
             if (q.Put(v)) { wrong.Clear(); DrawBoard(); if (q.IsSolved()) Solved(); }
         }

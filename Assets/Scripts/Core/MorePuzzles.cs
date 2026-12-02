@@ -10,12 +10,15 @@ namespace ThinkFuel.Core
     public class NineLock : IPuzzle
     {
         public string Name { get { return "Nine Lock"; } }
-        public string Rules { get { return "Fill every row, column and 3 x 3 box with 1 to 9, each once. Tap a square, then a number. Grey numbers are given."; } }
+        public string Rules { get { return "Fill every row, column and 3 x 3 box with 1 to 9, each once. Tap a square, then a number. Grey numbers are given. Turn on NOTES to pencil in small guesses; placing a number clears it from the notes in its row, column and box."; } }
         public int Size { get { return 9; } }
         public int[] Solution = new int[81];
         public int[] Cells = new int[81];      // 0 empty
         public bool[] Given = new bool[81];
         public int Selected = -1;
+        /// <summary>Pencil marks: bit v set = v noted in that square (Mike, Dec 2 2026).</summary>
+        public int[] Notes = new int[81];
+        public bool NoteMode;
 
         public NineLock(Rng r, int level = 1)
         {
@@ -71,8 +74,31 @@ namespace ThinkFuel.Core
         /// <summary>Puts a number (0 clears) in the selected square. Returns true if it changed.</summary>
         public bool Put(int v)
         {
-            if (Selected < 0 || Given[Selected] || Cells[Selected] == v) return false;
-            Cells[Selected] = v; return true;
+            if (Selected < 0 || Given[Selected]) return false;
+            if (v == 0 && Cells[Selected] == 0 && Notes[Selected] != 0) { Notes[Selected] = 0; return true; }   // erase notes
+            if (Cells[Selected] == v) return false;
+            Cells[Selected] = v;
+            if (v != 0) { Notes[Selected] = 0; ClearNote(Selected, v); }
+            return true;
+        }
+
+        /// <summary>Notes mode: adds or removes v as a pencil mark in the selected empty square.</summary>
+        public bool ToggleNote(int v)
+        {
+            if (Selected < 0 || Given[Selected] || Cells[Selected] != 0 || v < 1 || v > 9) return false;
+            Notes[Selected] ^= 1 << v; return true;
+        }
+
+        public bool HasNote(int i, int v) { return (Notes[i] & (1 << v)) != 0; }
+
+        /// <summary>A number placed in square i removes that number from the notes in its row, column and box.</summary>
+        public void ClearNote(int i, int v)
+        {
+            int row = i / 9, col = i % 9, br = row / 3 * 3, bc = col / 3 * 3, bit = ~(1 << v);
+            for (int k = 0; k < 9; k++)
+            {
+                Notes[row * 9 + k] &= bit; Notes[k * 9 + col] &= bit; Notes[(br + k / 3) * 9 + bc + k % 3] &= bit;
+            }
         }
         /// <summary>True if square i's number clashes with another in its row, column or box.</summary>
         public bool Clash(int i)
@@ -93,9 +119,9 @@ namespace ThinkFuel.Core
                   : Enumerable.Range(0, 81).FirstOrDefault(x => Cells[x] != Solution[x] && Cells[x] != 0, -1);
             if (i < 0) i = Enumerable.Range(0, 81).FirstOrDefault(x => Cells[x] == 0, -1);
             if (i < 0) return new int[0];
-            Cells[i] = Solution[i]; return new[] { i };
+            Cells[i] = Solution[i]; Notes[i] = 0; ClearNote(i, Solution[i]); return new[] { i };
         }
-        public void Reset() { for (int i = 0; i < 81; i++) if (!Given[i]) Cells[i] = 0; Selected = -1; }
+        public void Reset() { for (int i = 0; i < 81; i++) { if (!Given[i]) Cells[i] = 0; Notes[i] = 0; } Selected = -1; }
         public int StateOf(int i) { return Cells[i]; }
         public List<int> Wrong() { return Enumerable.Range(0, 81).Where(i => !Given[i] && Cells[i] != 0 && Cells[i] != Solution[i]).ToList(); }
     }
