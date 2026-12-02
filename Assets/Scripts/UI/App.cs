@@ -37,6 +37,7 @@ namespace ThinkFuel.UI
         void Start()
         {
             Application.targetFrameRate = 60;
+            Screen.orientation = ScreenOrientation.Portrait;   // portrait only (also set in the build settings)
             Theme.Load();
             WordData.Load(n => { var t = Resources.Load<TextAsset>("Words/" + n); return t != null ? t.text : null; });
             P = LoadProgress();
@@ -116,7 +117,7 @@ namespace ThinkFuel.UI
             if (FindAnyEventSystem() == null)
             {
                 var es = new GameObject("EventSystem", typeof(EventSystem));
-                DontDestroyOnLoad(es);
+                if (Application.isPlaying) DontDestroyOnLoad(es);   // the self-checks draw screens in edit mode
                 // Use the new Input System's UI module if the project uses it, otherwise the classic one.
                 var inputSystemModule = Type.GetType("UnityEngine.InputSystem.UI.InputSystemUIInputModule, Unity.InputSystem");
                 if (inputSystemModule != null) es.AddComponent(inputSystemModule); else es.AddComponent<StandaloneInputModule>();

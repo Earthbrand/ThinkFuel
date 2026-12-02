@@ -22,6 +22,7 @@ namespace ThinkFuel.UI
         async void ConnectServer()
         {
             bool ok = await ServerLink.Connect(PlayerName());
+            if (ok && await CheckForUpdate()) return;   // too old: only the UPDATE NEEDED dialog
             if (ok) { await CheckName(); var __ = ServerLink.SetLevel(P.Level); await SyncPacks(); await RefreshOnline(); await CheckInbox(); }
             else if (ServerLink.LastError != null && ServerLink.LastError.ToLowerInvariant().Contains("banned")) Suspended();
         }
@@ -50,7 +51,11 @@ namespace ThinkFuel.UI
                 Show(currentScreen, currentTab);
         }
 
-        void OnApplicationFocus(bool focused) { if (focused && ServerLink.Online) { var _ = RefreshOnline(); } }
+        void OnApplicationFocus(bool focused)
+        {
+            if (focused && mustUpdate != null && dialog == null) ShowMustUpdate();   // they came back without updating
+            if (focused && ServerLink.Online) { var _ = RefreshOnline(); }
+        }
 
         int OnlineYourTurnCount() { return onlineGames.Count(g => !g.Over && g.your_turn); }
         OnlineGame FirstYourTurn() { return onlineGames.FirstOrDefault(g => !g.Over && g.your_turn); }

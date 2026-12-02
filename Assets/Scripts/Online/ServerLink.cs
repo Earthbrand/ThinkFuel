@@ -56,6 +56,7 @@ namespace ThinkFuel.Online
     [Serializable] public class Reward { public string id; public int credits; public int fuel; public int vip_days; public string title; public string text; }
     [Serializable] public class Rewards { public Reward[] rewards; }
     [Serializable] public class Inbox { public InboxMessage[] messages; public Broadcast[] broadcasts; }
+    [Serializable] public class AppVersionInfo { public int latest; public int minimum; public string url; public string message; }
     [Serializable] public class NameResult { public string status; public string name; public string requested; public bool approved; }
 
     public static class ServerLink
@@ -233,6 +234,7 @@ namespace ThinkFuel.Online
 
         // ---- Inbox: messages and broadcasts from Think Fuel ----
         public static Task<Inbox> InboxList() { return Rpc<Inbox>("inbox_list", "{}"); }
+        public static Task<AppVersionInfo> AppVersion() { return Rpc<AppVersionInfo>("app_version", "{}"); }
         public static Task<OkResult> SetLevel(int level) { return Rpc<OkResult>("level_set", "{\"level\":" + level + "}"); }
         public static Task<Rewards> ClaimRewards() { return Rpc<Rewards>("reward_claim", "{}"); }
         public static Task<OkResult> InboxRead(string[] ids)

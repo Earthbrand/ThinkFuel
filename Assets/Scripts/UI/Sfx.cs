@@ -24,7 +24,7 @@ namespace ThinkFuel.UI
         static void Ensure()
         {
             if (src != null) return;
-            var go = new GameObject("Sfx"); UnityEngine.Object.DontDestroyOnLoad(go);
+            var go = new GameObject("Sfx"); if (Application.isPlaying) UnityEngine.Object.DontDestroyOnLoad(go);
             src = go.AddComponent<AudioSource>(); src.playOnAwake = false;
             // Sounds are only heard through an AudioListener; add one if the scene has none.
             if (UnityEngine.Object.FindAnyObjectByType<AudioListener>() == null) go.AddComponent<AudioListener>();

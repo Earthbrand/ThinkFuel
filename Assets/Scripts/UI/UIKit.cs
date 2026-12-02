@@ -246,7 +246,8 @@ namespace ThinkFuel.UI
 
         public static void Clear(Transform t)
         {
-            for (int i = t.childCount - 1; i >= 0; i--) Object.Destroy(t.GetChild(i).gameObject);
+            // Edit mode (the self-checks) can only destroy immediately.
+            for (int i = t.childCount - 1; i >= 0; i--) { if (Application.isPlaying) Object.Destroy(t.GetChild(i).gameObject); else Object.DestroyImmediate(t.GetChild(i).gameObject); }
         }
     }
 }

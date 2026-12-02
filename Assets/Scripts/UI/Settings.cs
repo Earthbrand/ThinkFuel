@@ -29,6 +29,7 @@ namespace ThinkFuel.UI
 
             HelpHeading(col, "MORE");
             HelpButton(col, "HELP", Theme.Panel, OpenHelp, 54);
+            HelpButton(col, "PRIVACY POLICY", Theme.Panel, OpenPrivacy, 54);
             HelpText(col, "Think Fuel " + AppVersion() + " · OrbitNorth Software · Made in Canada", Theme.Soft);
         }
 

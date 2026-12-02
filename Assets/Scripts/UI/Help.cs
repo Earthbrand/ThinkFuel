@@ -15,6 +15,8 @@ namespace ThinkFuel.UI
         void OpenHelp() { helpFrom = currentTab; Show(HelpScreen, null); }
 
         const string SupportEmail = "thinkfuel@orbitnorthsoftware.ca";
+        const string PrivacyUrl = "https://thinkfuel.app/privacy/";   // from the websites project (REQUESTS-FROM-WEB.md)
+        static void OpenPrivacy() { Application.OpenURL(PrivacyUrl); }
 
         /// <summary>Help's first page: four buttons, each opening its own page.</summary>
         void HelpScreen()
@@ -24,6 +26,7 @@ namespace ThinkFuel.UI
             HelpButton(col, "FAQ", Theme.Puzzles, () => Show(HelpFaq, null), 64);
             HelpButton(col, "GET SUPPORT", Theme.Pow, () => Show(HelpSupport, null), 64);
             HelpButton(col, "CONTACT ORBITNORTH", Theme.Panel, ContactOrbitNorth, 64);
+            HelpLink(col, "Privacy policy", OpenPrivacy);
             HelpText(col, "Think Fuel " + AppVersion() + " · OrbitNorth Software · Made in Canada", Theme.Soft);
         }
 
@@ -58,9 +61,9 @@ namespace ThinkFuel.UI
             Fold(col, "How do I get VIP?", "Invite a friend. If they're still playing a week after they join, you get a free week of VIP.", "+");
             Fold(col, "How do daily puzzles work?", "Everyone gets the same five puzzles each day, picked from all the logic and word puzzles. Your fastest times count in the weekly league with your friends, which resets every Monday.", "+");
             Fold(col, "How do I add a friend?", "Friends tab, then ADD. Share your friend code, find someone by their exact name or code, or send an invite by text or email. They become a friend once they accept.", "+");
-            Fold(col, "Someone sent me something offensive", "Tap the ! on the message to report it, or report and block them. Our moderators review every report.", "+");
+            Fold(col, "Someone sent me something offensive", "Tap the ! on the message to report it, or report and block them. OrbitNorth moderators review every report.", "+");
             Fold(col, "How do I save my progress?", "Open the account menu and sign in with Apple. Your progress then saves to the cloud and comes back on a new iPhone.", "+");
-            Fold(col, "How do I delete my account?", "Account menu, then Account, then Delete account. It removes everything we keep about you.", "+");
+            Fold(col, "How do I delete my account?", "Account menu, then Account, then Delete account. It removes your account, progress, friends, messages, bug reports and leaderboard entries straight away. Messages that were reported or blocked are kept for safety reviews. Your name is held for 6 months in case you come back.", "+");
         }
 
         void HelpSupport()
@@ -141,6 +144,15 @@ namespace ThinkFuel.UI
             t.supportRichText = true; t.verticalOverflow = VerticalWrapMode.Overflow;
         }
 
+        /// <summary>A small underlined text link.</summary>
+        void HelpLink(RectTransform col, string text, Action onTap)
+        {
+            var t = K.Label(col, "<color=#f2c230><b>" + text + "  ›</b></color>", Theme.Body, 17, Theme.Ink, TextAnchor.MiddleLeft);
+            t.supportRichText = true; t.verticalOverflow = VerticalWrapMode.Overflow;
+            t.gameObject.AddComponent<LayoutElement>().minHeight = 36;
+            K.Button((RectTransform)t.transform, onTap);
+        }
+
         void HelpButton(RectTransform col, string label, Color fill, Action onTap, float height = 54)
         {
             var holder = K.Rect(col, "Row");
@@ -197,6 +209,13 @@ namespace ThinkFuel.UI
             { CloseDialog(); Toast(idea ? "Thanks! We'll read your idea." : "Thanks! Your report was sent."); return; }
             // Not sent (offline, or the daily limit): keep the form open so nothing typed is lost.
             Toast(ServerLink.Online ? "Couldn't send that just now. Please try again later." : "You're offline. Connect and tap SEND again.");
+        }
+
+        /// <summary>This build's number (stamped by Build Automation), or 0 when unknown (editor, local builds).</summary>
+        static int BuildNumber()
+        {
+            var b = Resources.Load<TextAsset>("build_number");
+            int n; return b != null && int.TryParse(b.text.Trim(), out n) ? n : 0;
         }
 
         /// <summary>"1.0 (7)": the version, plus the build number Build Automation stamps into Resources/build_number.</summary>

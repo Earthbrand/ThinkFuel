@@ -31,9 +31,20 @@ namespace ThinkFuel.Editor
             AppIcon.EnsureIcon();
             IntroCheck.RequireClips();
             ProjectSetup.EnsureNoUnitySplash();
+            LockPortrait();
             Debug.Log("[Think Fuel] Cloud build number " + n + " (version " + PlayerSettings.bundleVersion + ").");
         }
 #endif
+
+        /// <summary>Think Fuel is portrait only (Mike, Dec 2 2026): no landscape or upside-down.</summary>
+        public static void LockPortrait()
+        {
+            PlayerSettings.defaultInterfaceOrientation = UIOrientation.Portrait;
+            PlayerSettings.allowedAutorotateToPortrait = true;
+            PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
+            PlayerSettings.allowedAutorotateToLandscapeLeft = false;
+            PlayerSettings.allowedAutorotateToLandscapeRight = false;
+        }
 
         /// <summary>Writes Resources/server_key.txt from NAKAMA_SERVER_KEY, if it's set. Never logs the key.</summary>
         public static void WriteServerKey()
