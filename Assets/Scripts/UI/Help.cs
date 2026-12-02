@@ -63,7 +63,7 @@ namespace ThinkFuel.UI
             Fold(col, "How do I add a friend?", "Friends tab, then ADD. Share your friend code, find someone by their exact name or code, or send an invite by text or email. They become a friend once they accept.", "+");
             Fold(col, "Someone sent me something offensive", "Tap the ! on the message to report it, or report and block them. OrbitNorth moderators review every report.", "+");
             Fold(col, "How do I save my progress?", "Open the account menu and sign in with Apple. Your progress then saves to the cloud and comes back on a new iPhone.", "+");
-            Fold(col, "How do I delete my account?", "Account menu, then Account, then Delete account. It removes your account, progress, friends, messages, bug reports and leaderboard entries straight away. Messages that were reported or blocked are kept for safety reviews. Your name is held for 6 months in case you come back.", "+");
+            Fold(col, "How do I delete my account?", "Tap your picture (top right), then the second item (Account, or Sign in to save progress), then Delete account. It removes your account, progress, friends, messages, bug reports and leaderboard entries straight away. Messages that were reported or blocked are kept for safety reviews. Your name is held for 6 months in case you come back.", "+");
         }
 
         void HelpSupport()

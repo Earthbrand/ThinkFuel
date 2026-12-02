@@ -52,7 +52,8 @@ namespace ThinkFuel.UI
                     new[] { "DELETE ACCOUNT", "CLOSE" }, new Action[] { ConfirmDelete, CloseDialog }, new[] { Theme.Pow, Theme.Panel });
             else
                 Dialog("SAVE YOUR PROGRESS", "Sign in with Apple to keep your progress safe and carry it to a new iPhone. We don't ask for your name or email.",
-                    new[] { "  SIGN IN WITH APPLE", "NOT NOW" }, new Action[] { SignInWithApple, CloseDialog }, new[] { Color.black, Theme.Panel });
+                    new[] { "  SIGN IN WITH APPLE", "DELETE ACCOUNT", "NOT NOW" }, new Action[] { SignInWithApple, ConfirmDelete, CloseDialog },
+                    new[] { Color.black, Theme.Pow, Theme.Panel });   // guests can delete their account too (App Store rule)
         }
 
         void SignInWithApple()

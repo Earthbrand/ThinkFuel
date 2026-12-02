@@ -56,7 +56,7 @@ namespace ThinkFuel.Online
     [Serializable] public class Reward { public string id; public int credits; public int fuel; public int vip_days; public string title; public string text; }
     [Serializable] public class Rewards { public Reward[] rewards; }
     [Serializable] public class Inbox { public InboxMessage[] messages; public Broadcast[] broadcasts; }
-    [Serializable] public class AppVersionInfo { public int latest; public int minimum; public string url; public string message; }
+    [Serializable] public class AppVersionInfo { public int latest; public int minimum; public string url; public string message; public string invite_url; }
     [Serializable] public class NameResult { public string status; public string name; public string requested; public bool approved; }
 
     public static class ServerLink

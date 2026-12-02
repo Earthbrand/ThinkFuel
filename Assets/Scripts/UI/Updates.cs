@@ -15,14 +15,19 @@ namespace ThinkFuel.UI
     {
         AppVersionInfo mustUpdate;
 
+        /// <summary>Where invites send people: set on the server (app_version.invite_url), so the TestFlight public link
+        /// can be used during the beta and the App Store link after launch without a new build.</summary>
+        static string InviteLink { get { return PlayerPrefs.GetString("tf.inviteUrl", "https://thinkfuel.app"); } }
+
         /// <summary>True when this build is below the minimum (the UPDATE NEEDED dialog is up).</summary>
         async Task<bool> CheckForUpdate()
         {
             int mine = BuildNumber();
-            if (mine <= 0) return false;
             AppVersionInfo v;
             try { v = await ServerLink.AppVersion(); } catch (Exception) { return false; }
             if (v == null) return false;
+            if (!string.IsNullOrEmpty(v.invite_url)) { PlayerPrefs.SetString("tf.inviteUrl", v.invite_url); PlayerPrefs.Save(); }
+            if (mine <= 0) return false;   // no build number (editor, local builds): skip the update part
             if (v.minimum > 0 && mine < v.minimum) { mustUpdate = v; ShowMustUpdate(); return true; }
             if (v.latest <= mine) return false;
             string key = "tf.updateAsked." + v.latest;

@@ -257,7 +257,7 @@ namespace ThinkFuel.UI
 
         static string InviteMessage(string code)
         {
-            return "Play Think Fuel with me: daily puzzles, word games and solitaire. Get it at https://thinkfuel.app then open Friends > Add and enter my invite code " + code + " (good for 14 days).";
+            return "Play Think Fuel with me: daily puzzles, word games and solitaire. Get it at " + InviteLink + " then open Friends > Add and enter my invite code " + code + " (good for 14 days).";
         }
 
         // ---------- ADD ----------

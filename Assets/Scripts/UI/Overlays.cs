@@ -52,7 +52,7 @@ namespace ThinkFuel.UI
         {
             if (P.IsVip) { if (next != null) next(); return; }   // VIP: no ads
             var shade = Shade("Interstitial", .85f);
-            var box = AdBox(shade, "Full-screen ad slot", "Shows after each finished game. Real ads load here through mediation.");
+            var box = AdBox(shade, Beta ? "Ad preview" : "Full-screen ad slot", Beta ? "In the finished game a short ad plays here between games. Beta testers just see this preview." : "Shows after each finished game. Real ads load here through mediation.");
             var btnRt = K.Rect(box, "Close"); K.Place(btnRt, .2f, .06f, .8f, .24f);
             StartCoroutine(Countdown(btnRt, 3, "CLOSE", () => { Destroy(shade.gameObject); if (next != null) next(); }));
         }
@@ -62,7 +62,7 @@ namespace ThinkFuel.UI
         {
             if (P.IsVip) { grant(); return; }   // VIP: the reward without the ad
             var shade = Shade("Rewarded", .85f);
-            var box = AdBox(shade, "Rewarded video slot", "Watching to unlock: " + reward);
+            var box = AdBox(shade, Beta ? "Ad preview" : "Rewarded video slot", (Beta ? "In the finished game you watch a short video for this. For now, just wait. You get: " : "Watching to unlock: ") + reward);
             var bar = K.Rect(box, "Progress"); K.Place(bar, .1f, .3f, .9f, .36f);
             K.Img(bar, "Edge", Theme.Ink); var hole = K.Img(bar, "Hole", Color.black); K.Place(hole.rectTransform, 0, 0, 1, 1, 2);
             var fill = K.Img(hole.transform, "Fill", Theme.Yellow); fill.rectTransform.anchorMax = new Vector2(0, 1);

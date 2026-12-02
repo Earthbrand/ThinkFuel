@@ -2,6 +2,7 @@
 // banner ad slot and bottom navigation, and switches between screens.
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using ThinkFuel.Core;
 using ThinkFuel.Online;
 using UnityEngine;
@@ -178,12 +179,24 @@ namespace ThinkFuel.UI
             else { var face = K.Raw(maskRt, "Face", Theme.Hero(gender)); face.uvRect = Theme.Face(gender); }
         }
 
+        /// <summary>Beta builds (TestFlight): a BETA banner instead of the ad slot, Remove Ads hidden, ad screens marked
+        /// as previews. Turn off for the App Store release, once real ads and purchases are in.</summary>
+        public const bool Beta = true;
+
         void BuildBanner(RectTransform rt)
         {
             var b = K.Img(rt, "Ad", Theme.Hex("17171a")); b.raycastTarget = false;
             K.Raw(b.transform, "Grunge", Theme.Grunge, new Color(1, 1, 1, .5f));
             K.Strip(K.Img(b.transform, "TopRule", Color.black).rectTransform, true, 2);
             K.Strip(K.Img(b.transform, "BottomRule", Color.black).rectTransform, false, 2);
+            if (Beta)
+            {
+                // Tap to report a bug or suggest something.
+                var bt = K.Label(b.transform, "BETA · THANKS FOR TESTING · TAP TO SEND FEEDBACK", Theme.Display, 15, Theme.Yellow, TextAnchor.MiddleCenter, true);
+                bt.rectTransform.offsetMin = new Vector2(8, 0); bt.rectTransform.offsetMax = new Vector2(-8, 0);
+                b.raycastTarget = true; K.Button((RectTransform)b.transform, () => { helpFrom = currentTab; Show(HelpSupport, null); });
+                return;
+            }
             var t = K.Label(b.transform, P.IsVip ? "VIP · NO ADS" : "BANNER AD SLOT · PLACEHOLDER", Theme.Display, 15, P.IsVip ? Theme.Gold : Theme.Hex("cdbf9c"), TextAnchor.MiddleCenter);
         }
 
@@ -425,6 +438,12 @@ namespace ThinkFuel.UI
                 OpenSettings,
                 OpenHelp
             };
+            if (Beta)
+            {
+                // No store yet: leave Remove Ads out of the menu.
+                items = items.Where(x => x != "REMOVE ADS").ToArray();
+                acts = new[] { acts[0], acts[1], acts[2], acts[4], acts[5] };
+            }
             for (int k = 0; k < items.Length; k++)
             {
                 int kk = k; var it = K.Rect(inner, items[k]);
