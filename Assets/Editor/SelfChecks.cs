@@ -6,7 +6,7 @@
 //
 // What it checks:
 //   - word lists and crossword clues load, and no clue gives its own answer away
-//   - every daily (60 days ahead) and every holiday daily (2 years ahead) builds, unsolved, and survives hint/reset
+//   - every daily set (6 puzzles, 60 days ahead) and every holiday daily (2 years ahead) builds, unsolved, and survives hint/reset
 //   - every puzzle in every pack (10 packs x 9 puzzles per game) builds and isn't already solved
 //   - crosswords can be solved by typing every answer
 //   - card deals (Klondike, FreeCell, TriPeaks) use 52 different cards
@@ -84,8 +84,8 @@ namespace ThinkFuel.Editor
                 Check("daily " + d.ToString("yyyy-MM-dd"), () =>
                 {
                     var types = Daily.TypesFor(d);
-                    if (types.Length != 5 || types.Distinct().Count() != 5) return "expected 5 different types, got " + string.Join(",", types);
-                    for (int k = 0; k < 5; k++) { var err = PuzzleOk(Daily.ForDate(d, k)); if (err != null) return types[k] + ": " + err; }
+                    if (types.Length != Daily.Count || types.Distinct().Count() != Daily.Count) return "expected " + Daily.Count + " different types, got " + string.Join(",", types);
+                    for (int k = 0; k < Daily.Count; k++) { var err = PuzzleOk(Daily.ForDate(d, k)); if (err != null) return types[k] + ": " + err; }
                     return null;
                 }, quietPass: true);
             }

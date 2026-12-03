@@ -1,4 +1,4 @@
-// Think Fuel game boards: the 5 puzzles, Golf solitaire and Four Down.
+// Think Fuel game boards: the puzzles, Golf solitaire and Four Down.
 // Boards are redrawn from the game state after every tap, using anchor fractions inside a square frame.
 using System;
 using System.Linq;
@@ -182,12 +182,12 @@ namespace ThinkFuel.UI
             var five = p as FiveLetters;
             int result = five != null ? five.Turns : secs;
             if (packGame != null) { P.RecordPack(packGame, pack, packIndex, result); Save(); SubmitPack(packGame, pack, packIndex, result); }
-            if (playingDaily) { P.DailyDone[playingIndex] = true; P.DailySeconds[playingIndex] = result; SubmitDaily(playingIndex, secs, five != null ? five.Turns : 0); }
+            if (playingDaily) { P.RecordDaily(playingIndex, Daily.TypesFor(DateTime.Today)[playingIndex], result, false); SubmitDaily(playingIndex, secs, five != null ? five.Turns : 0); }
             if (five != null) Toast("Solved in " + five.Turns + " guess" + (five.Turns == 1 ? "" : "es") + (five.Turns <= five.Tries ? ": under par!" : ""));
             Sfx.Play("solve");
             bool up = AddFuel(playingDaily ? FuelDaily : FuelPuzzle);
             string[] words = { "SOLVED!", "POW!", "ZAP!", "KABOOM!" };
-            bool all = playingDaily && DailyDoneCount() == 5; bool daily = playingDaily;
+            bool all = playingDaily && DailyDoneCount() == Daily.Count; bool daily = playingDaily;
             Burst(words[rand.Next(words.Length)], () =>
             {
                 string tab = playingTab;

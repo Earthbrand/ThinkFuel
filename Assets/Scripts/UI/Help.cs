@@ -59,7 +59,7 @@ namespace ThinkFuel.UI
             Fold(col, "How do hints and Check work?", "HINT shows one step, framed in green. Free hints come from levelling up; otherwise it plays a short ad. CHECK marks wrong squares in red and costs one credit. You earn credits for every puzzle you solve, every level and inviting friends.", "+");
             Fold(col, "How many pack puzzles can I play?", "3 a day free, plus 3 more for each short ad. VIP players get 10 a day and no ads.", "+");
             Fold(col, "How do I get VIP?", "Invite a friend. If they're still playing a week after they join, you get a free week of VIP.", "+");
-            Fold(col, "How do daily puzzles work?", "Everyone gets the same five puzzles each day, picked from all the logic and word puzzles. Your fastest times count in the weekly league with your friends, which resets every Monday.", "+");
+            Fold(col, "How do daily puzzles work?", "Everyone gets the same six puzzles each day, picked from all the logic and word puzzles. Your fastest times count in the weekly league with your friends, which resets every Monday.", "+");
             Fold(col, "How do I add a friend?", "Friends tab, then ADD. Share your friend code, find someone by their exact name or code, or send an invite by text or email. They become a friend once they accept.", "+");
             Fold(col, "Someone sent me something offensive", "Tap the ! on the message to report it, or report and block them. OrbitNorth moderators review every report.", "+");
             Fold(col, "How do I save my progress?", "Open the account menu and sign in with Apple. Your progress then saves to the cloud and comes back on a new iPhone.", "+");

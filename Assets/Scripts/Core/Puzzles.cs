@@ -432,7 +432,7 @@ namespace ThinkFuel.Core
         public void Reset() { Array.Clear(Cells, 0, nn); }
     }
 
-    /// <summary>The 5 daily puzzles. Same seed for everyone on a given date. Each day picks 5 different
+    /// <summary>The 6 daily puzzles (5 until Dec 2 2026; Mike: 6 fits the screen better). Same seed for everyone on a given date. Each day picks 6 different
     /// types from every logic and word puzzle (never card games).</summary>
     public static class Daily
     {
@@ -441,6 +441,8 @@ namespace ThinkFuel.Core
         public static readonly string[] All = Logic.Concat(WordGames).ToArray();
         [Obsolete("Daily types now change each day: use TypesFor(date)")] public static readonly string[] Order = Logic;
         public static readonly DateTime CrosswordFrom = new DateTime(2026, 12, 2);
+        /// <summary>How many daily puzzles there are each day.</summary>
+        public const int Count = 6;
         public static int DateSeed(DateTime d) { return d.Year * 10000 + d.Month * 100 + d.Day; }
         public static IPuzzle Create(string key, long seed)
         {
@@ -461,21 +463,22 @@ namespace ThinkFuel.Core
                 default: return new NumberCrunch(r, 0);
             }
         }
-        /// <summary>The 5 puzzle types for a date (word games only when their lists are loaded).</summary>
+        /// <summary>The daily puzzle types for a date (Count of them) (word games only when their lists are loaded).</summary>
         public static string[] TypesFor(DateTime d)
         {
-            // Holiday days: all three word games and a holiday picture, plus one logic puzzle.
+            // Holiday days: all three word games and a holiday picture, plus two logic puzzles.
             if (Holidays.For(d) != null && WordData.Loaded)
             {
                 var hr = new Rng((long)DateSeed(d) * 7919);
-                var logic = hr.Pick(Logic.Where(x => x != "pixel").ToList());
-                return hr.Shuffle(new List<string> { "search", "five", "hive", "pixel", logic }).ToArray();
+                var logic = hr.Shuffle(Logic.Where(x => x != "pixel").ToList()).Take(Count - 4).ToList();
+                var set = new List<string> { "search", "five", "hive", "pixel" }; set.AddRange(logic);
+                return hr.Shuffle(set).ToArray();
             }
             var pool = (WordData.Loaded ? All : Logic).ToList();
             if (d < CrosswordFrom) pool.Remove("cross");   // days before Crossword came out keep their old set
-            return new Rng((long)DateSeed(d) * 7919).Shuffle(pool).Take(5).ToArray();
+            return new Rng((long)DateSeed(d) * 7919).Shuffle(pool).Take(Count).ToArray();   // the first 5 are the same as when there were 5
         }
-        /// <summary>Daily puzzle k (0..4) for a date.</summary>
+        /// <summary>Daily puzzle k (0..Count-1) for a date.</summary>
         public static IPuzzle ForDate(DateTime d, int k)
         {
             string key = TypesFor(d)[k]; long seed = (long)DateSeed(d) * 10 + k;

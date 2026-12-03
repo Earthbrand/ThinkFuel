@@ -124,9 +124,12 @@ namespace ThinkFuel.Core
         public int Fuel;            // 0..99
         public int Level = 1;
         public int DailyDate;       // yyyymmdd of the saved daily progress
-        public bool[] DailyDone = new bool[5];
-        public int[] DailySeconds = new int[5];
-        public bool[] DailyLost = new bool[5];  // finished without solving (Five Letters out of tries): done, no points
+        public bool[] DailyDone = new bool[Daily.Count];
+        public int[] DailySeconds = new int[Daily.Count];
+        public bool[] DailyLost = new bool[Daily.Count];
+        /// <summary>Which puzzle type each result was for. Results used to be kept by position only, so when an app
+        /// update changed a day's line-up an old result showed on a different puzzle (Mike, Dec 2 2026).</summary>
+        public string[] DailyTypes = new string[Daily.Count];  // finished without solving (Five Letters out of tries): done, no points
         public int FreePuzzlesLeft = 3;
         public int Credits = 3;
         public List<string> PackSolved = new List<string>(); // "game:pack:index:seconds", best time kept (see Packs)     // spent on "Check" (mark wrong squares); +1 for each puzzle solved
@@ -181,8 +184,16 @@ namespace ThinkFuel.Core
         public void RollDay(DateTime today)
         {
             int d = Daily.DateSeed(today);
-            if (d != DailyDate) { DailyDate = d; DailyDone = new bool[5]; DailySeconds = new int[5]; DailyLost = new bool[5]; FreePuzzlesLeft = 3; }
-            if (DailyLost == null || DailyLost.Length != 5) DailyLost = new bool[5];
+            if (d != DailyDate) { DailyDate = d; DailyDone = new bool[Daily.Count]; DailySeconds = new int[Daily.Count]; DailyLost = new bool[Daily.Count]; DailyTypes = new string[Daily.Count]; FreePuzzlesLeft = 3; }
+            if (DailyTypes == null) DailyTypes = new string[Daily.Count];
+            if (DailyTypes.Length != Daily.Count) Array.Resize(ref DailyTypes, Daily.Count);
+            // Saves from when there were 5 dailies: grow the lists, keeping today's results.
+            if (DailyDone == null) DailyDone = new bool[Daily.Count];
+            if (DailySeconds == null) DailySeconds = new int[Daily.Count];
+            if (DailyLost == null) DailyLost = new bool[Daily.Count];
+            if (DailyDone.Length != Daily.Count) Array.Resize(ref DailyDone, Daily.Count);
+            if (DailySeconds.Length != Daily.Count) Array.Resize(ref DailySeconds, Daily.Count);
+            if (DailyLost.Length != Daily.Count) Array.Resize(ref DailyLost, Daily.Count);
         }
         /// <summary>Best solve of a pack puzzle, or null.</summary>
         public PackSolve? PackBest(string game, int pack, int index)
@@ -203,10 +214,28 @@ namespace ThinkFuel.Core
         public int PackCount(string game, int pack) { int n = 0; for (int i = 0; i < Packs.PerPack; i++) if (PackBest(game, pack, i).HasValue) n++; return n; }
         public int PackStars(string game, int pack) { int n = 0; for (int i = 0; i < Packs.PerPack; i++) { var b = PackBest(game, pack, i); if (b.HasValue && b.Value.Star) n++; } return n; }
 
+        /// <summary>Records a finished daily (solved, or lost) against its slot and puzzle type.</summary>
+        public void RecordDaily(int k, string type, int result, bool lost)
+        {
+            DailyDone[k] = true; DailyLost[k] = lost; DailySeconds[k] = lost ? 0 : result; DailyTypes[k] = type;
+        }
+
+        /// <summary>Drops results that belong to a different puzzle than today's line-up shows in that slot.
+        /// Old saves have no types: only a lost result can be told apart (only Five Letters could ever be lost).</summary>
+        public void MatchDailyTypes(string[] types)
+        {
+            for (int k = 0; k < Daily.Count && k < types.Length; k++)
+            {
+                if (!DailyDone[k]) continue;
+                bool wrong = DailyTypes[k] != null ? DailyTypes[k] != types[k] : DailyLost[k] && types[k] != "five";
+                if (wrong) { DailyDone[k] = false; DailyLost[k] = false; DailySeconds[k] = 0; DailyTypes[k] = null; }
+            }
+        }
+
         public int DailyScore()
         {
             int s = 0; var types = Daily.TypesFor(DateTime.Today);
-            for (int k = 0; k < 5; k++) if (DailyDone[k] && !DailyLost[k]) s += types[k] == "five" ? FiveLetters.TurnPoints(DailySeconds[k]) : Daily.Score(DailySeconds[k]);
+            for (int k = 0; k < Daily.Count; k++) if (DailyDone[k] && !DailyLost[k]) s += types[k] == "five" ? FiveLetters.TurnPoints(DailySeconds[k]) : Daily.Score(DailySeconds[k]);
             return s;
         }
     }

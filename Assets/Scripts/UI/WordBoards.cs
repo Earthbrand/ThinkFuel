@@ -258,7 +258,7 @@ namespace ThinkFuel.UI
         void PuzzleLost(string title, string message)
         {
             playing = null; timerRunning = false;
-            if (playingDaily) { P.DailyDone[playingIndex] = true; P.DailyLost[playingIndex] = true; P.DailySeconds[playingIndex] = 0; Save(); }
+            if (playingDaily) { P.RecordDaily(playingIndex, Daily.TypesFor(DateTime.Today)[playingIndex], 0, true); Save(); }
             string tab = playingTab;
             Dialog(title, message, new[] { "BACK" }, new Action[] { () => { CloseDialog(); GoTab(tab); } }, new[] { Theme.Panel });
         }

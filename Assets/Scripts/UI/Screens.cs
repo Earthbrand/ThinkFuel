@@ -58,13 +58,14 @@ namespace ThinkFuel.UI
         {
             RectTransform body;
             var holiday = Holidays.For(DateTime.Today);
-            if (holiday != null) Titled(holiday.Name, holiday.Tagline + " Same 5 puzzles for everyone.", Theme.Hex(holiday.Colour), out body);
-            else Titled("Daily Challenges", DateTime.Today.ToString("dddd, MMM d") + " · the same 5 puzzles for everyone", Theme.Daily, out body);
+            if (holiday != null) Titled(holiday.Name, holiday.Tagline + " Same " + Daily.Count + " puzzles for everyone.", Theme.Hex(holiday.Colour), out body);
+            else Titled("Daily Challenges", DateTime.Today.ToString("dddd, MMM d") + " · the same " + Daily.Count + " puzzles for everyone", Theme.Daily, out body);
             var list = ScrollList(body);
-            // Today's five as tiles (3 + 2), each showing its board; solved ones are stamped DONE with the time.
+            // Today's six as tiles (3 + 3), each showing its board; solved ones are stamped DONE with the time.
             var types = Daily.TypesFor(DateTime.Today);
+            P.MatchDailyTypes(types);
             RectTransform row = null;
-            for (int k = 0; k < 5; k++)
+            for (int k = 0; k < Daily.Count; k++)
             {
                 int kk = k, c = k % 3; bool done = P.DailyDone[k];
                 if (c == 0) row = Row(list, TileRowHeight);
@@ -75,7 +76,7 @@ namespace ThinkFuel.UI
                     () => { if (P.DailyDone[kk]) Toast("Already solved today. Try Puzzle Games for more!"); else StartPuzzle(Daily.ForDate(DateTime.Today, kk), true, kk); },
                     done && !P.DailyLost[k]);
             }
-            if (DailyDoneCount() == 5)
+            if (DailyDoneCount() == Daily.Count)
             {
                 var share = Row(list, 70);
                 var b = K.TextButton(share, "Copy result to share", Theme.Daily, Theme.Ink, () => { GUIUtility.systemCopyBuffer = ShareText(); Toast("Result copied. Paste it in your group chat!"); });
@@ -108,7 +109,7 @@ namespace ThinkFuel.UI
         string ShareText()
         {
             var s = "THINK FUEL · Daily " + DateTime.Today.ToString("MMM d") + "\n";
-            for (int k = 0; k < 5; k++) s += "⚡ " + TodayName(k) + "  " + (P.DailyLost[k] ? "missed" : Daily.TypesFor(DateTime.Today)[k] == "five" ? P.DailySeconds[k] + " guesses" : Clock(P.DailySeconds[k])) + "\n";
+            for (int k = 0; k < Daily.Count; k++) s += "⚡ " + TodayName(k) + "  " + (P.DailyLost[k] ? "missed" : Daily.TypesFor(DateTime.Today)[k] == "five" ? P.DailySeconds[k] + " guesses" : Clock(P.DailySeconds[k])) + "\n";
             return s + "Score " + P.DailyScore() + ". Can you beat me?";
         }
 
@@ -302,6 +303,9 @@ namespace ThinkFuel.UI
             var artArea = K.Rect(body, "ArtArea"); K.Place(artArea, .05f, .4f, .95f, 1);
             var nameField = K.Input(body, "Your name (friends see this)", 22); K.Place((RectTransform)nameField.transform.parent, 0, .305f, 1, .375f);
             nameField.characterLimit = 16; nameField.text = draftName ?? "";
+            // Centred name (Mike, Dec 2 2026).
+            nameField.textComponent.alignment = TextAnchor.MiddleCenter;
+            if (nameField.placeholder is Text) ((Text)nameField.placeholder).alignment = TextAnchor.MiddleCenter;
             nameField.onValueChanged.AddListener(v => draftName = v);
             var artBox = K.Rect(artArea, "Art");
             var fit = artBox.gameObject.AddComponent<AspectRatioFitter>(); fit.aspectMode = AspectRatioFitter.AspectMode.FitInParent; fit.aspectRatio = 505f / 556f;

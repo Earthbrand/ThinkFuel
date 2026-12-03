@@ -76,9 +76,11 @@ namespace ThinkFuel.UI
         PlayerProgress LoadProgress()
         {
             var json = PlayerPrefs.GetString(SaveKey, "");
-            if (string.IsNullOrEmpty(json)) return new PlayerProgress();
-            try { return JsonUtility.FromJson<PlayerProgress>(json) ?? new PlayerProgress(); }
-            catch (Exception) { return new PlayerProgress(); }
+            PlayerProgress p = null;
+            if (!string.IsNullOrEmpty(json)) { try { p = JsonUtility.FromJson<PlayerProgress>(json); } catch (Exception) { p = null; } }
+            p = p ?? new PlayerProgress();
+            p.RollDay(DateTime.Today);   // also grows saves from the 5-daily days to the current count
+            return p;
         }
         void Save() { PlayerPrefs.SetString(SaveKey, JsonUtility.ToJson(P)); PlayerPrefs.Save(); MarkCloudDirty(); }
 
@@ -269,10 +271,11 @@ namespace ThinkFuel.UI
             cap.localEulerAngles = new Vector3(0, 0, 1.5f);
             var capIn = K.Panel(cap, Theme.Mustard, 6, 3, .85f);
             var holidayToday = Holidays.For(DateTime.Today);
-            var title = K.Label(capIn, done == 5 ? "TANK FULL." : holidayToday != null ? holidayToday.Name : "TODAY'S MISSION", Theme.Display, 26, Theme.Hex("141414"), TextAnchor.UpperLeft, true);
+            var title = K.Label(capIn, done >= Daily.Count ? "CLEAN SWEEP." : holidayToday != null ? holidayToday.Name : "TODAY'S MISSION", Theme.Display, 26, Theme.Hex("141414"), TextAnchor.UpperLeft, true);
             K.Place(title.rectTransform, 0, .62f, 1, 1); title.rectTransform.offsetMin = new Vector2(10, 0); title.rectTransform.offsetMax = new Vector2(-8, -8);
-            string body = done == 5 ? "All 5 daily puzzles cleared. Time to take down a friend."
-                : (5 - done == 1 ? "1 puzzle stands" : (5 - done) + " puzzles stand") + " between you and a full tank. " + RivalLine();
+            int left = Daily.Count - done;
+            string body = left <= 0 ? "All " + Daily.Count + " daily puzzles cleared. Time to take down a friend."
+                : (left == 1 ? "1 puzzle stands" : left + " puzzles stand") + " between you and a clean sweep. " + RivalLine();
             var bodyT = K.Label(capIn, body, Theme.Body, 19, Theme.Hex("141414"), TextAnchor.UpperLeft, true);
             K.Place(bodyT.rectTransform, 0, 0, 1, .64f); bodyT.rectTransform.offsetMin = new Vector2(10, 8); bodyT.rectTransform.offsetMax = new Vector2(-8, 0);
 
@@ -465,6 +468,6 @@ namespace ThinkFuel.UI
             if (up && ServerLink.Online) { var _ = ServerLink.SetLevel(P.Level); }
             return up;
         }
-        int DailyDoneCount() { int n = 0; foreach (var d in P.DailyDone) if (d) n++; return n; }
+        int DailyDoneCount() { P.MatchDailyTypes(Daily.TypesFor(DateTime.Today)); int n = 0; foreach (var d in P.DailyDone) if (d) n++; return n; }
     }
 }
