@@ -28,7 +28,7 @@ namespace ThinkFuel.UI
             if (!P.ChatRulesAccepted) { ChatRules(() => OpenChat(p)); return; }
             if (chatWith == null || chatWith.id != p.id) { chatMsgs = null; chatDraft = ""; chatImage = null; chatThumb = null; chatSig = ""; }
             chatWith = p;
-            Show(ChatScreen, "friends");
+            Show(ChatScreen, "");
             LoadChat();
             StartCoroutine(ChatPoll(p.id));
         }
@@ -45,13 +45,13 @@ namespace ThinkFuel.UI
 
         void ChatScreen()
         {
-            if (chatWith == null) { GoTab("friends"); return; }
+            if (chatWith == null) { Show(FriendsList, ""); return; }
             var area = K.Rect(content, "Chat"); K.Place(area, 0, 0, 1, 1, 12);
 
             // Header: back, name, options.
             var head = K.Strip(K.Rect(area, "Head"), true, 52);
             var back = K.Rect(head, "Back"); back.anchorMin = new Vector2(0, 0); back.anchorMax = new Vector2(0, 1); back.pivot = new Vector2(0, .5f); back.sizeDelta = new Vector2(48, -4);
-            K.TextButton(back, "‹", Theme.News, Theme.Hex("141414"), () => { var _ = LoadFriends(true); GoTab("friends"); }, 30);
+            K.TextButton(back, "‹", Theme.News, Theme.Hex("141414"), () => { var _ = LoadFriends(true); Show(FriendsList, ""); }, 30);
             var title = K.Inked(K.Label(head, chatWith.name.ToUpperInvariant(), Theme.Display, 30, Theme.Ink, TextAnchor.MiddleLeft, true), 3, Theme.Friends);
             title.rectTransform.offsetMin = new Vector2(60, 0); title.rectTransform.offsetMax = new Vector2(-64, 0);
             var opts = K.Rect(head, "Options"); opts.anchorMin = new Vector2(1, 0); opts.anchorMax = new Vector2(1, 1); opts.pivot = new Vector2(1, .5f); opts.sizeDelta = new Vector2(56, -4);
@@ -76,7 +76,7 @@ namespace ThinkFuel.UI
                 var pl = K.Label(pend, "PICTURE READY · TAP SEND", Theme.Display, 17, Theme.Yellow, TextAnchor.MiddleLeft, true);
                 K.Place(pl.rectTransform, 0, 0, .7f, 1); pl.rectTransform.offsetMin = new Vector2(6, 0);
                 var rm = K.Rect(pend, "Remove"); K.Place(rm, .72f, 0, 1, 1);
-                K.TextButton(rm, "REMOVE", Theme.Panel, Theme.Ink, () => { chatImage = null; Show(ChatScreen, "friends"); }, 16);
+                K.TextButton(rm, "REMOVE", Theme.Panel, Theme.Ink, () => { chatImage = null; Show(ChatScreen, ""); }, 16);
             }
             var pic = K.Rect(bar, "Pic"); K.Place(pic, 0, 0, 0, 1); pic.offsetMax = new Vector2(56, 0);
             K.TextButton(pic, "+", Theme.Panel, Theme.Ink, PickChatPicture, 28);
@@ -208,7 +208,7 @@ namespace ThinkFuel.UI
             var p = chatWith;
             Dialog(p.name.ToUpperInvariant(), "Remove them from your friends, or block them so they can't message you or send requests.",
                 new[] { "REMOVE FRIEND", "BLOCK", "CANCEL" },
-                new Action[] { () => { CloseDialog(); RemoveFriend(p, "Removed from your friends"); GoTab("friends"); },
+                new Action[] { () => { CloseDialog(); RemoveFriend(p, "Removed from your friends"); Show(FriendsList, ""); },
                                () => { CloseDialog(); BlockFriend(p); }, CloseDialog },
                 new[] { Theme.Hex("3a3640"), Theme.Pow, Theme.Panel });
         }
@@ -219,7 +219,7 @@ namespace ThinkFuel.UI
             if (r == null) { Toast(ServerLink.LastError ?? "Couldn't block"); return; }
             Toast(p.name + " is blocked");
             await LoadFriends(true);
-            GoTab("friends");
+            Show(FriendsList, "");
         }
 
         void PickReason(ChatMessage m, bool block)
@@ -238,7 +238,7 @@ namespace ThinkFuel.UI
             var r = await ServerLink.ChatReport(m.id, reason, block);
             if (r == null) { Toast(ServerLink.LastError ?? "Couldn't send the report"); return; }
             Toast(block ? "Reported and blocked. Thanks for telling us." : "Reported. Thanks for telling us.");
-            if (block) { await LoadFriends(true); GoTab("friends"); }
+            if (block) { await LoadFriends(true); Show(FriendsList, ""); }
         }
 
         async void HideMessage(ChatMessage m)
@@ -261,7 +261,7 @@ namespace ThinkFuel.UI
             bool sendChanged = page.can_send != chatCanSend;
             chatSig = sig; chatMsgs = msgs; chatCanSend = page.can_send;
             if (currentScreen != (Action)ChatScreen || dialog != null) return;
-            if (sendChanged) Show(ChatScreen, "friends"); else DrawChat();
+            if (sendChanged) Show(ChatScreen, ""); else DrawChat();
         }
 
         IEnumerator ChatPoll(string id)
@@ -289,7 +289,7 @@ namespace ThinkFuel.UI
                 bool hadPicture = chatImage != null;
                 chatDraft = ""; chatImage = null; chatThumb = null;
                 chatSig = chatMsgs.Count + ":" + m.id + ":" + chatCanSend;
-                if (hadPicture) Show(ChatScreen, "friends");
+                if (hadPicture) Show(ChatScreen, "");
                 else { if (field != null) field.text = ""; DrawChat(); }
             }
             finally { chatSending = false; }
@@ -317,7 +317,7 @@ namespace ThinkFuel.UI
                     chatThumb = null;
                     var small = NativeGallery.LoadImageAtPath(path, 160, false, false);
                     if (small != null) { var tj = small.EncodeToJPG(60); if (tj.Length < 40000) chatThumb = Convert.ToBase64String(tj); Destroy(small); }
-                    Show(ChatScreen, "friends");
+                    Show(ChatScreen, "");
                 }
                 finally { if (tex != null) Destroy(tex); }
             }, "Send a picture");

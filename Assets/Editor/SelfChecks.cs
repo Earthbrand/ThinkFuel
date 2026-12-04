@@ -97,7 +97,7 @@ namespace ThinkFuel.Editor
                 holidays++;
                 Check("holiday " + d.ToString("yyyy-MM-dd") + " " + h.Name, () =>
                 {
-                    foreach (var key in new[] { "search", "five", "hive", "pixel" })
+                    foreach (var key in new[] { "search", "five", "scramble", "pixel" })
                     {
                         var p = h.Create(key, Daily.DateSeed(d) + key.Length);
                         if (p == null) return key + " fell back to the normal puzzle";
@@ -186,8 +186,10 @@ namespace ThinkFuel.Editor
                         : Watch(() => show.Invoke(app, new object[] { (Action)Delegate.CreateDelegate(typeof(Action), app, m), tab })));
                 };
                 foreach (var s in new[] { "Home", "DailyList", "PuzzleList", "WordsList", "CardsList", "FriendsList", "HeroPicker",
-                                          "InboxScreen", "ProgressScreen", "HelpScreen", "HowToPlay", "HelpFaq", "HelpSupport", "SettingsScreen" })
+                                          "InboxScreen", "ProgressScreen", "HelpScreen", "HowToPlay", "HelpFaq", "HelpSupport", "SettingsScreen",
+                                          "PvpScreen", "PvpGamePicker", "PvpFriendPicker", "PvpOpenScreen" })
                     screen(s, "home");
+                PvpChecks(app, t, F);
 
                 var game = t.GetMethod("GameScreen", F); var packScreen = t.GetMethod("PackScreen", F);
                 foreach (var g in Packs.Games)
@@ -214,6 +216,92 @@ namespace ThinkFuel.Editor
             }
             catch (Exception e) { Fail("screens", Unwrap(e)); }
             finally { if (host != null) UnityEngine.Object.DestroyImmediate(host); }
+        }
+
+        /// <summary>PvP boards drawn from made-up server views (no server needed), and a few taps on each.</summary>
+        static void PvpChecks(App app, Type t, BindingFlags F)
+        {
+            Func<string, MethodInfo> M = n => t.GetMethod(n, F);
+            var showBoard = M("ShowBoard");
+            // Checkers: the opening position, your move.
+            var ck = new ThinkFuel.Online.CheckersGame { id = "c1", game = "checkers", you = 1, your_turn = true, turn = 1, opponent_name = "Bob", board = new int[64],
+                legal = new[] { "40-33", "42-33", "42-35", "44-35", "44-37", "46-37", "46-39" }, last = new int[0] };
+            for (int i = 0; i < 64; i++) { int r = i / 8, c = i % 8; bool dark = (r + c) % 2 == 1; ck.board[i] = dark && r <= 2 ? -1 : dark && r >= 5 ? 1 : 0; }
+            Check("pvp checkers board", () => Watch(() => { showBoard.Invoke(app, new object[] { "checkers", ck }); M("CheckersTap").Invoke(app, new object[] { 42 }); }));
+            ck.you = 2; ck.your_turn = false; ck.board[27] = 2;
+            Check("pvp checkers board (black, king)", () => Watch(() => showBoard.Invoke(app, new object[] { "checkers", ck })));
+            // Chess: the opening position.
+            var back = new[] { "r", "n", "b", "q", "k", "b", "n", "r" };
+            var ch = new ThinkFuel.Online.ChessGame { id = "h1", game = "chess", you = 1, your_turn = true, turn = 1, opponent_name = "Bob", board = new string[64], legal = new[] { "52-36", "52-44", "62-45" } };
+            for (int i = 0; i < 64; i++) { int r = i / 8, c = i % 8; ch.board[i] = r == 0 ? back[c] : r == 1 ? "p" : r == 6 ? "P" : r == 7 ? back[c].ToUpperInvariant() : ""; }
+            Check("pvp chess board", () => Watch(() => { showBoard.Invoke(app, new object[] { "chess", ch }); M("ChessTap").Invoke(app, new object[] { 52 }); }));
+            ch.you = 2; ch.check = true; ch.your_turn = false; ch.turn = 1;
+            Check("pvp chess board (black, check)", () => Watch(() => showBoard.Invoke(app, new object[] { "chess", ch })));
+            // Backgammon: the start, rolled 3-1.
+            var pts = new int[24]; pts[23] = 2; pts[12] = 5; pts[7] = 3; pts[5] = 5; pts[0] = -2; pts[11] = -5; pts[16] = -3; pts[18] = -5;
+            var bg = new ThinkFuel.Online.BackgammonGame { id = "b1", game = "backgammon", you = 1, your_turn = true, turn = 1, opponent_name = "Bob", points = pts, dice = new[] { 3, 1 },
+                legal = new[] { "8-5,6-5", "6-5,8-5", "24-21,21-20" }, last_moves = "", last_dice = new int[0] };
+            Check("pvp backgammon board", () => Watch(() =>
+            {
+                showBoard.Invoke(app, new object[] { "backgammon", bg });
+                M("GammonTap").Invoke(app, new object[] { 8 }); M("GammonTap").Invoke(app, new object[] { 5 });
+                M("GammonTap").Invoke(app, new object[] { 6 }); M("GammonTap").Invoke(app, new object[] { 5 });
+            }));
+            bg.your_turn = false; bg.bar = 2; bg.their_bar = 1; bg.last_moves = "bar-20,13-10";
+            Check("pvp backgammon board (waiting, bar)", () => Watch(() => showBoard.Invoke(app, new object[] { "backgammon", bg })));
+            // Dots and Boxes, part played.
+            var dots = new ThinkFuel.Online.DotsGame { id = "d1", game = "dots", you = 1, your_turn = true, turn = 1, opponent_name = "Bob", lines = new int[60], boxes = new int[25], score = 1, their_score = 1 };
+            dots.lines[0] = 1; dots.lines[5] = 2; dots.lines[30] = 1; dots.lines[31] = 1; dots.boxes[0] = 1; dots.boxes[24] = 2; dots.last = 31;
+            Check("pvp dots board", () => Watch(() => showBoard.Invoke(app, new object[] { "dots", dots })));
+            dots.winner = 1; dots.you_won = true;
+            Check("pvp dots board (over)", () => Watch(() => showBoard.Invoke(app, new object[] { "dots", dots })));
+            // Broadside: placing, then mid-game.
+            var bs = new ThinkFuel.Online.BroadsideGame { id = "s1", game = "broadside", you = 1, phase = "place", your_turn = true, opponent_name = "Bob", your_shots = new int[100], their_shots = new int[100] };
+            Check("pvp broadside placing", () => Watch(() =>
+            {
+                M("ShowBroadside").Invoke(app, new object[] { bs });
+                M("PlaceTap").Invoke(app, new object[] { 0 }); M("TurnShip").Invoke(app, null);
+            }));
+            bs.phase = "play"; bs.placed = true; bs.they_placed = true;
+            bs.your_fleet = new[] { new ThinkFuel.Online.ShipPos { cell = 0, len = 5 }, new ThinkFuel.Online.ShipPos { cell = 20, len = 4 }, new ThinkFuel.Online.ShipPos { cell = 40, len = 3 },
+                new ThinkFuel.Online.ShipPos { cell = 60, len = 3 }, new ThinkFuel.Online.ShipPos { cell = 80, len = 2 } };
+            bs.your_shots[11] = 1; bs.your_shots[12] = 2; bs.your_shots[13] = 3; bs.their_shots[0] = 2; bs.their_shots[9] = 1; bs.sunk = new[] { "Destroyer" };
+            bs.last = new ThinkFuel.Online.BsShot { by = 2, cell = 0, result = 2 };
+            Check("pvp broadside playing", () => Watch(() => M("ShowBroadside").Invoke(app, new object[] { bs })));
+            bs.winner = 1; bs.you_won = true; bs.their_fleet = bs.your_fleet;
+            Check("pvp broadside over", () => Watch(() => M("ShowBroadside").Invoke(app, new object[] { bs })));
+            // Race results and the Hearts waiting room.
+            var race = new ThinkFuel.Online.RaceGame { id = "r1", game = "nine", you = 1, opponent_name = "Bob", your_score = 95, their_score = 120, winner = 1, you_won = true, result = "finished" };
+            Check("pvp race result", () => Watch(() => M("RaceResult").Invoke(app, new object[] { race })));
+            var hearts = new ThinkFuel.Online.HeartsGame { id = "w1", you = 0, phase = "waiting", host = true, open_seats = 2, open_until = DateTimeOffset.UtcNow.AddHours(20).ToUnixTimeMilliseconds(),
+                seats = new[] { new ThinkFuel.Online.HeartsSeat { name = "Ann", you = true }, new ThinkFuel.Online.HeartsSeat { name = "Eve" },
+                    new ThinkFuel.Online.HeartsSeat { name = "Open seat", open = true }, new ThinkFuel.Online.HeartsSeat { name = "Open seat", open = true } },
+                hand = new int[0], legal = new int[0], trick = new ThinkFuel.Online.HeartsPlay[0], received = new int[0], winners = new int[0] };
+            Check("pvp hearts waiting room", () => Watch(() => M("ShowHearts").Invoke(app, new object[] { hearts })));
+            // Solitaire drag-and-drop moves.
+            Check("freecell drag moves", () =>
+            {
+                var f = new FreeCell(42);
+                var top = f.Columns[0].Count - 1;
+                if (!f.Move(Pile.Column, 0, top, Pile.FreeCell, 0)) return "column to free cell refused";
+                if (f.Move(Pile.Column, 1, f.Columns[1].Count - 1, Pile.FreeCell, 0)) return "a full free cell took a card";
+                if (f.Move(Pile.Column, 1, 0, Pile.Column, 2)) return "a jumbled column moved";
+                if (!f.Undo()) return "undo failed";
+                return f.Cells[0] == null ? null : "undo didn't clear the free cell";
+            });
+            Check("klondike drag moves", () =>
+            {
+                for (long seed = 1; seed < 400; seed++)
+                {
+                    var k = new Klondike(seed);
+                    for (int c = 0; c < 7; c++)
+                    {
+                        var col = k.Columns[c]; var card = col[col.Count - 1];
+                        if (card.Rank == 1) { if (!k.Move(Pile.Column, c, col.Count - 1, Pile.Foundation, 0)) return "ace to foundation refused (seed " + seed + ")"; return null; }
+                    }
+                }
+                return "no deal with an ace on top in 400 seeds";
+            });
         }
 
         /// <summary>Runs an action and returns the first error or exception it logs (null when clean).</summary>

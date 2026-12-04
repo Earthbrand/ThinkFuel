@@ -115,7 +115,7 @@ namespace ThinkFuel.UI
                 float cx = (i % n + .5f) * w, cy = (i / n + .5f) * w, rad = w * .44f;
                 var cell = Box("Cell" + i, cx - rad, cy - rad, cx + rad, cy + rad);
                 var ring = K.Raw(cell, "Ring", Theme.Circle, have == kv.Value ? Theme.Hex("4a8f3a") : have > kv.Value ? Theme.Hex("c8102e") : Color.black);
-                var disc = K.Raw(cell, "Disc", Theme.Circle, i == bridgeFrom ? Theme.Yellow : Theme.Hex("efe3c8")); K.Place(disc.rectTransform, 0, 0, 1, 1, 4);
+                var disc = K.Raw(cell, "Disc", Theme.Circle, i == bridgeFrom ? Theme.Yellow : Theme.Hex("efe3c8")); K.Place(disc.rectTransform, 0, 0, 1, 1, n >= 12 ? 2.5f : 4);
                 var t = CellText(cell, kv.Value.ToString(), Theme.Hex("141414"), 30); t.raycastTarget = false;
                 ring.raycastTarget = disc.raycastTarget = false;
             }

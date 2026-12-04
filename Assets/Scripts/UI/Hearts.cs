@@ -41,7 +41,7 @@ namespace ThinkFuel.UI
             Titled("Hearts", "Play with up to 3 friends · the computer fills empty seats · take your turn any time", Theme.Cards, out body);
             var list = ScrollList(body);
             if (!ServerLink.Online) { Note(list, "Hearts is played online. Connect to play.", 50); return; }
-            K.TextButton(Row(list, 60), "New game", Theme.Cards, Theme.Ink, () => { heartsInvite.Clear(); Show(HeartsNew, "cards"); }, 22);
+            K.TextButton(Row(list, 60), "New game", Theme.Cards, Theme.Ink, () => { heartsInvite.Clear(); Show(HeartsNew, "friends"); }, 22);
             if (heartsGames == null) { Note(list, "Loading your games...", 40); RefreshHeartsLobby(); return; }
             var active = heartsGames.Where(g => !g.over).OrderByDescending(g => g.your_turn).ToList();
             var done = heartsGames.Where(g => g.over).Take(5).ToList();
@@ -66,7 +66,7 @@ namespace ThinkFuel.UI
             var before = heartsGames == null ? "" : JsonUtility.ToJson(new HeartsList { games = heartsGames });
             await LoadHeartsGames();
             if (currentScreen == (Action)HeartsLobby && heartsGames != null && JsonUtility.ToJson(new HeartsList { games = heartsGames }) != before)
-                Show(HeartsLobby, "cards");
+                GoTab("friends");
         }
 
         void HeartsNew()
@@ -84,14 +84,14 @@ namespace ThinkFuel.UI
                     if (heartsInvite.Contains(p.id)) heartsInvite.Remove(p.id);
                     else if (heartsInvite.Count >= 3) { Toast("Three friends at most"); return; }
                     else heartsInvite.Add(p.id);
-                    Show(HeartsNew, "cards");
+                    Show(HeartsNew, "friends");
                 }, null, Color.clear, null);
             }
             var t = Row(list, 54);
             var l1 = K.Rect(t, "50"); K.Place(l1, 0, 0, .5f, 1); l1.offsetMax = new Vector2(-4, 0);
-            K.TextButton(l1, "Short game: to 50", heartsTarget == 50 ? Theme.Cards : Theme.Panel, Theme.Ink, () => { heartsTarget = 50; Show(HeartsNew, "cards"); }, 17);
+            K.TextButton(l1, "Short game: to 50", heartsTarget == 50 ? Theme.Cards : Theme.Panel, Theme.Ink, () => { heartsTarget = 50; Show(HeartsNew, "friends"); }, 17);
             var l2 = K.Rect(t, "100"); K.Place(l2, .5f, 0, 1, 1); l2.offsetMin = new Vector2(4, 0);
-            K.TextButton(l2, "Full game: to 100", heartsTarget == 100 ? Theme.Cards : Theme.Panel, Theme.Ink, () => { heartsTarget = 100; Show(HeartsNew, "cards"); }, 17);
+            K.TextButton(l2, "Full game: to 100", heartsTarget == 100 ? Theme.Cards : Theme.Panel, Theme.Ink, () => { heartsTarget = 100; Show(HeartsNew, "friends"); }, 17);
             int bots = 3 - heartsInvite.Count;
             K.TextButton(Row(list, 64), "Deal" + (bots > 0 ? " (" + bots + " computer" + (bots == 1 ? ")" : "s)") : ""), Theme.Pow, Theme.Ink, CreateHearts, 22);
             if (friendsInfo == null) { var _ = LoadFriends(true); }
@@ -123,7 +123,7 @@ namespace ThinkFuel.UI
         {
             bool newGame = heartsGame == null || heartsGame.id != g.id;
             heartsGame = g; if (newGame) heartsPick.Clear();
-            Show(HeartsTable, "cards");
+            Show(HeartsTable, "friends");
             if (newGame) StartCoroutine(HeartsPoll(g.id));
         }
 
@@ -144,18 +144,41 @@ namespace ThinkFuel.UI
             if (g == null || heartsGame == null || heartsGame.id != id) return;
             bool changed = JsonUtility.ToJson(g) != JsonUtility.ToJson(heartsGame);
             heartsGame = g;
-            if (changed && currentScreen == (Action)HeartsTable) Show(HeartsTable, "cards");
+            if (changed && currentScreen == (Action)HeartsTable) Show(HeartsTable, "friends");
+        }
+
+        /// <summary>An open game still filling with random players.</summary>
+        void HeartsWaiting(HeartsGame g)
+        {
+            RectTransform body;
+            Titled("Hearts", "Open game · players join from the PvP list", Theme.Cards, out body);
+            var list = ScrollList(body);
+            K.TextButton(Row(list, 50), "‹ Back", Theme.Panel, Theme.Ink, () => { heartsGame = null; GoTab("friends"); }, 18);
+            Section(list, "AT THE TABLE");
+            foreach (var seat in g.seats)
+                PersonRow(list, seat.open ? "Open seat" : seat.name, seat.you ? "You" : seat.open ? "Waiting for someone to join" : "Joined", null, Color.clear, null, null, Color.clear, null);
+            var left = DateTimeOffset.FromUnixTimeMilliseconds(g.open_until) - DateTimeOffset.UtcNow;
+            string when = left.TotalMinutes <= 1 ? "any minute" : left.TotalHours >= 1 ? "in about " + Math.Ceiling(left.TotalHours) + " h" : "in " + Math.Ceiling(left.TotalMinutes) + " min";
+            Note(list, "The cards are dealt when the table is full, or " + when + " with the computer in any empty seats.", 60);
+            if (g.host)
+                K.TextButton(Row(list, 60), "Start now (computer fills " + g.open_seats + ")", Theme.Pow, Theme.Ink, async () =>
+                {
+                    var ng = await ServerLink.HeartsStart(g.id);
+                    if (ng == null) { Toast(ServerLink.LastError ?? "Couldn't start"); return; }
+                    heartsGames = null; ShowHearts(ng);
+                }, 20);
         }
 
         int Rel(int seat) { return ((seat - heartsGame.you) % 4 + 4) % 4; }   // 0 you, 1 left, 2 across, 3 right
 
         void HeartsTable()
         {
-            var g = heartsGame; if (g == null) { Show(HeartsLobby, "cards"); return; }
+            var g = heartsGame; if (g == null) { GoTab("friends"); return; }
+            if (g.phase == "waiting") { HeartsWaiting(g); return; }
             var area = K.Rect(content, "Hearts"); K.Place(area, 0, 0, 1, 1, 12);
             var head = K.Strip(K.Rect(area, "Head"), true, 52);
             var back = K.Rect(head, "Back"); back.anchorMin = new Vector2(0, 0); back.anchorMax = new Vector2(0, 1); back.pivot = new Vector2(0, .5f); back.sizeDelta = new Vector2(48, -4);
-            K.TextButton(back, "‹", Theme.News, Theme.Hex("141414"), () => { heartsGame = null; heartsGames = null; Show(HeartsLobby, "cards"); }, 30);
+            K.TextButton(back, "‹", Theme.News, Theme.Hex("141414"), () => { heartsGame = null; heartsGames = null; GoTab("friends"); }, 30);
             var t = K.Inked(K.Label(head, "HEARTS", Theme.Display, 32, Theme.Ink, TextAnchor.MiddleLeft, true), 3, Theme.Cards);
             t.rectTransform.offsetMin = new Vector2(60, 0); t.rectTransform.offsetMax = new Vector2(-120, 0);
             var hand = K.Label(head, "HAND " + (g.hand_no + 1) + " · TO " + g.target, Theme.Display, 16, Theme.Soft, TextAnchor.MiddleRight, true);
@@ -232,7 +255,7 @@ namespace ThinkFuel.UI
             }
             else if (g.phase == "over")
             {
-                K.TextButton(bar, "Back to games", Theme.Cards, Theme.Ink, () => { heartsGame = null; heartsGames = null; Show(HeartsLobby, "cards"); }, 20);
+                K.TextButton(bar, "Back to games", Theme.Cards, Theme.Ink, () => { heartsGame = null; heartsGames = null; GoTab("friends"); }, 20);
             }
             else
             {
@@ -278,7 +301,7 @@ namespace ThinkFuel.UI
                 if (!g.your_turn) { Toast("Waiting for the others to pass"); return; }
                 if (heartsPick.Contains(card)) heartsPick.Remove(card);
                 else if (heartsPick.Count < 3) heartsPick.Add(card);
-                Show(HeartsTable, "cards");
+                Show(HeartsTable, "friends");
                 return;
             }
             if (g.phase != "play") return;
@@ -301,7 +324,7 @@ namespace ThinkFuel.UI
                 var g = await ServerLink.HeartsPlayCard(heartsGame.id, card);
                 if (g == null) { Toast(ServerLink.LastError ?? "Couldn't play that"); return; }
                 heartsGame = g;
-                if (currentScreen == (Action)HeartsTable) Show(HeartsTable, "cards");
+                if (currentScreen == (Action)HeartsTable) Show(HeartsTable, "friends");
             }
             finally { heartsBusy = false; }
         }
@@ -315,7 +338,7 @@ namespace ThinkFuel.UI
                 var g = await ServerLink.HeartsPass(heartsGame.id, heartsPick.ToArray());
                 if (g == null) { Toast(ServerLink.LastError ?? "Couldn't pass"); return; }
                 heartsPick.Clear(); heartsGame = g;
-                Show(HeartsTable, "cards");
+                Show(HeartsTable, "friends");
             }
             finally { heartsBusy = false; }
         }
@@ -339,7 +362,7 @@ namespace ThinkFuel.UI
             var r = await ServerLink.HeartsLeave(heartsGame.id);
             if (r == null) { Toast(ServerLink.LastError ?? "Couldn't leave"); return; }
             heartsGame = null; heartsGames = null;
-            Show(HeartsLobby, "cards");
+            GoTab("friends");
         }
     }
 

@@ -216,6 +216,35 @@ namespace ThinkFuel.UI
                     }
                     break;
                 }
+                case "scramble":
+                {
+                    // An answer row (TIGER) above its scrambled tiles.
+                    d.Box(0, 0, 1, 1, Theme.Hex("1b1a20"));
+                    string word = "TIGER", mixed = "GRTEI"; float w = .9f / 5, x = .05f;
+                    for (int k = 0; k < 5; k++)
+                    {
+                        d.Box(x + k * w + .01f, .56f, x + (k + 1) * w - .01f, .56f + w - .02f, k < 3 ? IconCream : Theme.Hex("3a3742"));
+                        if (k < 3) d.Text(x + k * w + .01f, .56f, x + (k + 1) * w - .01f, .56f + w - .02f, word[k].ToString(), IconDark);
+                        bool used = k == 1 || k == 2 || k == 4;
+                        d.Box(x + k * w + .02f, .2f, x + (k + 1) * w - .02f, .2f + w - .04f, used ? Theme.Hex("2a2730") : Theme.Gold);
+                        if (!used) d.Text(x + k * w + .02f, .2f, x + (k + 1) * w - .02f, .2f + w - .04f, mixed[k].ToString(), IconDark);
+                    }
+                    break;
+                }
+                case "groups":
+                {
+                    // One found group (a yellow bar) above twelve word tiles, two of them picked.
+                    d.Box(0, 0, 1, 1, Theme.Hex("1b1a20"));
+                    float s4 = 1f / 4;
+                    d.Box(.04f, 1 - s4 + .03f, .96f, 1 - .03f, Theme.Hex("f2c230"));
+                    for (int r = 1; r < 4; r++)
+                        for (int c = 0; c < 4; c++)
+                        {
+                            bool pick = (r == 1 && c == 2) || (r == 2 && c == 0);
+                            d.Box(c * s4 + .03f, 1 - (r + 1) * s4 + .03f, (c + 1) * s4 - .03f, 1 - r * s4 - .03f, pick ? Theme.Hex("f2c230") : IconCream);
+                        }
+                    break;
+                }
                 case "hive":
                 {
                     if (iconHex == null)

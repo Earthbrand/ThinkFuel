@@ -437,8 +437,11 @@ namespace ThinkFuel.Core
     public static class Daily
     {
         public static readonly string[] Logic = { "zip", "spark", "flip", "pixel", "crunch", "nine", "bridges", "circuits" };
-        public static readonly string[] WordGames = { "search", "five", "hive", "cross" };
+        public static readonly string[] WordGames = { "search", "five", "cross", "scramble", "groups" };
         public static readonly string[] All = Logic.Concat(WordGames).ToArray();
+        /// <summary>Word Hive was dropped on Dec 3 2026 for Scramble and Four Groups (Mike); earlier days keep their set.</summary>
+        public static readonly DateTime NewWordGamesFrom = new DateTime(2026, 12, 3);
+        static readonly string[] OldWordGames = { "search", "five", "hive", "cross" };
         [Obsolete("Daily types now change each day: use TypesFor(date)")] public static readonly string[] Order = Logic;
         public static readonly DateTime CrosswordFrom = new DateTime(2026, 12, 2);
         /// <summary>How many daily puzzles there are each day.</summary>
@@ -457,8 +460,10 @@ namespace ThinkFuel.Core
                 case "five": return new FiveLetters(r, 1);
                 case "hive": return new WordHive(r, 1);
                 case "cross": return new Crossword(r, 1);
+                case "scramble": return new Scramble(r, 1);
+                case "groups": return new FourGroups(r, 1);
                 case "nine": return new NineLock(r, 0);
-                case "bridges": return new Bridges(r, 0);
+                case "bridges": return new Bridges(r, 2);
                 case "circuits": return new Circuits(r, 1);
                 default: return new NumberCrunch(r, 0);
             }
@@ -471,10 +476,10 @@ namespace ThinkFuel.Core
             {
                 var hr = new Rng((long)DateSeed(d) * 7919);
                 var logic = hr.Shuffle(Logic.Where(x => x != "pixel").ToList()).Take(Count - 4).ToList();
-                var set = new List<string> { "search", "five", "hive", "pixel" }; set.AddRange(logic);
+                var set = new List<string> { "search", "five", d < NewWordGamesFrom ? "hive" : "scramble", "pixel" }; set.AddRange(logic);
                 return hr.Shuffle(set).ToArray();
             }
-            var pool = (WordData.Loaded ? All : Logic).ToList();
+            var pool = (WordData.Loaded ? (d < NewWordGamesFrom ? Logic.Concat(OldWordGames).ToArray() : All) : Logic).ToList();
             if (d < CrosswordFrom) pool.Remove("cross");   // days before Crossword came out keep their old set
             return new Rng((long)DateSeed(d) * 7919).Shuffle(pool).Take(Count).ToArray();   // the first 5 are the same as when there were 5
         }

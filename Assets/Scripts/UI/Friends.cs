@@ -1,5 +1,5 @@
-// Think Fuel: the Friends tab. Three views:
-//   FRIENDS  friend games, then every friend (CHAT and PLAY), then practice against the computer.
+// Think Fuel: Friends (in the account menu since Dec 2 2026; games moved to the PvP tab). Three views:
+//   FRIENDS  every friend; tap one for CHALLENGE (opens PvP with them picked) or MESSAGE.
 //   PENDING  requests to you (accept/decline), your requests, invite codes nobody has used yet, blocked players.
 //   ADD      your friend code, find a player by name / friend code / invite code, invite someone new.
 // Someone is only a friend once a request or invite is accepted. Declining removes it from both sides.
@@ -47,14 +47,13 @@ namespace ThinkFuel.UI
         void FriendsList()
         {
             RectTransform body;
-            Titled("Friends", "Play, chat and keep score with your friends", Theme.Friends, out body);
+            Titled("Friends", "Tap a friend to challenge them or send a message", Theme.Friends, out body);
             if (!ServerLink.Online)
             {
                 var off = ScrollList(body);
                 var st = Row(off, 34);
                 K.Label(st, "OFFLINE: " + (ServerLink.LastError ?? "connecting...").ToUpperInvariant(), Theme.Display, 16, Theme.Soft);
                 K.TextButton(Row(off, 54), "Try connecting again", Theme.News, Theme.Hex("141414"), () => { Toast("Connecting..."); ConnectServer(); });
-                ListRow(Row(off, 66), "C", "PRACTICE VS. COMPUTER", "Four Down · record " + P.SarahWins + "–" + P.SarahLosses, "PLAY", Theme.Friends, StartFourDown);
                 return;
             }
 
@@ -70,7 +69,7 @@ namespace ThinkFuel.UI
                 var cell = K.Rect(tabs, key); K.Place(cell, i / 3f, 0, (i + 1) / 3f, 1);
                 cell.offsetMin = new Vector2(i == 0 ? 0 : 4, 0); cell.offsetMax = new Vector2(i == 2 ? 0 : -4, 0);
                 Color fill = friendsTab == key ? Theme.Friends : (key == "pending" && nIncoming > 0 ? Color.Lerp(Theme.Friends, Theme.Panel, .55f) : Theme.Panel);
-                K.TextButton(cell, labels[i], fill, Theme.Ink, () => { friendsTab = key; findResults = null; findNote = null; Show(FriendsList, "friends"); }, 18);
+                K.TextButton(cell, labels[i], fill, Theme.Ink, () => { friendsTab = key; findResults = null; findNote = null; Show(FriendsList, ""); }, 18);
             }
             var area = K.Rect(body, "Area"); area.offsetMax = new Vector2(0, -52);
             var list = ScrollList(area);
@@ -129,33 +128,27 @@ namespace ThinkFuel.UI
         // ---------- FRIENDS ----------
         void FriendsView(RectTransform list)
         {
-            var active = onlineGames.Where(g => !g.Over).OrderByDescending(g => g.your_turn).ThenByDescending(g => g.updated).ToList();
-            var hearts = heartsGames != null ? heartsGames.Where(g => !g.over).OrderByDescending(g => g.your_turn).ToList() : new List<HeartsSummary>();
-            if (active.Count + hearts.Count > 0)
-            {
-                Section(list, "GAMES");
-                foreach (var g in hearts) HeartsRow(list, g);
-                foreach (var g in active) GameRow(list, g);
-            }
-            Section(list, "YOUR FRIENDS");
             var friends = friendsInfo.friends ?? new Person[0];
-            if (friends.Length == 0) Note(list, "No friends yet. Tap ADD to find someone or send an invite.", 50);
-            foreach (var f in friends)
+            if (friends.Length == 0) { Note(list, "No friends yet. Tap ADD to find someone or send an invite.", 50); return; }
+            Section(list, "YOUR FRIENDS");
+            foreach (var f in friends.OrderByDescending(x => x.unread).ThenBy(x => x.name))
             {
                 var p = f;
-                string sub = "LV " + Math.Max(1, p.level) + " \u00b7 " + (p.unread > 0 ? p.unread + " new message" + (p.unread == 1 ? "" : "s") : "Chat or start a game");
-                PersonRow(list, p.name, sub, "CHAT", p.unread > 0 ? Theme.Pow : Theme.Friends, () => OpenChat(p),
-                    "PLAY", Theme.Hex("3a3640"), () => ChallengeFriend(p), () => OpenChat(p));
+                string sub = "LV " + Math.Max(1, p.level) + " \u00b7 " + (p.unread > 0 ? p.unread + " new message" + (p.unread == 1 ? "" : "s") : "Tap to challenge or message");
+                PersonRow(list, p.name, sub, p.unread > 0 ? "NEW" : "\u2026", p.unread > 0 ? Theme.Pow : Theme.Hex("3a3640"), () => FriendMenu(p), null, Color.clear, null, () => FriendMenu(p));
             }
-            var done = onlineGames.Where(g => g.Over).OrderByDescending(g => g.updated).Take(3).ToList();
-            if (done.Count > 0)
-            {
-                Section(list, "RECENT GAMES");
-                foreach (var g in done) GameRow(list, g);
-            }
-            K.TextButton(Row(list, 56), "New game of Hearts", Theme.Cards, Theme.Ink, () => { heartsInvite.Clear(); Show(HeartsNew, "cards"); }, 19);
-            Section(list, "PRACTICE");
-            ListRow(Row(list, 66), "C", "PRACTICE VS. COMPUTER", "Four Down · record " + P.SarahWins + "–" + P.SarahLosses, "PLAY", Theme.Friends, StartFourDown);
+        }
+
+        /// <summary>The pop-up when you tap a friend.</summary>
+        void FriendMenu(Person p)
+        {
+            Dialog(p.name.ToUpperInvariant(), "Level " + Math.Max(1, p.level) + (p.unread > 0 ? " \u00b7 " + p.unread + " new message" + (p.unread == 1 ? "" : "s") : ""),
+                new[] { "CHALLENGE", p.unread > 0 ? "MESSAGE (" + p.unread + " NEW)" : "MESSAGE", "CLOSE" },
+                new Action[] {
+                    () => { CloseDialog(); pvpMode = "friend"; pvpFriend = p; heartsInvite.Clear(); if (pvpGame == "hearts") heartsInvite.Add(p.id); GoTab("friends"); },
+                    () => { CloseDialog(); OpenChat(p); },
+                    CloseDialog },
+                new[] { Theme.Pow, Theme.Friends, Theme.Panel });
         }
 
         void GameRow(RectTransform list, OnlineGame g)
@@ -336,12 +329,12 @@ namespace ThinkFuel.UI
                 Toast("You and " + r.friend.name + " are now friends!");
                 findQuery = ""; findResults = null; findNote = null; friendsTab = "friends";
                 await LoadFriends(true);
-                Show(FriendsList, "friends");
+                Show(FriendsList, "");
                 return;
             }
             findResults = r.players ?? new Person[0];
             findNote = findResults.Length == 0 ? "No player with that exact name or code. Names have to match exactly." : null;
-            Show(FriendsList, "friends");
+            Show(FriendsList, "");
         }
 
         async void SendRequest(Person p)
@@ -351,7 +344,7 @@ namespace ThinkFuel.UI
             Toast(r.state == 0 ? "You and " + p.name + " are now friends" : "Request sent. " + p.name + " shows under PENDING until they accept.");
             findResults = null; findNote = null; findQuery = "";
             await LoadFriends(true);
-            Show(FriendsList, "friends");
+            Show(FriendsList, "");
         }
 
         /// <summary>Makes a fresh invite code and sends it by text or email (the phone's own apps), or copies it.</summary>

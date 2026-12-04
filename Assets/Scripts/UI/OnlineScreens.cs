@@ -98,7 +98,7 @@ namespace ThinkFuel.UI
             if (res == null) { Toast(ServerLink.LastError ?? "That code didn't work"); return; }
             var _ = RefreshOnline();
             if (res.game != null && !string.IsNullOrEmpty(res.game.id)) { Toast("You and " + res.friend_name + " are now friends. Your move!"); OpenOnlineFour(res.game); }
-            else { Toast("You and " + res.friend_name + " are now friends"); GoTab("friends"); }
+            else { Toast("You and " + res.friend_name + " are now friends"); Show(FriendsList, ""); }
         }
 
         // ---------- Online Four Down ----------
@@ -107,14 +107,14 @@ namespace ThinkFuel.UI
             Show(() =>
             {
                 onlineGame = g; four = FromOnline(g); lastDrop = g.last;
-                string name = string.IsNullOrEmpty(g.opponent_name) ? "FRIEND" : g.opponent_name.ToUpperInvariant();
+                string name = g.open ? "ANYONE" : string.IsNullOrEmpty(g.opponent_name) ? "FRIEND" : g.opponent_name.ToUpperInvariant();
                 var area = K.Rect(content, "Four"); K.Place(area, 0, 0, 1, 1, 12);
                 var head = K.Strip(K.Rect(area, "Head"), true, 52);
                 var back = K.Rect(head, "Back"); back.anchorMin = new Vector2(0, 0); back.anchorMax = new Vector2(0, 1); back.pivot = new Vector2(0, .5f); back.sizeDelta = new Vector2(48, -4);
                 K.TextButton(back, "‹", Theme.News, Theme.Hex("141414"), () => GoTab("friends"), 30);
                 var title = K.Inked(K.Label(head, "FOUR DOWN VS. " + name, Theme.Display, 30, Theme.Ink, TextAnchor.MiddleLeft, true), 3, Theme.Friends);
                 title.rectTransform.offsetMin = new Vector2(60, 0);
-                K.Label(K.Strip(K.Rect(area, "Rules"), true, 44, 56), "You're orange, " + (g.opponent_name ?? "your friend") + " is yellow. Take your turn any time; they get a notification.", Theme.Body, 17, Theme.Soft, TextAnchor.UpperLeft, true);
+                K.Label(K.Strip(K.Rect(area, "Rules"), true, 44, 56), g.open ? "You're orange. Make your first move; the game is listed for anyone to join, and they'll play yellow." : "You're orange, " + (g.opponent_name ?? "your friend") + " is yellow. Take your turn any time; they get a notification.", Theme.Body, 17, Theme.Soft, TextAnchor.UpperLeft, true);
                 fourStatus = K.Inked(K.Label(K.Strip(K.Rect(area, "Status"), true, 40, 104), "", Theme.Display, 26, Theme.Ink, TextAnchor.MiddleCenter, true), 3, Theme.Pow);
                 var boardArea = K.Rect(area, "BoardArea"); boardArea.offsetMin = new Vector2(0, 70); boardArea.offsetMax = new Vector2(0, -150);
                 var frame = K.Rect(boardArea, "Frame");

@@ -12,10 +12,10 @@ namespace ThinkFuel.UI
     {
         static readonly System.Collections.Generic.Dictionary<string, string> TypeNames = new System.Collections.Generic.Dictionary<string, string> {
             { "zip", "Zip Line" }, { "spark", "Spark Drop" }, { "flip", "Flip Grid" }, { "pixel", "Pixel Pop" }, { "crunch", "Number Crunch" },
-            { "search", "Word Search" }, { "five", "Five Letters" }, { "hive", "Word Hive" }, { "cross", "Crossword" },
+            { "search", "Word Search" }, { "five", "Five Letters" }, { "hive", "Word Hive" }, { "cross", "Crossword" }, { "scramble", "Scramble" }, { "groups", "Four Groups" },
             { "nine", "Nine Lock" }, { "bridges", "Bridges" }, { "circuits", "Circuits" } };
         static readonly System.Collections.Generic.Dictionary<string, string> TypeBlurbs = new System.Collections.Generic.Dictionary<string, string> {
-            { "search", "Find the theme's words hidden in the grid." }, { "five", "Guess the hidden word: fewer guesses, more points." }, { "hive", "Make words from seven letters." }, { "cross", "Fill the grid from the clues." },
+            { "search", "Find the theme's words hidden in the grid." }, { "five", "Guess the hidden word: fewer guesses, more points." }, { "hive", "Make words from seven letters." }, { "cross", "Fill the grid from the clues." }, { "scramble", "Unscramble five themed words." }, { "groups", "Sort sixteen words into four groups." },
             { "zip", "Draw one line through every square." }, { "spark", "One spark per row, column and zone." }, { "flip", "Balance orange and blue in every line." },
             { "pixel", "Shade squares to match the clues." }, { "crunch", "Fill the grid; cages make their targets." }, { "nine", "1 to 9 in every row, column and box." },
             { "bridges", "Link every island with bridges." }, { "circuits", "Wire up each pair of terminals." } };

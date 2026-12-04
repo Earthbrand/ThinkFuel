@@ -5,6 +5,7 @@
 //   hive.txt      common words (SCOWL size 50) of 4+ letters, at most 7 different letters, no S
 //   themes.txt    Word Search themes: "THEME: WORD, WORD, ..." one per line
 //   clues.txt     Crossword answers and clues: "WORD|Clue" one per line (written for Think Fuel)
+//   groups.txt    Four Groups categories: "difficulty|family|NAME: WORD, ..." (written for Think Fuel)
 // Word lists: SCOWL/ESDB, Copyright 2000-2026 Kevin Atkinson (see Resources/Words/WORDLIST-LICENSE.txt),
 // and ENABLE (public domain). Offensive words were filtered out when the lists were built.
 using System;
@@ -20,6 +21,9 @@ namespace ThinkFuel.Core
         public static string[] Hive = new string[0];
         public static List<KeyValuePair<string, string[]>> Themes = new List<KeyValuePair<string, string[]>>();
         public static Dictionary<string, string> Clues = new Dictionary<string, string>();   // Crossword: WORD -> clue
+        public static List<GroupDef> Groups = new List<GroupDef>();                          // Four Groups categories
+        /// <summary>Every known word (the big list plus five-letter words), for checks like Scramble's.</summary>
+        public static HashSet<string> Dictionary = new HashSet<string>();
         public static bool Loaded { get; private set; }
 
         /// <summary>Loads the lists; read(name) returns a file's text (the app passes Resources.Load).</summary>
@@ -29,7 +33,17 @@ namespace ThinkFuel.Core
             Answers5 = lines("answers5").Select(w => w.ToUpperInvariant()).ToArray();
             Valid5 = new HashSet<string>(lines("valid5").Select(w => w.ToUpperInvariant()));
             foreach (var w in Answers5) Valid5.Add(w);
-            Hive = lines("hive").Select(w => w.ToUpperInvariant()).ToArray();
+            Hive = lines("hive").Select(w => w.ToUpperInvariant()).ToArray();   // the big word list (from Word Hive's days)
+            Dictionary = new HashSet<string>(Hive); Dictionary.UnionWith(Valid5);
+            Groups = new List<GroupDef>();
+            foreach (var l in lines("groups"))
+            {
+                if (l.StartsWith("#")) continue;
+                var parts = l.Split(new[] { '|' }, 3); if (parts.Length < 3) continue;
+                int colon = parts[2].IndexOf(':'); int d; if (colon < 0 || !int.TryParse(parts[0], out d)) continue;
+                var words = parts[2].Substring(colon + 1).Split(',').Select(w => w.Trim().ToUpperInvariant()).Where(w => w.Length > 0 && w.Length <= 9).Distinct().ToArray();   // longer words don't fit a tile
+                if (words.Length >= 4) Groups.Add(new GroupDef { Difficulty = d, Family = parts[1].Trim(), Name = parts[2].Substring(0, colon).Trim(), Words = words });
+            }
             Themes = lines("themes").Select(l =>
             {
                 int c = l.IndexOf(':');
@@ -43,7 +57,7 @@ namespace ThinkFuel.Core
                 var w = l.Substring(0, bar).Trim().ToUpperInvariant(); var clue = l.Substring(bar + 1).Trim();
                 if (w.All(ch => ch >= 'A' && ch <= 'Z') && clue.Length > 0 && !Clues.ContainsKey(w)) Clues[w] = clue;
             }
-            Loaded = Clues.Count >= 100 && Answers5.Length > 0 && Hive.Length > 0 && Themes.Count > 0;
+            Loaded = Clues.Count >= 100 && Answers5.Length > 0 && Hive.Length > 0 && Themes.Count > 0 && Groups.Count >= 20;
         }
     }
 

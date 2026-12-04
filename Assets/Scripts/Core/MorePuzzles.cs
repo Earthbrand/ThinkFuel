@@ -152,20 +152,25 @@ namespace ThinkFuel.Core
         public static int A(long k) { return (int)(k / 10000); }
         public static int B(long k) { return (int)(k % 10000); }
 
+        /// <summary>Level 0/1/2 = 10 x 10, 12 x 12, 14 x 14 (Mike, Dec 3 2026: "bigger and harder", numbers up to 8; the daily
+        /// uses 14 x 14). Islands are packed close, many get double bridges and extra links make loops, and harder levels
+        /// always have some 7s and 8s.</summary>
         public Bridges(Rng r, int level = 1)
         {
-            n = new[] { 7, 9, 11 }[Lv.C(level)];
-            int target = new[] { 8, 13, 20 }[Lv.C(level)];
-            while (true)
+            int lv = Lv.C(level);
+            n = new[] { 10, 12, 14 }[lv];
+            int target = new[] { 22, 32, 44 }[lv];
+            int bigWanted = new[] { 1, 2, 3 }[lv];      // islands of 7 or 8 to aim for
+            for (int attempt = 0; ; attempt++)
             {
                 Islands.Clear(); Solution.Clear();
                 var used = new HashSet<int>();       // cells taken by islands or bridges
                 int first = r.Range(n * n); Islands[first] = 0; used.Add(first);
-                for (int tries = 0; Islands.Count < target && tries < 4000; tries++)
+                for (int tries = 0; Islands.Count < target && tries < 6000; tries++)
                 {
                     int from = r.Pick(Islands.Keys.ToList());
                     int dir = r.Range(4), dr = new[] { -1, 1, 0, 0 }[dir], dc = new[] { 0, 0, -1, 1 }[dir];
-                    int len = 2 + r.Range(Math.Max(1, n / 2 - 1));
+                    int len = 2 + r.Range(3);     // 2 to 4 squares: islands sit close together
                     int row = from / n, col = from % n, er = row + dr * len, ec = col + dc * len;
                     if (er < 0 || er >= n || ec < 0 || ec >= n) continue;
                     int to = er * n + ec; bool clear = !used.Contains(to);
@@ -175,17 +180,31 @@ namespace ThinkFuel.Core
                     if (!clear) continue;
                     for (int k = 1; k < len; k++) used.Add((row + dr * k) * n + col + dc * k);
                     used.Add(to); Islands[to] = 0;
-                    Solution[Key(from, to)] = 1 + (r.Next() < .4 ? 1 : 0);
+                    Solution[Key(from, to)] = 1 + (r.Next() < .55 ? 1 : 0);
                 }
-                if (Islands.Count < target - 1) continue;
-                // A few extra bridges between islands that can already see each other, where nothing is in the way.
+                if (Islands.Count < target - 2) continue;
+                // Extra bridges between islands that can already see each other, where nothing is in the way: these
+                // make loops, so there's more than one way to reach an island and the numbers are bigger.
+                foreach (var a in r.Shuffle(Islands.Keys.ToList()))
+                    for (int d = 0; d < 4; d++)
+                    {
+                        int b = Neighbour(a, d); if (b < 0) continue;
+                        long k = Key(a, b);
+                        if (!Solution.ContainsKey(k) && r.Next() < .7 && !Crosses(a, b, Solution, used, true)) { Solution[k] = 1 + (r.Next() < .5 ? 1 : 0); MarkPath(a, b, used); }
+                    }
+                // Big numbers: islands with bridges on all four sides go double all round (8), three sides make 6.
+                int big = 0;
                 foreach (var a in r.Shuffle(Islands.Keys.ToList()))
                 {
-                    int b = Neighbour(a, r.Range(4)); if (b < 0) continue;
-                    long k = Key(a, b);
-                    if (!Solution.ContainsKey(k) && r.Next() < .35 && !Crosses(a, b, Solution, used, true)) { Solution[k] = 1; MarkPath(a, b, used); }
+                    var keys = new List<long>();
+                    for (int d = 0; d < 4; d++) { int b = Neighbour(a, d); if (b >= 0 && Solution.ContainsKey(Key(a, b))) keys.Add(Key(a, b)); }
+                    if (keys.Count < 4 || big >= bigWanted) continue;
+                    foreach (var k in keys) Solution[k] = 2;
+                    big++;
                 }
                 foreach (var kv in Solution) { Islands[A(kv.Key)] += kv.Value; Islands[B(kv.Key)] += kv.Value; }
+                int sevens = Islands.Values.Count(v => v >= 7);
+                if (sevens < bigWanted && attempt < 40) continue;
                 return;
             }
         }

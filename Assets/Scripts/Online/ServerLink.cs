@@ -13,6 +13,7 @@ namespace ThinkFuel.Online
         public string id; public int you; public string opponent_id; public string opponent_name;
         public int[] board; public int turn; public bool your_turn; public int winner; public bool you_won;
         public int last; public int moves; public long created; public long updated; public string result;
+        public bool open;   // waiting for a random opponent to join
         public bool Over { get { return winner != 0; } }
         public bool Draw { get { return winner == 3; } }
     }
@@ -42,7 +43,7 @@ namespace ThinkFuel.Online
     [Serializable] public class ChatImage { public string data; }
     [Serializable] public class InboxMessage { public string id; public int code; public string title; public string text; public long time; public bool read; }
     [Serializable] public class Broadcast { public string id; public string title; public string text; public long created; }
-    [Serializable] public class HeartsSeat { public string name; public bool bot; public int score; public int taken; public int cards; public bool passed; public bool you; }
+    [Serializable] public class HeartsSeat { public string name; public bool bot; public int score; public int taken; public int cards; public bool passed; public bool you; public bool open; }
     [Serializable] public class HeartsPlay { public int seat; public int card; }
     [Serializable] public class HeartsTrick { public HeartsPlay[] cards; public int winner; }
     [Serializable] public class HeartsGame
@@ -50,7 +51,11 @@ namespace ThinkFuel.Online
         public string id; public int you; public HeartsSeat[] seats; public int[] hand; public int[] legal; public string phase;
         public int pass_dir; public int hand_no; public int target; public int turn; public HeartsPlay[] trick; public HeartsTrick last_trick;
         public int[] received; public bool hearts_broken; public bool your_turn; public int[] winners; public long updated;
+        public bool host; public long open_until; public int open_seats;   // phase "waiting": an open game filling with random players
     }
+    [Serializable] public class OpenGame { public string id; public string game; public string host_name; public int host_level; public int seats_open; public long created; }
+    [Serializable] public class OpenGames { public OpenGame[] games; }
+    [Serializable] public class JoinResult { public string game; public string id; }
     [Serializable] public class HeartsSummary { public string id; public string[] others; public int score; public bool your_turn; public string phase; public bool over; public bool won; public int hand_no; public long updated; }
     [Serializable] public class HeartsList { public HeartsSummary[] games; }
     [Serializable] public class Reward { public string id; public int credits; public int fuel; public int vip_days; public string title; public string text; }
@@ -59,7 +64,7 @@ namespace ThinkFuel.Online
     [Serializable] public class AppVersionInfo { public int latest; public int minimum; public string url; public string message; public string invite_url; }
     [Serializable] public class NameResult { public string status; public string name; public string requested; public bool approved; }
 
-    public static class ServerLink
+    public static partial class ServerLink
     {
         // In the editor on the server PC, talk to Nakama directly; everywhere else, go through the tunnel.
 #if UNITY_EDITOR
@@ -230,6 +235,14 @@ namespace ThinkFuel.Online
         public static Task<HeartsGame> HeartsGet(string id) { return Rpc<HeartsGame>("hearts_get", "{\"id\":" + Q(id) + "}"); }
         public static Task<HeartsGame> HeartsPass(string id, int[] cards) { return Rpc<HeartsGame>("hearts_pass", "{\"id\":" + Q(id) + ",\"cards\":[" + string.Join(",", cards) + "]}"); }
         public static Task<HeartsGame> HeartsPlayCard(string id, int card) { return Rpc<HeartsGame>("hearts_play", "{\"id\":" + Q(id) + ",\"card\":" + card + "}"); }
+        public static Task<HeartsGame> HeartsCreateOpen(int target) { return Rpc<HeartsGame>("hearts_create", "{\"open\":true,\"target\":" + target + "}"); }
+        public static Task<HeartsGame> HeartsStart(string id) { return Rpc<HeartsGame>("hearts_start", "{\"id\":" + Q(id) + "}"); }
+
+        // ---- PvP: open games for random opponents ----
+        public static Task<OpenGames> OpenGameList(string game = null) { return Rpc<OpenGames>("pvp_open_list", game == null ? "{}" : "{\"game\":" + Q(game) + "}"); }
+        public static Task<JoinResult> JoinOpenGame(string id) { return Rpc<JoinResult>("pvp_join", "{\"id\":" + Q(id) + "}"); }
+        public static Task<OkResult> CancelOpenGame(string id) { return Rpc<OkResult>("pvp_cancel", "{\"id\":" + Q(id) + "}"); }
+        public static Task<OnlineGame> CreateOpenFourDown() { return Rpc<OnlineGame>("fourdown_create", "{\"open\":true}"); }
         public static Task<OkResult> HeartsLeave(string id) { return Rpc<OkResult>("hearts_leave", "{\"id\":" + Q(id) + "}"); }
 
         // ---- Inbox: messages and broadcasts from Think Fuel ----
@@ -274,7 +287,9 @@ namespace ThinkFuel.Online
             try
             {
                 await Fresh();
+                if (Debug.isDebugBuild) Debug.Log("[server] -> " + id);
                 var res = await client.RpcAsync(session, id, json ?? "{}");
+                if (Debug.isDebugBuild) Debug.Log("[server] <- " + id + " " + (res.Payload ?? "").Length + " bytes");
                 LastError = null;
                 return JsonUtility.FromJson<T>(res.Payload);
             }

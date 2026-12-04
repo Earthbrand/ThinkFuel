@@ -110,6 +110,43 @@ namespace ThinkFuel.Core
             return false;
         }
 
+        /// <summary>Drag and drop: moves the card (and any cards on top of it in a column) to the named place.
+        /// from: Waste (which ignored), Column (which, index), Foundation (which = suit). to: Column (dest) or Foundation.</summary>
+        public bool Move(Pile from, int which, int index, Pile to, int dest)
+        {
+            Card c; int n = 1;
+            if (from == Pile.Waste) { if (Waste.Count == 0) return false; c = Waste[Waste.Count - 1]; }
+            else if (from == Pile.Column)
+            {
+                var col = Columns[which];
+                if (index < Hidden[which] || index >= col.Count) return false;
+                c = col[index]; n = col.Count - index;
+            }
+            else if (from == Pile.Foundation) { if (Foundations[which] == 0) return false; c = new Card { Rank = Foundations[which], Suit = which }; }
+            else return false;
+            if (to == Pile.Foundation)
+            {
+                if (n != 1 || from == Pile.Foundation || !ToFoundationOk(c)) return false;
+                Snapshot(); TakeFrom(from, which, index); Foundations[c.Suit] = c.Rank; Moves++; return true;
+            }
+            if (to == Pile.Column)
+            {
+                if (dest < 0 || dest >= 7 || (from == Pile.Column && dest == which) || !CanStack(c, dest)) return false;
+                Snapshot();
+                var run = from == Pile.Column ? Columns[which].GetRange(index, n) : new List<Card> { c };
+                TakeFrom(from, which, index);
+                Columns[dest].AddRange(run); Moves++; return true;
+            }
+            return false;
+        }
+
+        void TakeFrom(Pile from, int which, int index)
+        {
+            if (from == Pile.Waste) Waste.RemoveAt(Waste.Count - 1);
+            else if (from == Pile.Foundation) Foundations[which]--;
+            else { var col = Columns[which]; col.RemoveRange(index, col.Count - index); Flip(which); }
+        }
+
         /// <summary>A column the card can go on: a non-empty one first, then an empty one (kings).</summary>
         int BestColumn(Card c, int from)
         {
@@ -223,6 +260,49 @@ namespace ThinkFuel.Core
                 return false;
             }
             return false;
+        }
+
+        /// <summary>Drag and drop: from FreeCell (which) or Column (which, index; must be an ordered run) to a Column (dest),
+        /// a FreeCell (dest) or the Foundation.</summary>
+        public bool Move(Pile from, int which, int index, Pile to, int dest)
+        {
+            Card c; int n = 1;
+            if (from == Pile.FreeCell) { if (Cells[which] == null) return false; c = Cells[which].Value; }
+            else if (from == Pile.Column)
+            {
+                var col = Columns[which];
+                if (index < 0 || index >= col.Count || !IsRun(which, index)) return false;
+                c = col[index]; n = col.Count - index;
+            }
+            else return false;
+            if (to == Pile.Foundation)
+            {
+                if (n != 1 || !ToFoundationOk(c)) return false;
+                Snapshot(); Take(from, which, index); Foundations[c.Suit] = c.Rank; Moves++; return true;
+            }
+            if (to == Pile.FreeCell)
+            {
+                if (n != 1 || dest < 0 || dest >= 4 || Cells[dest] != null) return false;
+                Snapshot(); Take(from, which, index); Cells[dest] = c; Moves++; return true;
+            }
+            if (to == Pile.Column)
+            {
+                if (dest < 0 || dest >= 8 || (from == Pile.Column && dest == which)) return false;
+                var d = Columns[dest];
+                if (d.Count > 0 && !Deck.Stacks(c, d[d.Count - 1])) return false;
+                if (n > MaxRun(dest)) return false;
+                Snapshot();
+                var run = from == Pile.Column ? Columns[which].GetRange(index, n) : new List<Card> { c };
+                Take(from, which, index);
+                d.AddRange(run); Moves++; return true;
+            }
+            return false;
+        }
+
+        void Take(Pile from, int which, int index)
+        {
+            if (from == Pile.FreeCell) Cells[which] = null;
+            else Columns[which].RemoveRange(index, Columns[which].Count - index);
         }
 
         int BestColumn(Card c, int from, int runLength)

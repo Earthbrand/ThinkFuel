@@ -209,7 +209,7 @@ namespace ThinkFuel.UI
             K.Raw(bg.transform, "Grunge", Theme.Grunge, new Color(1, 1, 1, .35f));
             // Same order as the home tiles.
             var tabs = new[] { "home", "daily", "cards", "puzzles", "words", "friends" };
-            var names = new[] { "HOME", "DAILY", "CARDS", "PUZZLES", "WORDS", "FRIENDS" };
+            var names = new[] { "HOME", "DAILY", "CARDS", "PUZZLES", "WORDS", "PVP" };
             var colors = new[] { Theme.Pow, Theme.Daily, Theme.Cards, Theme.Puzzles, Theme.Words, Theme.Friends };
             int n = tabs.Length;
             for (int k = 0; k < n; k++)
@@ -231,7 +231,7 @@ namespace ThinkFuel.UI
                 case "daily": Show(DailyList, tab); break;
                 case "cards": Show(CardsList, tab); break;
                 case "puzzles": Show(PuzzleList, tab); break;
-                case "friends": Show(FriendsList, tab); break;
+                case "friends": Show(PvpScreen, tab); break;
                 case "words": Show(WordsList, tab); break;
                 default: Show(Home, "home"); break;
             }
@@ -241,7 +241,7 @@ namespace ThinkFuel.UI
         /// <summary>Clears the content area and builds a screen. tab = which nav button is lit.</summary>
         void Show(Action build, string tab)
         {
-            CloseMenu(); playing = null; golf = null; four = null; onlineGame = null; timerRunning = false;
+            CloseMenu(); playing = null; golf = null; four = null; onlineGame = null; timerRunning = false; racing = null;
             if (tab != null) currentTab = tab;
             currentScreen = build;
             K.Clear(content);
@@ -283,18 +283,18 @@ namespace ThinkFuel.UI
 
             // The five section tiles: two rows of two, then Challenge a Friend across the bottom.
             var tiles = K.Rect(area, "Tiles"); K.Place(tiles, 0, .14f, 1, .585f);
-            Tile(tiles, 0, 2 / 3f, .5f, 1, "DAILY CHALLENGES", (holidayToday != null ? holidayToday.SearchTheme + " PUZZLES \u00b7 " : "") + done + "/5 DONE TODAY", Theme.Daily, () => Show(DailyList, "daily"));
+            Tile(tiles, 0, 2 / 3f, .5f, 1, "DAILY CHALLENGES", (holidayToday != null ? holidayToday.SearchTheme + " PUZZLES \u00b7 " : "") + done + "/" + Daily.Count + " DONE TODAY", Theme.Daily, () => Show(DailyList, "daily"));
             Tile(tiles, .5f, 2 / 3f, 1, 1, "CARD GAMES", "GOLF, KLONDIKE, FREECELL", Theme.Cards, () => Show(CardsList, "cards"));
             Tile(tiles, 0, 1 / 3f, .5f, 2 / 3f, "PUZZLE GAMES", "8 PUZZLES · PACKS · LEADERBOARD", Theme.Puzzles, () => Show(PuzzleList, "puzzles"));
-            Tile(tiles, .5f, 1 / 3f, 1, 2 / 3f, "WORD GAMES", "SEARCH, FIVE LETTERS, HIVE", Theme.Words, () => Show(WordsList, "words"));
+            Tile(tiles, .5f, 1 / 3f, 1, 2 / 3f, "WORD GAMES", "SEARCH, CROSSWORD, SCRAMBLE", Theme.Words, () => Show(WordsList, "words"));
             int waiting = OnlineYourTurnCount();
             int unread = UnreadTotal(), asks = IncomingCount();
-            waiting += HeartsYourTurns();
+            waiting = PvpYourTurns();
             string fsub = !ServerLink.Online ? "FOUR DOWN, PRACTICE"
-                : unread > 0 ? unread + " NEW MESSAGE" + (unread == 1 ? "" : "S") + (waiting > 0 ? " · " + waiting + " YOUR TURN" : "")
-                : asks > 0 ? asks + " FRIEND REQUEST" + (asks == 1 ? "" : "S")
-                : waiting + " GAME" + (waiting == 1 ? "" : "S") + " WAITING ON YOU";
-            Tile(tiles, 0, 0, 1, 1 / 3f, "FRIENDS", fsub, Theme.Friends, () => GoTab("friends"));
+                : waiting > 0 ? waiting + " GAME" + (waiting == 1 ? "" : "S") + " WAITING ON YOU"
+                : unread > 0 ? unread + " NEW MESSAGE" + (unread == 1 ? "" : "S")
+                : "FRIENDS OR RANDOM · CHESS, CHECKERS, RACES...";
+            Tile(tiles, 0, 0, 1, 1 / 3f, "PVP", fsub, Theme.Friends, () => GoTab("friends"));
 
             var row = K.Rect(area, "YourTurn"); K.Place(row, 0, 0, 1, .12f);
             var next = FirstYourTurn();
@@ -304,7 +304,7 @@ namespace ThinkFuel.UI
                 ListRow(row, nm.Substring(0, 1).ToUpperInvariant(), ("YOUR TURN VS. " + nm).ToUpperInvariant(), "Four Down \u00b7 " + Ago(next.updated), "PLAY", Theme.Friends, () => OpenOnlineFour(next));
             }
             else if (ServerLink.Online)
-                ListRow(row, "+", "INVITE A FRIEND", "Send a code and play Four Down", "GO", Theme.Friends, () => Show(FriendsList, "friends"));
+                ListRow(row, "+", "INVITE A FRIEND", "Send a code and play them", "GO", Theme.Friends, () => { friendsTab = "add"; Show(FriendsList, ""); });
             else
                 ListRow(row, "C", "PRACTICE VS. COMPUTER", "Four Down \u00b7 record " + P.SarahWins + "\u2013" + P.SarahLosses, "PLAY", Theme.Friends, StartFourDown);
         }
@@ -417,7 +417,7 @@ namespace ThinkFuel.UI
             K.Button(shield, CloseMenu);
             var box = K.Rect(shield, "Menu");
             box.anchorMin = box.anchorMax = new Vector2(1, 1); box.pivot = new Vector2(1, 1);
-            const float menuH = 382, headPx = 72;
+            const float menuH = 434, headPx = 72;
             box.sizeDelta = new Vector2(250, menuH);
             var sa = Screen.safeArea; float topInset = (Screen.height - sa.yMax) / Screen.height * 844f;
             box.anchoredPosition = new Vector2(-10, -(HeaderH + 6 + topInset));
@@ -432,9 +432,12 @@ namespace ThinkFuel.UI
             K.Button(av, OpenPictureDialog); // tap the picture to change it
             var name = K.Label(head, (string.IsNullOrEmpty(P.PlayerName) ? "YOUR ACCOUNT" : P.PlayerName.ToUpperInvariant()) + "\nLevel " + P.Level, Theme.Display, 20, Theme.Ink, TextAnchor.MiddleLeft, true);
             name.rectTransform.offsetMin = new Vector2(66, 0);
-            var items = new[] { "CHANGE HERO", ServerLink.AppleLinked ? "ACCOUNT \u00b7 SAVED TO CLOUD" : "SIGN IN TO SAVE PROGRESS", InboxUnread() > 0 ? "MESSAGES (" + InboxUnread() + " NEW)" : "MESSAGES", "REMOVE ADS", "SETTINGS", "HELP" };
+            int asks = IncomingCount(), unreadMsgs = UnreadTotal();
+            string friendsItem = "FRIENDS" + (asks > 0 ? " (" + asks + " NEW)" : unreadMsgs > 0 ? " (" + unreadMsgs + " MSG)" : "");
+            var items = new[] { "CHANGE HERO", friendsItem, ServerLink.AppleLinked ? "ACCOUNT \u00b7 SAVED TO CLOUD" : "SIGN IN TO SAVE PROGRESS", InboxUnread() > 0 ? "MESSAGES (" + InboxUnread() + " NEW)" : "MESSAGES", "REMOVE ADS", "SETTINGS", "HELP" };
             Action[] acts = {
                 () => Show(HeroPicker, ""),
+                () => { CloseMenu(); friendsTab = "friends"; Show(FriendsList, ""); },
                 OpenAccountDialog,
                 () => { CloseMenu(); Show(InboxScreen, ""); },
                 () => { CloseMenu(); Toast("Remove ads: in-app purchase goes here"); },
@@ -445,7 +448,7 @@ namespace ThinkFuel.UI
             {
                 // No store yet: leave Remove Ads out of the menu.
                 items = items.Where(x => x != "REMOVE ADS").ToArray();
-                acts = new[] { acts[0], acts[1], acts[2], acts[4], acts[5] };
+                acts = new[] { acts[0], acts[1], acts[2], acts[3], acts[5], acts[6] };
             }
             for (int k = 0; k < items.Length; k++)
             {

@@ -29,7 +29,6 @@ namespace ThinkFuel.Core
         public int Day;              // day number within the event (0 = first), used to rotate content
         public string SearchTheme; public string[] SearchWords;
         public string[] Five;        // Five Letters answers, in order of the days
-        public string[] Pangrams;    // Word Hive words with exactly 7 different letters
         public string[][] Pictures;  // Pixel Pop pictures, 5 x 5
 
         /// <summary>The holiday version of a daily puzzle type, or null to use the normal one.</summary>
@@ -46,14 +45,9 @@ namespace ThinkFuel.Core
                     var fives = Five.Where(w => w.Length == 5 && WordData.Valid5.Contains(w)).ToList();
                     if (fives.Count == 0) return null;
                     return new FiveLetters(fives[Day % fives.Count], 1);
-                case "hive":
-                    if (!WordData.Loaded || Pangrams == null) return null;
-                    for (int k = 0; k < Pangrams.Length; k++)
-                    {
-                        var h = WordHive.Themed(r, 1, Pangrams[(Day + k) % Pangrams.Length]);
-                        if (h != null) return h;
-                    }
-                    return null;
+                case "scramble":
+                    if (!WordData.Loaded || SearchWords == null) return null;
+                    return Scramble.Themed(r, 1, SearchTheme, SearchWords);
                 case "pixel":
                     if (Pictures == null || Pictures.Length == 0) return null;
                     return new PixelPop(Pictures[Day % Pictures.Length]);
@@ -79,8 +73,6 @@ namespace ThinkFuel.Core
 
         static readonly string[] ChristmasFive = { "MERRY", "CAROL", "JOLLY", "HOLLY", "ANGEL", "FROST", "CHEER", "COCOA", "CANDY", "FEAST", "PEACE", "SNOWY", "ICING", "SCARF" };
         static readonly string[] NewYearFive = { "PARTY", "TOAST", "CHEER", "CLOCK", "DANCE", "HAPPY", "START" };
-        static readonly string[] ChristmasHive = { "CHIMNEY", "HOLIDAY", "ANGELIC", "TWINKLE", "CHEERFUL" };
-        static readonly string[] NewYearHive = { "MIDNIGHT", "COUNTDOWN", "CONFETTI" };
 
         static readonly string[][] ChristmasPictures = {
             new[] { "..#..", ".###.", "#####", "..#..", ".###." },   // tree
@@ -117,11 +109,6 @@ namespace ThinkFuel.Core
         static readonly string[] EasterFive = { "BUNNY", "CHICK", "TULIP", "BLOOM", "GRASS", "SWEET" };
         static readonly string[] VictoriaFive = { "CANOE", "LAKES", "PATIO", "GRILL", "QUEEN", "BEACH" };
         static readonly string[] MemorialFive = { "HONOR", "BRAVE", "PEACE", "FLAGS", "UNITY" };
-        static readonly string[] MlkHive = { "COURAGE", "HOPEFUL", "MARCHED" };
-        static readonly string[] FamilyHive = { "BLANKET", "HOLIDAY", "THAWING" };
-        static readonly string[] EasterHive = { "HATCHING", "JELLYBEAN", "BLOOMING" };
-        static readonly string[] VictoriaHive = { "PADDLING", "FIREWORK", "CAMPING", "DOCKING" };
-        static readonly string[] MemorialHive = { "MEMORIAL", "COURAGE", "DEVOTION", "LIBERTY" };
 
         static readonly string[][] HeartPictures = {
             new[] { ".#.#.", "#####", "#####", ".###.", "..#.." },   // heart
@@ -174,41 +161,41 @@ namespace ThinkFuel.Core
                 int day = (d - monday).Days;
                 if (d.Month == 12 && d.Day == 26)
                     return new Holiday { Key = "boxingday", Name = "BOXING DAY", Tagline = "Leftovers, hockey and a puzzle on the couch.", Colour = "1f6f8b", Day = day,
-                        SearchTheme = "BOXING DAY", SearchWords = BoxingDayWords, Five = ChristmasFive, Pangrams = ChristmasHive, Pictures = ChristmasPictures };
+                        SearchTheme = "BOXING DAY", SearchWords = BoxingDayWords, Five = ChristmasFive , Pictures = ChristmasPictures };
                 string name = d.Month == 12 && d.Day == 24 ? "CHRISTMAS EVE" : d.Month == 12 && d.Day == 25 ? "CHRISTMAS DAY" : "CHRISTMAS WEEK";
                 string line = d.Month == 12 && d.Day == 25 ? "Merry Christmas! Today's puzzles are a gift from us."
                     : d.Month == 12 && d.Day == 24 ? "The sleigh's loaded. Fill your tank before midnight."
                     : "Festive puzzles every day this week.";
                 return new Holiday { Key = "christmas", Name = name, Tagline = line, Colour = "b3202a", Day = day,
-                    SearchTheme = "CHRISTMAS", SearchWords = ChristmasWords, Five = ChristmasFive, Pangrams = ChristmasHive, Pictures = ChristmasPictures };
+                    SearchTheme = "CHRISTMAS", SearchWords = ChristmasWords, Five = ChristmasFive , Pictures = ChristmasPictures };
             }
             if (d.Month == 1 && d.Day == 1)
                 return new Holiday { Key = "newyear", Name = "NEW YEAR'S DAY", Tagline = "Happy New Year! Start " + d.Year + " with a full tank.", Colour = "c9a227", Day = 0,
-                    SearchTheme = "NEW YEAR", SearchWords = NewYearWords, Five = NewYearFive, Pangrams = NewYearHive, Pictures = NewYearPictures };
+                    SearchTheme = "NEW YEAR", SearchWords = NewYearWords, Five = NewYearFive , Pictures = NewYearPictures };
             if (d == NthMonday(d.Year, 1, 3))
                 return new Holiday { Key = "mlk", Name = "MARTIN LUTHER KING JR. DAY", Tagline = "Dream big. Today's puzzles celebrate hope, courage and service.", Colour = "6b4fa0", Day = 0,
-                    SearchTheme = "DREAM", SearchWords = MlkWords, Five = MlkFive, Pangrams = MlkHive, Pictures = DovePictures };
+                    SearchTheme = "DREAM", SearchWords = MlkWords, Five = MlkFive , Pictures = DovePictures };
             if (d == NthMonday(d.Year, 2, 3))
                 return new Holiday { Key = "family", Name = "FAMILY DAY", Tagline = "Family Day, Louis Riel Day, Islander Day, Heritage Day and Presidents' Day: puzzles for the long weekend.", Colour = "c25a1c", Day = 0,
-                    SearchTheme = "FAMILY DAY", SearchWords = FamilyWords, Five = FamilyFive, Pangrams = FamilyHive, Pictures = HeartPictures };
+                    SearchTheme = "FAMILY DAY", SearchWords = FamilyWords, Five = FamilyFive , Pictures = HeartPictures };
             var easter = EasterSunday(d.Year);
             if (d >= easter.AddDays(-2) && d <= easter.AddDays(1))
             {
                 int day = (d - easter.AddDays(-2)).Days;
                 string name = new[] { "GOOD FRIDAY", "EASTER WEEKEND", "EASTER SUNDAY", "EASTER MONDAY" }[day];
                 return new Holiday { Key = "easter", Name = name, Tagline = "Spring is here. Hunt down today's puzzles.", Colour = "3f8f5a", Day = day,
-                    SearchTheme = "EASTER", SearchWords = EasterWords, Five = EasterFive, Pangrams = EasterHive, Pictures = EasterPictures };
+                    SearchTheme = "EASTER", SearchWords = EasterWords, Five = EasterFive , Pictures = EasterPictures };
             }
             var may25 = new DateTime(d.Year, 5, 25);
             var victoria = may25.AddDays(-(((int)may25.DayOfWeek + 6) % 7 == 0 ? 7 : ((int)may25.DayOfWeek + 6) % 7));
             if (d == victoria)
                 return new Holiday { Key = "victoria", Name = "VICTORIA DAY", Tagline = "May two-four: open the cottage, light the fire, fill your tank.", Colour = "1f6f8b", Day = 0,
-                    SearchTheme = "MAY LONG WEEKEND", SearchWords = VictoriaWords, Five = VictoriaFive, Pangrams = VictoriaHive, Pictures = VictoriaPictures };
+                    SearchTheme = "MAY LONG WEEKEND", SearchWords = VictoriaWords, Five = VictoriaFive , Pictures = VictoriaPictures };
             var lastMay = new DateTime(d.Year, 5, 31);
             while (lastMay.DayOfWeek != DayOfWeek.Monday) lastMay = lastMay.AddDays(-1);
             if (d == lastMay)
                 return new Holiday { Key = "memorial", Name = "MEMORIAL DAY", Tagline = "Remembering those who served.", Colour = "2b3f7a", Day = 0,
-                    SearchTheme = "MEMORIAL DAY", SearchWords = MemorialWords, Five = MemorialFive, Pangrams = MemorialHive, Pictures = MemorialPictures };
+                    SearchTheme = "MEMORIAL DAY", SearchWords = MemorialWords, Five = MemorialFive , Pictures = MemorialPictures };
             return null;
         }
     }

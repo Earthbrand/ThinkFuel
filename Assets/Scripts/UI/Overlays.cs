@@ -108,7 +108,7 @@ namespace ThinkFuel.UI
         GameObject toast;
         void Toast(string message)
         {
-            if (toast != null) Destroy(toast);
+            if (toast != null) { if (Application.isPlaying) Destroy(toast); else DestroyImmediate(toast); }
             var rt = K.Rect(overlay, "Toast");
             rt.anchorMin = new Vector2(.06f, 0); rt.anchorMax = new Vector2(.94f, 0); rt.pivot = new Vector2(.5f, 0);
             rt.sizeDelta = new Vector2(0, 54); rt.anchoredPosition = new Vector2(0, BannerH + NavH + 24 + Screen.safeArea.yMin / Screen.height * 844f);

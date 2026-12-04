@@ -19,7 +19,7 @@ namespace ThinkFuel.UI
         static readonly Color[] FoundColours = { Theme.Hex("2f7d6d"), Theme.Hex("8d3b72"), Theme.Hex("3c5fa8"), Theme.Hex("a5561e"),
                                                  Theme.Hex("6a7d22"), Theme.Hex("7b3fa6"), Theme.Hex("a8333b"), Theme.Hex("2c7ea8") };
 
-        static bool IsWordGame(IPuzzle p) { return p is WordSearch || p is FiveLetters || p is WordHive || p is Crossword; }
+        static bool IsWordGame(IPuzzle p) { return p is WordSearch || p is FiveLetters || p is WordHive || p is Crossword || p is Scramble || p is FourGroups; }
 
         // ================= Word Search =================
         void DrawSearch(WordSearch s)
@@ -231,6 +231,8 @@ namespace ThinkFuel.UI
                 }
                 return;
             }
+            var sc = playing as Scramble;
+            if (sc != null) { ScrambleKeys(sc); return; }
             var cw = playing as Crossword;
             if (cw != null)
             {

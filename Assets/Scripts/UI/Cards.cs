@@ -2,6 +2,7 @@
 // legal place: a foundation first, then a column, and in FreeCell a free cell if nothing else fits.
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using ThinkFuel.Core;
 using UnityEngine;
 using UnityEngine.UI;
@@ -38,19 +39,24 @@ namespace ThinkFuel.UI
         RectTransform CardBack(float x0, float yTop, float w, float h)
         {
             var rt = Box("Back", x0, yTop, x0 + w, yTop + h);
-            var sh = K.Img(rt, "Shadow", Color.black); sh.rectTransform.offsetMin = new Vector2(1.5f, -1.5f); sh.rectTransform.offsetMax = new Vector2(1.5f, -1.5f); sh.raycastTarget = false;
-            var edge = K.Img(rt, "Edge", Theme.Hex("efe6d2")); edge.raycastTarget = false;
-            var face = K.Img(rt, "Face", BackColour); K.Place(face.rectTransform, 0, 0, 1, 1, 2); face.raycastTarget = false;
-            var g = K.Raw(face.transform, "Grunge", Theme.Grunge, new Color(1, 1, 1, .35f));
+            var sh = RoundImg(rt, "Shadow", new Color(0, 0, 0, .55f)); sh.rectTransform.offsetMin = new Vector2(1.5f, -2.5f); sh.rectTransform.offsetMax = new Vector2(1.5f, -2.5f); sh.raycastTarget = false;
+            var edge = RoundImg(rt, "Edge", Theme.Hex("f4ecd8")); edge.raycastTarget = false;
+            var face = RoundImg(rt, "Face", BackColour, 3); K.Place(face.rectTransform, 0, 0, 1, 1, 2.5f); face.raycastTarget = false;
+            var lat = K.Raw(face.transform, "Lattice", Shapes.Lattice(), new Color(1, 1, 1, .22f)); K.Place(lat.rectTransform, 0, 0, 1, 1, 3);
+            lat.uvRect = new UnityEngine.Rect(0, 0, 2.5f, 3.5f); lat.raycastTarget = false;
+            var g = K.Raw(face.transform, "Grunge", Theme.Grunge, new Color(1, 1, 1, .25f)); g.raycastTarget = false;
+            var line = RoundImg(face.transform, "Line", new Color(1, 1, 1, .35f), 2); K.Place(line.rectTransform, 0, 0, 1, 1, 3); line.raycastTarget = false;
+            var inner = RoundImg(line.transform, "Inner", Color.clear, 2); K.Place(inner.rectTransform, 0, 0, 1, 1, 1);
+            line.fillCenter = false;
             return rt;
         }
 
         void EmptySlot(float x0, float yTop, float w, float h, string mark, Action onTap)
         {
             var rt = Box("Slot", x0, yTop, x0 + w, yTop + h);
-            var i = K.Img(rt, "Fill", new Color(1, 1, 1, .07f));
-            var o = K.Img(rt, "Edge", new Color(1, 1, 1, .18f)); K.Place(o.rectTransform, 0, 0, 1, 1); o.raycastTarget = false;
-            var inner = K.Img(rt, "In", Theme.Hex("12161a")); K.Place(inner.rectTransform, 0, 0, 1, 1, 1.5f); inner.raycastTarget = false;
+            var i = RoundImg(rt, "Fill", new Color(1, 1, 1, .07f));
+            var o = RoundImg(rt, "Edge", new Color(1, 1, 1, .22f)); K.Place(o.rectTransform, 0, 0, 1, 1); o.raycastTarget = false;
+            var inner = RoundImg(rt, "In", Theme.Hex("12161a")); K.Place(inner.rectTransform, 0, 0, 1, 1, 1.5f); inner.raycastTarget = false;
             if (!string.IsNullOrEmpty(mark))
             {
                 bool suit = Array.IndexOf(SuitMarks, mark) >= 0;
@@ -132,7 +138,8 @@ namespace ThinkFuel.UI
             if (k.Waste.Count > 0)
             {
                 var top = k.Waste[k.Waste.Count - 1];
-                CardAt(top, X(1), .01f, w, h, false, () => CardMoved(k.Tap(Pile.Waste, 0), "That card has nowhere to go yet"));
+                var wr = CardAt(top, X(1), .01f, w, h, false, null);
+                Draggable(new List<RectTransform> { wr }, at => KlondikeDrop(Pile.Waste, 0, 0, at, X, w, h));
             }
             for (int s = 0; s < 4; s++)
             {
@@ -146,6 +153,7 @@ namespace ThinkFuel.UI
             {
                 var col = k.Columns[c]; int cc = c;
                 if (col.Count == 0) { EmptySlot(X(c), y0, w, h, "K", null); continue; }
+                var rects = new List<RectTransform>();
                 int hidden = k.Hidden[c], up = col.Count - hidden;
                 float hs = h * .22f, us = h * .42f;
                 float need = hidden * hs + (up - 1) * us + h;
@@ -155,13 +163,65 @@ namespace ThinkFuel.UI
                 {
                     int ii = i;
                     if (i < hidden) { CardBack(X(c), y, w, h); y += hs; continue; }
-                    CardAt(col[i], X(c), y, w, h, false, () => CardMoved(k.Tap(Pile.Column, cc, ii), "That card has nowhere to go yet"));
+                    rects.Add(CardAt(col[i], X(c), y, w, h, false, null));
                     y += us;
                 }
+                for (int i = 0; i < rects.Count; i++)
+                {
+                    int idx = hidden + i;
+                    Draggable(rects.GetRange(i, rects.Count - i), at => KlondikeDrop(Pile.Column, cc, idx, at, X, w, h));
+                }
             }
-            if (cardStatus != null) cardStatus.text = "Moves " + k.Moves + " · tap a card to move it · tap the deck to turn a card";
+            if (cardStatus != null) cardStatus.text = "Moves " + k.Moves + " · drag cards to move them · tap the deck to turn a card";
             if (cardBar != null)
                 CardButtons(cardBar, k.Undo, () => StartKlondike(DateTime.Now.Ticks), k.CanAutoFinish, () => StartCoroutine(AutoFinish()));
+        }
+
+        // ---------- drag and drop (Mike, Dec 2: no tap-to-move) ----------
+        void Draggable(List<RectTransform> run, Func<Vector2, bool> drop)
+        {
+            var top = run[0];
+            var hit = top.GetComponent<Image>(); if (hit == null) { hit = top.gameObject.AddComponent<Image>(); hit.color = new Color(0, 0, 0, 0); }
+            var d = top.gameObject.AddComponent<CardDrag>(); d.board = board; d.run = run; d.onDrop = drop;
+        }
+
+        /// <summary>Which column a drop lands on (by the card's centre), or -1.</summary>
+        static int DropColumn(Vector2 at, Func<int, float> X, float w, int columns)
+        {
+            int best = -1; float bestD = w * .9f;
+            for (int c = 0; c < columns; c++) { float d = Mathf.Abs(at.x - (X(c) + w / 2)); if (d < bestD) { bestD = d; best = c; } }
+            return best;
+        }
+
+        bool KlondikeDrop(Pile from, int which, int index, Vector2 at, Func<int, float> X, float w, float h)
+        {
+            var k = klondike; if (k == null) return false;
+            int col = DropColumn(at, X, w, 7);
+            if (col < 0) return false;
+            bool moved;
+            if (at.y < .01f + h + .015f) moved = col >= 3 && k.Move(from, which, index, Pile.Foundation, 0);   // top row: foundations
+            else moved = k.Move(from, which, index, Pile.Column, col);
+            if (!moved) { Sfx.Play("error"); return false; }
+            CardMoved(true, null);
+            return true;
+        }
+
+        bool FreeCellDrop(Pile from, int which, int index, Vector2 at, Func<int, float> X, float w, float h)
+        {
+            var f = freecell; if (f == null) return false;
+            int col = DropColumn(at, X, w, 8);
+            if (col < 0) return false;
+            bool moved;
+            if (at.y < .01f + h + .015f) moved = col < 4 ? f.Move(from, which, index, Pile.FreeCell, col) : f.Move(from, which, index, Pile.Foundation, 0);
+            else moved = f.Move(from, which, index, Pile.Column, col);
+            if (!moved)
+            {
+                Sfx.Play("error");
+                if (from == Pile.Column && f.Columns[which].Count - index > f.MaxRun(col)) Toast("Not enough free cells to move that many cards");
+                return false;
+            }
+            CardMoved(true, null);
+            return true;
         }
 
         // ---------- FreeCell ----------
@@ -187,7 +247,11 @@ namespace ThinkFuel.UI
             {
                 int ii = i;
                 if (f.Cells[i] == null) EmptySlot(X(i), .01f, w, h, "", null);
-                else CardAt(f.Cells[i].Value, X(i), .01f, w, h, false, () => CardMoved(f.Tap(Pile.FreeCell, ii), "That card has nowhere to go yet"));
+                else
+                {
+                    var cr = CardAt(f.Cells[i].Value, X(i), .01f, w, h, false, null);
+                    Draggable(new List<RectTransform> { cr }, at => FreeCellDrop(Pile.FreeCell, ii, 0, at, X, w, h));
+                }
             }
             for (int s = 0; s < 4; s++)
             {
@@ -201,15 +265,17 @@ namespace ThinkFuel.UI
                 if (col.Count == 0) { EmptySlot(X(c), y0, w, h, "", null); continue; }
                 float us = h * .44f;
                 if ((col.Count - 1) * us + h > room) us = (room - h) / (col.Count - 1);
+                var rects = new List<RectTransform>();
+                for (int i = 0; i < col.Count; i++) rects.Add(CardAt(col[i], X(c), y0 + i * us, w, h, false, null));
                 for (int i = 0; i < col.Count; i++)
                 {
                     int ii = i;
-                    CardAt(col[i], X(c), y0 + i * us, w, h, false, () =>
-                        CardMoved(f.Tap(Pile.Column, cc, ii), f.IsRun(cc, ii) ? "No room to move " + (col.Count - ii == 1 ? "that card" : "those cards") + " there" : "Only an ordered run can move together"));
+                    if (!f.IsRun(cc, ii)) continue;   // only an ordered run can be picked up
+                    Draggable(rects.GetRange(i, rects.Count - i), at => FreeCellDrop(Pile.Column, cc, ii, at, X, w, h));
                 }
             }
             int free = 0; foreach (var cell in f.Cells) if (cell == null) free++;
-            if (cardStatus != null) cardStatus.text = "Moves " + f.Moves + " · free cells " + free + " · tap a card to move it";
+            if (cardStatus != null) cardStatus.text = "Moves " + f.Moves + " · free cells " + free + " · drag cards to move them";
             if (cardBar != null)
                 CardButtons(cardBar, f.Undo, () => StartFreeCell(DateTime.Now.Ticks), f.CanAutoFinish, () => StartCoroutine(AutoFinish()));
         }
@@ -300,19 +366,9 @@ namespace ThinkFuel.UI
             Titled("Card Games", "Classic solo card games, any time · a new daily deal every day", Theme.Cards, out body);
             var list = ScrollList(body);
             RectTransform row = null;
-            for (int k = 0; k <= CardGames.Length; k++)
+            // Hearts lives under Friends (it needs other players), not here (Mike, Dec 2 2026).
+            for (int k = 0; k < CardGames.Length; k++)
             {
-                if (k == CardGames.Length)
-                {
-                    // Hearts with friends: its own lobby rather than a daily/random deal.
-                    int hc = k % 3;
-                    if (hc == 0) row = Row(list, TileRowHeight);
-                    var hcell = K.Rect(row, "Hearts"); K.Place(hcell, hc / 3f, 0, (hc + 1) / 3f, 1);
-                    hcell.offsetMin = new Vector2(hc == 0 ? 0 : 5, 0); hcell.offsetMax = new Vector2(hc == 2 ? 0 : -5, 0);
-                    int turns = HeartsYourTurns();
-                    GameTile(hcell, "hearts", "Hearts", turns > 0 ? turns + " YOUR TURN" : "WITH FRIENDS", Theme.Cards, false, () => { heartsGames = null; Show(HeartsLobby, "cards"); });
-                    break;
-                }
                 int kk = k, c = k % 3;
                 if (c == 0) row = Row(list, TileRowHeight);
                 var cell = K.Rect(row, "Tile"); K.Place(cell, c / 3f, 0, (c + 1) / 3f, 1);

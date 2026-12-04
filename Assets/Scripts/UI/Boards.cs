@@ -29,17 +29,19 @@ namespace ThinkFuel.UI
         {
             Show(() =>
             {
+                racing = raceNext; raceNext = null;
                 playing = p; playingDaily = daily; playingIndex = index; startTime = Time.time; timerRunning = true;
                 playingPackGame = packGame; playingPack = pack;
                 hinted.Clear(); wrong.Clear(); wordSel = -1; wordEnd = -1;
                 bool word = IsWordGame(p);
-                playingTab = daily ? "daily" : word ? "words" : "puzzles";
-                var accent = daily ? Theme.Daily : word ? Theme.Words : Theme.Puzzles;
+                playingTab = racing != null ? "friends" : daily ? "daily" : word ? "words" : "puzzles";
+                var accent = racing != null ? Theme.Friends : daily ? Theme.Daily : word ? Theme.Words : Theme.Puzzles;
+                if (racing != null) { startTime = Time.time - racing.elapsed / 1000f; raceHints = 0; }
                 var area = K.Rect(content, "Puzzle"); K.Place(area, 0, 0, 1, 1, 12);
                 var head = K.Strip(K.Rect(area, "Head"), true, 52);
                 var back = K.Rect(head, "Back"); back.anchorMin = new Vector2(0, 0); back.anchorMax = new Vector2(0, 1); back.pivot = new Vector2(0, .5f); back.sizeDelta = new Vector2(48, -4);
                 K.TextButton(back, "‹", Theme.News, Theme.Hex("141414"), LeavePuzzle, 30);
-                string heading = packGame != null ? p.Name.ToUpperInvariant() + " · " + Lv.Names[Packs.LevelOf(index)].ToUpperInvariant() + " " + (index % 3 + 1) : p.Name.ToUpperInvariant();
+                string heading = racing != null ? "RACE · " + p.Name.ToUpperInvariant() : packGame != null ? p.Name.ToUpperInvariant() + " · " + Lv.Names[Packs.LevelOf(index)].ToUpperInvariant() + " " + (index % 3 + 1) : p.Name.ToUpperInvariant();
                 var title = K.Inked(K.Label(head, heading, Theme.Display, 32, Theme.Ink, TextAnchor.MiddleLeft, true), 3, accent);
                 title.rectTransform.offsetMin = new Vector2(60, 0); title.rectTransform.offsetMax = new Vector2(-96, 0);
                 TimerBox(head);
@@ -84,12 +86,18 @@ namespace ThinkFuel.UI
                 var r = K.Rect(buttons, "Reset"); K.Place(r, noCheck ? .5f : 2 / 3f, 0, 1, 1); r.offsetMin = new Vector2(4, 0);
                 K.TextButton(r, "Reset", Theme.News, Theme.Hex("141414"), () => { p.Reset(); hinted.Clear(); wrong.Clear(); DrawBoard(); }, 20);
                 DrawBoard();
-            }, daily ? "daily" : IsWordGame(p) ? "words" : "puzzles");
+            }, raceNext != null ? "friends" : daily ? "daily" : IsWordGame(p) ? "words" : "puzzles");
         }
 
         /// <summary>The puzzle screen's back button: to the pack it came from, else its section.</summary>
         void LeavePuzzle()
         {
+            if (racing != null)
+            {
+                Dialog("LEAVE THE RACE?", "Your clock keeps running while you're away. Come back from the PvP tab to finish.",
+                    new[] { "KEEP RACING", "LEAVE" }, new Action[] { CloseDialog, () => { CloseDialog(); racing = null; GoTab("friends"); } }, new[] { Theme.Friends, Theme.Panel });
+                return;
+            }
             string g = playingPackGame; int pk = playingPack; string tab = playingTab;
             if (g != null) Show(() => PackScreen(g, pk), tab); else GoTab(tab);
         }
@@ -113,6 +121,7 @@ namespace ThinkFuel.UI
 
         void GiveHint(IPuzzle p)
         {
+            if (racing != null) { raceHints++; Toast("Hint: +" + RaceHintSeconds + " seconds on your race time"); }
             wrong.Clear();
             foreach (var cell in p.Hint()) hinted[cell] = p.StateOf(cell);
             DrawBoard();
@@ -176,6 +185,8 @@ namespace ThinkFuel.UI
         void Solved()
         {
             int secs = Mathf.FloorToInt(Time.time - startTime); var p = playing; playing = null; timerRunning = false;
+            var groups = p as FourGroups; if (groups != null) secs += groups.Mistakes * FourGroups.PenaltySeconds;   // wrong guesses add time
+            if (racing != null) { RaceSolved(secs); return; }
             P.Credits++; // every solved puzzle earns a Check credit
             string packGame = playingPackGame; int pack = playingPack, packIndex = playingIndex;
             // Five Letters is scored on guesses, not time: its "seconds" are the number of guesses.
@@ -269,6 +280,8 @@ namespace ThinkFuel.UI
             else if (playing is FiveLetters) DrawFive((FiveLetters)playing);
             else if (playing is WordHive) DrawHive((WordHive)playing);
             else if (playing is Crossword) DrawCross((Crossword)playing);
+            else if (playing is Scramble) DrawScramble((Scramble)playing);
+            else if (playing is FourGroups) DrawGroups((FourGroups)playing);
             else if (playing is NineLock) DrawNine((NineLock)playing);
             else if (playing is Bridges) DrawBridges((Bridges)playing);
             else if (playing is Circuits) DrawCircuits((Circuits)playing);
@@ -536,21 +549,50 @@ namespace ThinkFuel.UI
             }, "cards");
         }
 
+        /// <summary>A rounded card image (sliced so the corners stay round at any size).</summary>
+        static Image RoundImg(Transform parent, string name, Color c, float corner = 4)
+        {
+            var i = K.Img(parent, name, c);
+            i.sprite = Shapes.Rounded(); i.type = Image.Type.Sliced; i.pixelsPerUnitMultiplier = 20f / corner;
+            return i;
+        }
+
+        static readonly string[] RankText = { "", "A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K" };
+        static readonly string[] SuitText = { "\u2660", "\u2665", "\u2666", "\u2663" };
+
+        /// <summary>A playing card. The rank and suit sit together across the top, so they still read when cards
+        /// overlap in a column; the middle has a big suit (or a framed J, Q, K).</summary>
         RectTransform CardAt(Card c, float x0, float yTop, float w, float h, bool playable, Action onTap)
         {
             var rt = Box("Card", x0, yTop, x0 + w, yTop + h);
-            var sh = K.Img(rt, "Shadow", Color.black); sh.rectTransform.offsetMin = new Vector2(2, -2); sh.rectTransform.offsetMax = new Vector2(2, -2); sh.raycastTarget = false;
-            var edge = K.Img(rt, "Edge", playable ? Theme.Hex("12b5a2") : Color.black);
-            var face = K.Img(rt, "Face", Theme.News); K.Place(face.rectTransform, 0, 0, 1, 1, playable ? 3 : 1.5f);
-            var col = c.Red ? Theme.Pow : Theme.Hex("141414");
-            var rank = K.Label(face.transform, c.ToString().Substring(0, c.ToString().Length - 1), Theme.Display, 22, col, TextAnchor.UpperLeft, true);
-            K.Place(rank.rectTransform, .08f, .62f, 1, 1);
-            string mark = c.ToString().Substring(c.ToString().Length - 1);
-            // A small suit under the rank, so overlapped cards (fanned hands, columns) still show their suit.
-            var corner = K.Label(face.transform, mark, Theme.Symbols, 16, col, TextAnchor.UpperLeft, true);
-            K.Place(corner.rectTransform, .08f, .4f, .6f, .64f);
-            var suit = K.Label(face.transform, mark, Theme.Symbols, 22, col, TextAnchor.LowerRight, true);
-            K.Place(suit.rectTransform, 0, 0, .94f, .45f);
+            var sh = RoundImg(rt, "Shadow", new Color(0, 0, 0, .55f)); sh.rectTransform.offsetMin = new Vector2(1.5f, -2.5f); sh.rectTransform.offsetMax = new Vector2(1.5f, -2.5f); sh.raycastTarget = false;
+            var edge = RoundImg(rt, "Edge", playable ? Theme.Hex("12b5a2") : Theme.Hex("3b332b"));
+            var face = RoundImg(rt, "Face", Theme.Hex("fbf7ec")); K.Place(face.rectTransform, 0, 0, 1, 1, playable ? 2.5f : 1f);
+            // A faint warm shade toward the bottom, like card stock under a lamp.
+            var shade = K.Raw(face.transform, "Shade", Theme.FadeDown, new Color(.55f, .42f, .25f, .14f)); K.Place(shade.rectTransform, .04f, .02f, .96f, .5f); shade.raycastTarget = false;
+            var col = c.Red ? Theme.Hex("c8102e") : Theme.Hex("161616");
+            string rank = RankText[c.Rank], suit = SuitText[c.Suit];
+            // Corner: rank then suit, along the top.
+            var rk = K.Label(face.transform, rank, Theme.Grid, 30, col, TextAnchor.UpperLeft, true);
+            K.Place(rk.rectTransform, .07f, .76f, rank.Length > 1 ? .66f : .5f, .98f); rk.resizeTextMinSize = 6; rk.raycastTarget = false;
+            var cs = K.Label(face.transform, suit, Theme.Symbols, 30, col, TextAnchor.UpperRight, true);
+            K.Place(cs.rectTransform, .52f, .76f, .94f, .98f); cs.resizeTextMinSize = 6; cs.raycastTarget = false;
+            if (c.Rank >= 11)
+            {
+                // Face cards: the letter in a framed panel with a small suit.
+                var frame = RoundImg(face.transform, "Frame", Color.Lerp(col, Color.white, .78f), 3); K.Place(frame.rectTransform, .16f, .07f, .84f, .56f);   // below the strip that shows when the card is covered frame.raycastTarget = false;
+                var ring = RoundImg(frame.transform, "Ring", col, 3); K.Place(ring.rectTransform, 0, 0, 1, 1); ring.raycastTarget = false;
+                var fill = RoundImg(frame.transform, "Fill", Color.Lerp(col, Color.white, .86f), 2.5f); K.Place(fill.rectTransform, 0, 0, 1, 1, 1.5f); fill.raycastTarget = false;
+                var big = K.Inked(K.Label(frame.transform, rank, Theme.Display, 40, col, TextAnchor.MiddleCenter, true), 1.2f, new Color(0, 0, 0, .25f), false);
+                K.Place(big.rectTransform, .05f, .22f, .95f, .98f); big.raycastTarget = false;
+                var small = K.Label(frame.transform, suit, Theme.Symbols, 20, col, TextAnchor.MiddleCenter, true);
+                K.Place(small.rectTransform, .2f, .02f, .8f, .34f); small.raycastTarget = false;
+            }
+            else
+            {
+                var pip = K.Label(face.transform, suit, Theme.Symbols, 56, col, TextAnchor.MiddleCenter, true);
+                K.Place(pip.rectTransform, .1f, .08f, .9f, .72f); pip.resizeTextMaxSize = 80; pip.raycastTarget = false;
+            }
             if (onTap != null) K.Button(rt, onTap);
             return rt;
         }
@@ -644,9 +686,9 @@ namespace ThinkFuel.UI
                 if (i == lastDrop) { var hl = K.Raw(cell, "Last", Theme.Circle, new Color(1, 1, 1, .22f)); K.Place(hl.rectTransform, .38f, .38f, .62f, .62f); }
                 K.Button(cell, () => TapColumn(cc));
             }
-            string them = onlineGame != null ? (string.IsNullOrEmpty(onlineGame.opponent_name) ? "YOUR FRIEND" : onlineGame.opponent_name.ToUpperInvariant()) : "THE COMPUTER";
+            string them = onlineGame != null ? (onlineGame.open ? "AN OPPONENT" : string.IsNullOrEmpty(onlineGame.opponent_name) ? "YOUR FRIEND" : onlineGame.opponent_name.ToUpperInvariant()) : "THE COMPUTER";
             fourStatus.text = four.Winner == 1 ? "POW! YOU BEAT " + them + "!" : four.Winner == 2 ? them + " WINS THIS ROUND" : four.Winner == 3 ? "DRAW!"
-                : four.Turn == 1 ? "YOUR TURN" : onlineGame != null ? "WAITING ON " + them : "THE COMPUTER IS THINKING...";
+                : four.Turn == 1 ? "YOUR TURN" : onlineGame != null && onlineGame.open ? "WAITING FOR SOMEONE TO JOIN" : onlineGame != null ? "WAITING ON " + them : "THE COMPUTER IS THINKING...";
         }
 
         static Texture2D chipEdge, chipRing; static Sprite circleSprite;
@@ -755,6 +797,52 @@ namespace ThinkFuel.UI
             int c = CellAt(e, true);
             if (c < 0 || c == last || onCell == null) return;
             last = c; onCell(c, false);
+        }
+    }
+}
+
+namespace ThinkFuel.UI
+{
+    /// <summary>Drag a card (and the cards on top of it) with a finger; on release, onDrop gets where the dragged card's
+    /// centre ended up, in board fractions (x from the left, y from the top). If onDrop returns false the cards slide back.
+    /// A tap without dragging does nothing.</summary>
+    public class CardDrag : MonoBehaviour, UnityEngine.EventSystems.IBeginDragHandler, UnityEngine.EventSystems.IDragHandler,
+        UnityEngine.EventSystems.IEndDragHandler, UnityEngine.EventSystems.IPointerDownHandler
+    {
+        internal RectTransform board;
+        internal System.Collections.Generic.List<RectTransform> run = new System.Collections.Generic.List<RectTransform>();
+        internal Func<Vector2, bool> onDrop;
+        Vector2[] start; bool dragging;
+
+        public void OnPointerDown(UnityEngine.EventSystems.PointerEventData e) { }   // needed so a drag can start here
+
+        public void OnBeginDrag(UnityEngine.EventSystems.PointerEventData e)
+        {
+            dragging = true;
+            start = new Vector2[run.Count];
+            for (int i = 0; i < run.Count; i++) { start[i] = run[i].anchoredPosition; run[i].SetAsLastSibling(); }
+        }
+
+        public void OnDrag(UnityEngine.EventSystems.PointerEventData e)
+        {
+            if (!dragging) return;
+            var canvas = GetComponentInParent<Canvas>();
+            float scale = canvas != null ? canvas.rootCanvas.scaleFactor : 1;
+            foreach (var r in run) r.anchoredPosition += e.delta / scale;
+        }
+
+        public void OnEndDrag(UnityEngine.EventSystems.PointerEventData e)
+        {
+            if (!dragging) return;
+            dragging = false;
+            var me = run[0];
+            Vector3 world = me.TransformPoint(me.rect.center);
+            Vector3 local = board.InverseTransformPoint(world);
+            var r = board.rect;
+            var frac = new Vector2((local.x - r.xMin) / r.width, (r.yMax - local.y) / r.height);
+            bool ok = onDrop != null && onDrop(frac);
+            if (!ok && this != null && start != null)
+                for (int i = 0; i < run.Count; i++) if (run[i] != null) run[i].anchoredPosition = start[i];
         }
     }
 }

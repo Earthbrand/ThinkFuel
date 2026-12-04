@@ -83,6 +83,41 @@ namespace ThinkFuel.UI
             t.Apply(); return t;
         }
 
+        static Sprite rounded;
+        /// <summary>A white rounded rectangle for sliced Images (cards). Corner size on screen: set pixelsPerUnitMultiplier.</summary>
+        public static Sprite Rounded()
+        {
+            if (rounded != null) return rounded;
+            const int s = 64, r = 20;
+            var t = New(s, s);
+            for (int y = 0; y < s; y++) for (int x = 0; x < s; x++)
+                {
+                    float cx = Mathf.Clamp(x + .5f, r, s - r), cy = Mathf.Clamp(y + .5f, r, s - r);
+                    float d = Vector2.Distance(new Vector2(x + .5f, y + .5f), new Vector2(cx, cy));
+                    t.SetPixel(x, y, new Color(1, 1, 1, Mathf.Clamp01(r - d + .5f)));
+                }
+            t.Apply();
+            rounded = Sprite.Create(t, new Rect(0, 0, s, s), new Vector2(.5f, .5f), 100, 0, SpriteMeshType.FullRect, new Vector4(r, r, r, r));
+            return rounded;
+        }
+
+        static Texture2D lattice;
+        /// <summary>A repeating diamond lattice for card backs (white lines on clear; tint it).</summary>
+        public static Texture2D Lattice()
+        {
+            if (lattice != null) return lattice;
+            const int s = 32;
+            var t = New(s, s); t.wrapMode = TextureWrapMode.Repeat;
+            for (int y = 0; y < s; y++) for (int x = 0; x < s; x++)
+                {
+                    float a = Mathf.Min(Mathf.Abs(x - y), Mathf.Abs(x + y - s), Mathf.Abs(x + y - 2 * s), Mathf.Abs(x + y));
+                    float dot = Vector2.Distance(new Vector2(x, y), new Vector2(s / 2f, 0)) < 3 || Vector2.Distance(new Vector2(x, y), new Vector2(s / 2f, s)) < 3 ? 1 : 0;
+                    t.SetPixel(x, y, new Color(1, 1, 1, Mathf.Max(Mathf.Clamp01(1.6f - a), dot * .8f)));
+                }
+            t.Apply();
+            return lattice;
+        }
+
         public static Texture2D Star(int s, int spikes, float inner)
         {
             var pts = new Vector2[spikes * 2];
@@ -224,10 +259,25 @@ namespace ThinkFuel.UI
         {
             var rt = Rect(parent, "Btn " + label);
             var inner = Panel(rt, fill, 3, 3, .6f);
-            var t = Label(inner, label.ToUpperInvariant(), Theme.Display, size, textColor, TextAnchor.MiddleCenter, true);
+            var t = Label(inner, label.ToUpperInvariant(), Theme.Display, size, Readable(fill, textColor), TextAnchor.MiddleCenter, true);
             Place(t.rectTransform, 0, 0, 1, 1, 4);
             var hit = rt.gameObject.AddComponent<Image>(); hit.color = new Color(0, 0, 0, 0);
             return Button(rt, onClick);
+        }
+
+        /// <summary>Text colour that reads on a fill: if the two are too close in brightness (cream on a light board
+        /// colour, say), dark ink on light fills and cream on dark ones.</summary>
+        public static Color Readable(Color fill, Color text)
+        {
+            float lf = Lum(fill), lt = Lum(text);
+            float contrast = (Mathf.Max(lf, lt) + .05f) / (Mathf.Min(lf, lt) + .05f);
+            if (contrast >= 3.5f) return text;
+            return lf > .4f ? Theme.Hex("141414") : Theme.Ink;
+        }
+        static float Lum(Color c)
+        {
+            System.Func<float, float> ch = v => v <= .03928f ? v / 12.92f : Mathf.Pow((v + .055f) / 1.055f, 2.4f);
+            return .2126f * ch(c.r) + .7152f * ch(c.g) + .0722f * ch(c.b);
         }
 
         /// <summary>Single-line text box in the comic style (black field, cream text).</summary>
