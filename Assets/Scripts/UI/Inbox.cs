@@ -41,7 +41,7 @@ namespace ThinkFuel.UI
             // Rewards waiting (for example from inviting friends): add them now; their message pops up below.
             var rw = await ServerLink.ClaimRewards();
             if (rw != null && rw.rewards != null)
-                foreach (var r in rw.rewards) { P.Credits += r.credits; if (r.vip_days > 0) P.AddVipDays(r.vip_days); if (r.fuel > 0) AddFuel(r.fuel); Save(); }
+                foreach (var r in rw.rewards) { P.Credits += r.credits; if (r.vip_days > 0) { P.AddVipDays(r.vip_days); ThinkFuel.Online.Ads.ShowBanner(false); } if (r.fuel > 0) AddFuel(r.fuel); Save(); }
             var ib = await ServerLink.InboxList();
             if (ib == null) return;
             inbox = ib;

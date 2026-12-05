@@ -337,7 +337,7 @@ namespace ThinkFuel.UI
         void OpenPicture(ChatMessage m)
         {
             if (m.mine || PictureUnlocked(m.image_id)) { ViewPicture(m); return; }
-            Rewarded("picture", () => { MarkUnlocked(m.image_id); ViewPicture(m); });
+            Rewarded("picture", () => { MarkUnlocked(m.image_id); ViewPicture(m); }, true);   // VIP too: studio rule
         }
 
         async void ViewPicture(ChatMessage m)

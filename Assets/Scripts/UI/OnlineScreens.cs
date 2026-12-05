@@ -23,6 +23,7 @@ namespace ThinkFuel.UI
         {
             bool ok = await ServerLink.Connect(PlayerName());
             if (ok && await CheckForUpdate()) return;   // too old: only the UPDATE NEEDED dialog
+            StartAds();
             if (ok) { await CheckName(); var __ = ServerLink.SetLevel(P.Level); await SyncPacks(); await RefreshOnline(); await CheckInbox(); }
             else if (ServerLink.LastError != null && ServerLink.LastError.ToLowerInvariant().Contains("banned")) Suspended();
         }

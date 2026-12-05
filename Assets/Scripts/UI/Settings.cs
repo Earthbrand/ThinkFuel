@@ -31,6 +31,14 @@ namespace ThinkFuel.UI
             HelpButton(col, "HELP", Theme.Panel, OpenHelp, 54);
             HelpButton(col, "PRIVACY POLICY", Theme.Panel, OpenPrivacy, 54);
             HelpText(col, "Think Fuel " + AppVersion() + " · OrbitNorth Software · Made in Canada", Theme.Soft);
+            if (Beta)   // for testers
+            {
+                HelpText(col, "Ads: " + ThinkFuel.Online.Ads.State + " · rewards " + adsMode + " mode", Theme.Soft);
+                HelpButton(col, "AD TEST SUITE", Theme.Panel, () =>
+                {
+                    if (!ThinkFuel.Online.Ads.OpenTestSuite()) Toast(Application.isEditor ? "The ad test suite runs on a phone" : "Ads haven't started yet. Try again in a moment.");
+                }, 54);
+            }
         }
 
         /// <summary>A labelled row of choice buttons; the chosen one is yellow.</summary>

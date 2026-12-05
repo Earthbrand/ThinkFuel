@@ -109,8 +109,9 @@ namespace ThinkFuel.UI
             header = K.Strip(K.Rect(safe, "Header"), true, HeaderH);
             content = K.Rect(safe, "Content");
             content.offsetMin = new Vector2(0, BannerH + NavH); content.offsetMax = new Vector2(0, -HeaderH);
-            BuildBanner(K.Strip(K.Rect(safe, "Banner"), false, BannerH, NavH));
-            nav = K.Strip(K.Rect(safe, "Nav"), false, NavH);
+            // The ad banner sits at the very bottom (where LevelPlay puts it), the tab bar just above.
+            BuildBanner(K.Strip(K.Rect(safe, "Banner"), false, BannerH));
+            nav = K.Strip(K.Rect(safe, "Nav"), false, NavH, BannerH);
             overlay = K.Rect(canvasGo.transform, "Overlay");
             BuildHeader();
         }
@@ -199,7 +200,7 @@ namespace ThinkFuel.UI
                 b.raycastTarget = true; K.Button((RectTransform)b.transform, () => { helpFrom = currentTab; Show(HelpSupport, null); });
                 return;
             }
-            var t = K.Label(b.transform, P.IsVip ? "VIP · NO ADS" : "BANNER AD SLOT · PLACEHOLDER", Theme.Display, 15, P.IsVip ? Theme.Gold : Theme.Hex("cdbf9c"), TextAnchor.MiddleCenter);
+            var t = K.Label(b.transform, P.IsVip ? "VIP · NO ADS" : "THINK FUEL", Theme.Display, 15, P.IsVip ? Theme.Gold : Theme.Hex("cdbf9c"), TextAnchor.MiddleCenter);
         }
 
         void BuildNav()

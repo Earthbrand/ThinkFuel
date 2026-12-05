@@ -44,8 +44,15 @@ namespace ThinkFuel.Online
     }
     [Serializable] public class RaceList { public RaceGame[] races; }
 
+    [Serializable] public class AdsClaimReply { public bool ok, wait; public string mode; }
+    [Serializable] public class AdsStatusReply { public string mode; }
+
     public static partial class ServerLink
     {
+        // ---- ads (ads.lua): spend the credit a reward video earned; "test" mode agrees straight away ----
+        public static Task<AdsClaimReply> AdsClaim(string kind) { return Rpc<AdsClaimReply>("ads_claim", "{\"kind\":" + Q(kind ?? "") + "}"); }
+        public static Task<AdsStatusReply> AdsStatus() { return Rpc<AdsStatusReply>("ads_status", "{}"); }
+
         // ---- turnbased.lua board games: game = "checkers" | "chess" | "backgammon" | "dots" ----
         public static Task<T> BoardCreate<T>(string game, string opponentId) where T : class
         {

@@ -32,6 +32,9 @@ namespace ThinkFuel.UI
         }
 
         /// <summary>Plays a named sound (tap, key, place, card, good, error, solve, pow, level, message).</summary>
+        /// <summary>Silences the game while a full-screen ad plays (the ad has its own sound).</summary>
+        public static void Mute(bool mute) { AudioListener.pause = mute; }
+
         public static void Play(string name)
         {
             if (!On) return;
