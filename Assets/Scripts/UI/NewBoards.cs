@@ -83,17 +83,20 @@ namespace ThinkFuel.UI
         static bool NineAllPlaced(NineLock q, int v) { int n = 0; foreach (var c in q.Cells) if (c == v) n++; return n >= 9; }
 
         // ================= Bridges =================
-        int bridgeFrom = -1, bridgeTo = -1;
+        int bridgeFrom = -1, bridgeTo = -1, bridgeTap = -1;
 
         void DrawBridges(Bridges b)
         {
             int n = b.Size; float w = 1f / n;
-            // Water: a faint grid of dots so straight lines are easy to judge.
+            // Water (Mike, Dec 5 2026: not plain black): sea blue with the comic grunge over it, then a grid of dots
+            // so straight lines are easy to judge.
+            var water = Fill("Water", 0, 0, 1, 1, Theme.Hex("1f5a78")); water.raycastTarget = false;
+            var grit = K.Raw(water.transform, "Grunge", Theme.Grunge, new Color(1, 1, 1, .22f)); grit.raycastTarget = false;
             for (int i = 0; i < n * n; i++)
             {
                 if (b.Islands.ContainsKey(i)) continue;
                 float cx = (i % n + .5f) * w, cy = (i / n + .5f) * w, d = w * .08f;
-                Fill("Dot" + i, cx - d, cy - d, cx + d, cy + d, new Color(1, 1, 1, .08f));
+                var dot = Fill("Dot" + i, cx - d, cy - d, cx + d, cy + d, new Color(1, 1, 1, .22f)); dot.raycastTarget = false;
             }
             // Bridges, under the islands.
             foreach (var kv in b.Built)
@@ -114,9 +117,12 @@ namespace ThinkFuel.UI
                 int i = kv.Key, have = b.Count(i);
                 float cx = (i % n + .5f) * w, cy = (i / n + .5f) * w, rad = w * .44f;
                 var cell = Box("Cell" + i, cx - rad, cy - rad, cx + rad, cy + rad);
-                var ring = K.Raw(cell, "Ring", Theme.Circle, have == kv.Value ? Theme.Hex("4a8f3a") : have > kv.Value ? Theme.Hex("c8102e") : Color.black);
-                var disc = K.Raw(cell, "Disc", Theme.Circle, i == bridgeFrom ? Theme.Yellow : Theme.Hex("efe3c8")); K.Place(disc.rectTransform, 0, 0, 1, 1, n >= 12 ? 2.5f : 4);
-                var t = CellText(cell, kv.Value.ToString(), Theme.Hex("141414"), 30); t.raycastTarget = false;
+                // Mike, Dec 5 2026: a finished island has to stand out, so it turns solid green (too many: solid red).
+                bool full = have == kv.Value, over = have > kv.Value;
+                var ring = K.Raw(cell, "Ring", Theme.Circle, full ? Theme.Hex("173d14") : over ? Theme.Hex("5a0010") : Color.black);
+                var fillCol = i == bridgeFrom ? Theme.Yellow : full ? Theme.Hex("3fae3a") : over ? Theme.Hex("d01a2e") : Theme.Hex("efe3c8");
+                var disc = K.Raw(cell, "Disc", Theme.Circle, fillCol); K.Place(disc.rectTransform, 0, 0, 1, 1, n >= 12 ? 2.5f : 4);
+                var t = CellText(cell, kv.Value.ToString(), (full || over) && i != bridgeFrom ? Color.white : Theme.Hex("141414"), 30); t.raycastTarget = false;
                 ring.raycastTarget = disc.raycastTarget = false;
             }
             BoardDrag(n, 0, 0, .5f, BridgeInput, 1, 1, BridgeUp);
@@ -125,13 +131,24 @@ namespace ThinkFuel.UI
         void BridgeInput(int cell, bool down)
         {
             var b = playing as Bridges; if (b == null) return;
-            if (down) { bridgeFrom = b.Islands.ContainsKey(cell) ? cell : -1; bridgeTo = cell; DrawBoard(); }
+            if (down) { bridgeFrom = b.Islands.ContainsKey(cell) ? cell : -1; bridgeTap = bridgeFrom < 0 ? cell : -1; bridgeTo = cell; DrawBoard(); }
             else bridgeTo = cell;
         }
 
         void BridgeUp()
         {
-            var b = playing as Bridges; if (b == null || bridgeFrom < 0) { bridgeFrom = -1; return; }
+            var b = playing as Bridges; if (b == null) return;
+            if (bridgeFrom < 0)
+            {
+                // A tap on water: if a bridge runs through that square, take it away (Mike, Dec 5 2026).
+                int tap = bridgeTap; bridgeTap = -1;
+                if (tap >= 0 && bridgeTo == tap)
+                {
+                    long hit = BridgeAt(b, tap);
+                    if (hit >= 0) { b.Built.Remove(hit); wrong.Clear(); DrawBoard(); Sfx.Play("place"); }
+                }
+                return;
+            }
             int n = b.Size, a = bridgeFrom, to = bridgeTo; bridgeFrom = -1;
             if (to < 0 || to == a) { DrawBoard(); return; }
             // Drag towards an island: the direction of the drag picks the first island that way.
@@ -143,6 +160,19 @@ namespace ThinkFuel.UI
             if (err != null) Toast(err);
             wrong.Clear(); DrawBoard();
             if (b.IsSolved()) Solved();
+        }
+
+        /// <summary>The bridge (pair key) that crosses this water square, or -1.</summary>
+        static long BridgeAt(Bridges b, int cell)
+        {
+            int n = b.Size, r = cell / n, c = cell % n;
+            foreach (var kv in b.Built)
+            {
+                int a = Bridges.A(kv.Key), z = Bridges.B(kv.Key);
+                if (a / n == z / n) { if (r == a / n && c > Math.Min(a % n, z % n) && c < Math.Max(a % n, z % n)) return kv.Key; }
+                else if (c == a % n && r > Math.Min(a / n, z / n) && r < Math.Max(a / n, z / n)) return kv.Key;
+            }
+            return -1;
         }
 
         // ================= Circuits =================

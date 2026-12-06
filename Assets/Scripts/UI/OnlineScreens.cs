@@ -74,7 +74,7 @@ namespace ThinkFuel.UI
         {
             var inv = await ServerLink.CreateInvite();
             if (inv == null) { Toast(ServerLink.LastError ?? "Couldn't make an invite"); return; }
-            GUIUtility.systemCopyBuffer = "Play me in Think Fuel! Open the app, go to Friends, and enter code " + inv.code + " (good for 14 days).";
+            GUIUtility.systemCopyBuffer = "Play me in Think Fuel! Open the app, tap your picture (top right) > Friends > Add, and enter code " + inv.code + " (good for 14 days).";
             ShowCode(inv.code);
         }
 

@@ -107,6 +107,7 @@ namespace ThinkFuel.UI
             if (timerRunning && timerText != null) timerText.text = Clock(Mathf.FloorToInt(Time.time - startTime));
             AccountTick();
             WordKeys();
+            BadgeTick();
         }
 
         /// <summary>The running clock at the top right of a puzzle or card game.</summary>
@@ -805,16 +806,19 @@ namespace ThinkFuel.UI
 {
     /// <summary>Drag a card (and the cards on top of it) with a finger; on release, onDrop gets where the dragged card's
     /// centre ended up, in board fractions (x from the left, y from the top). If onDrop returns false the cards slide back.
-    /// A tap without dragging does nothing.</summary>
+    /// A tap without dragging calls onTap (Klondike and FreeCell: send the card to its foundation).</summary>
     public class CardDrag : MonoBehaviour, UnityEngine.EventSystems.IBeginDragHandler, UnityEngine.EventSystems.IDragHandler,
-        UnityEngine.EventSystems.IEndDragHandler, UnityEngine.EventSystems.IPointerDownHandler
+        UnityEngine.EventSystems.IEndDragHandler, UnityEngine.EventSystems.IPointerDownHandler, UnityEngine.EventSystems.IPointerClickHandler
     {
         internal RectTransform board;
+        internal Action onTap;
         internal System.Collections.Generic.List<RectTransform> run = new System.Collections.Generic.List<RectTransform>();
         internal Func<Vector2, bool> onDrop;
         Vector2[] start; bool dragging;
 
         public void OnPointerDown(UnityEngine.EventSystems.PointerEventData e) { }   // needed so a drag can start here
+
+        public void OnPointerClick(UnityEngine.EventSystems.PointerEventData e) { if (!dragging && !e.dragging && onTap != null) onTap(); }
 
         public void OnBeginDrag(UnityEngine.EventSystems.PointerEventData e)
         {
@@ -844,5 +848,12 @@ namespace ThinkFuel.UI
             if (!ok && this != null && start != null)
                 for (int i = 0; i < run.Count; i++) if (run[i] != null) run[i].anchoredPosition = start[i];
         }
+    }
+
+    /// <summary>A tap on the empty card table (counts towards a double tap in Klondike and FreeCell).</summary>
+    public class CardTableTap : MonoBehaviour, UnityEngine.EventSystems.IPointerClickHandler
+    {
+        internal Action onTap;
+        public void OnPointerClick(UnityEngine.EventSystems.PointerEventData e) { if (!e.dragging && onTap != null) onTap(); }
     }
 }

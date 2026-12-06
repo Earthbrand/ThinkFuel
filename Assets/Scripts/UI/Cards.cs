@@ -139,7 +139,7 @@ namespace ThinkFuel.UI
             {
                 var top = k.Waste[k.Waste.Count - 1];
                 var wr = CardAt(top, X(1), .01f, w, h, false, null);
-                Draggable(new List<RectTransform> { wr }, at => KlondikeDrop(Pile.Waste, 0, 0, at, X, w, h));
+                Draggable(new List<RectTransform> { wr }, at => KlondikeDrop(Pile.Waste, 0, 0, at, X, w, h), () => klondike != null && klondike.Move(Pile.Waste, 0, 0, Pile.Foundation, 0));
             }
             for (int s = 0; s < 4; s++)
             {
@@ -169,20 +169,46 @@ namespace ThinkFuel.UI
                 for (int i = 0; i < rects.Count; i++)
                 {
                     int idx = hidden + i;
-                    Draggable(rects.GetRange(i, rects.Count - i), at => KlondikeDrop(Pile.Column, cc, idx, at, X, w, h));
+                    Draggable(rects.GetRange(i, rects.Count - i), at => KlondikeDrop(Pile.Column, cc, idx, at, X, w, h), () => klondike != null && klondike.Move(Pile.Column, cc, idx, Pile.Foundation, 0));
                 }
             }
-            if (cardStatus != null) cardStatus.text = "Moves " + k.Moves + " · drag cards to move them · tap the deck to turn a card";
+            if (cardStatus != null) cardStatus.text = "Moves " + k.Moves + " · drag to move · tap: send home · double-tap: all home";
             if (cardBar != null)
                 CardButtons(cardBar, k.Undo, () => StartKlondike(DateTime.Now.Ticks), k.CanAutoFinish, () => StartCoroutine(AutoFinish()));
         }
 
         // ---------- drag and drop (Mike, Dec 2: no tap-to-move) ----------
-        void Draggable(List<RectTransform> run, Func<Vector2, bool> drop)
+        // Mike, Dec 5: a tap sends a card up to its foundation when it can go (nowhere else); a double tap sends up
+        // every card that can go, one after another.
+        void Draggable(List<RectTransform> run, Func<Vector2, bool> drop, Func<bool> toFoundation = null)
         {
             var top = run[0];
             var hit = top.GetComponent<Image>(); if (hit == null) { hit = top.gameObject.AddComponent<Image>(); hit.color = new Color(0, 0, 0, 0); }
             var d = top.gameObject.AddComponent<CardDrag>(); d.board = board; d.run = run; d.onDrop = drop;
+            d.onTap = () => CardTapped(toFoundation);
+            // Taps on the empty table count towards a double tap too.
+            if (board != null && board.GetComponent<CardTableTap>() == null)
+            {
+                if (board.GetComponent<Graphic>() == null) { var bg = board.gameObject.AddComponent<Image>(); bg.color = new Color(0, 0, 0, 0); }
+                board.gameObject.AddComponent<CardTableTap>().onTap = () => CardTapped(null);
+            }
+        }
+
+        float lastCardTap = -9;
+
+        void CardTapped(Func<bool> toFoundation)
+        {
+            if (klondike == null && freecell == null) return;
+            float now = Time.unscaledTime;
+            if (now - lastCardTap < .35f)
+            {
+                lastCardTap = -9;
+                StopCoroutine("AutoFinish");
+                StartCoroutine(AutoFinish());
+                return;
+            }
+            lastCardTap = now;
+            if (toFoundation != null && toFoundation()) CardMoved(true, null);
         }
 
         /// <summary>Which column a drop lands on (by the card's centre), or -1.</summary>
@@ -250,7 +276,7 @@ namespace ThinkFuel.UI
                 else
                 {
                     var cr = CardAt(f.Cells[i].Value, X(i), .01f, w, h, false, null);
-                    Draggable(new List<RectTransform> { cr }, at => FreeCellDrop(Pile.FreeCell, ii, 0, at, X, w, h));
+                    Draggable(new List<RectTransform> { cr }, at => FreeCellDrop(Pile.FreeCell, ii, 0, at, X, w, h), () => freecell != null && freecell.Move(Pile.FreeCell, ii, 0, Pile.Foundation, 0));
                 }
             }
             for (int s = 0; s < 4; s++)
@@ -271,11 +297,11 @@ namespace ThinkFuel.UI
                 {
                     int ii = i;
                     if (!f.IsRun(cc, ii)) continue;   // only an ordered run can be picked up
-                    Draggable(rects.GetRange(i, rects.Count - i), at => FreeCellDrop(Pile.Column, cc, ii, at, X, w, h));
+                    Draggable(rects.GetRange(i, rects.Count - i), at => FreeCellDrop(Pile.Column, cc, ii, at, X, w, h), () => freecell != null && freecell.Move(Pile.Column, cc, ii, Pile.Foundation, 0));
                 }
             }
             int free = 0; foreach (var cell in f.Cells) if (cell == null) free++;
-            if (cardStatus != null) cardStatus.text = "Moves " + f.Moves + " · free cells " + free + " · drag cards to move them";
+            if (cardStatus != null) cardStatus.text = "Moves " + f.Moves + " · free cells " + free + " · drag to move · tap: send home · double-tap: all home";
             if (cardBar != null)
                 CardButtons(cardBar, f.Undo, () => StartFreeCell(DateTime.Now.Ticks), f.CanAutoFinish, () => StartCoroutine(AutoFinish()));
         }

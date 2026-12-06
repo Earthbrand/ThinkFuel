@@ -1,7 +1,8 @@
 // Think Fuel: Friends (in the account menu since Dec 2 2026; games moved to the PvP tab). Three views:
 //   FRIENDS  every friend; tap one for CHALLENGE (opens PvP with them picked) or MESSAGE.
 //   PENDING  requests to you (accept/decline), your requests, invite codes nobody has used yet, blocked players.
-//   ADD      your friend code, find a player by name / friend code / invite code, invite someone new.
+//   ADD      find a player by name (old friend codes and invite codes still work), invite someone new.
+//            (Mike, Dec 5 2026: names are unique, so the friend code panel is gone.)
 // Someone is only a friend once a request or invite is accepted. Declining removes it from both sides.
 using System;
 using System.Collections.Generic;
@@ -250,31 +251,17 @@ namespace ThinkFuel.UI
 
         static string InviteMessage(string code)
         {
-            return "Play Think Fuel with me: daily puzzles, word games and solitaire. Get it at " + InviteLink + " then open Friends > Add and enter my invite code " + code + " (good for 14 days).";
+            return "Play Think Fuel with me: daily puzzles, word games and solitaire. Get it at " + InviteLink + " then tap your picture (top right) > Friends > Add and enter my invite code " + code + " (good for 14 days).";
         }
 
         // ---------- ADD ----------
         void AddView(RectTransform list)
         {
-            // Your own code.
-            var me = K.Panel(Row(list, 96), Theme.Panel, 4, 3, .8f);
-            var ml = K.Label(me, "YOUR FRIEND CODE", Theme.Display, 17, Theme.Soft, TextAnchor.UpperLeft, true);
-            K.Place(ml.rectTransform, 0, .66f, .7f, 1); ml.rectTransform.offsetMin = new Vector2(12, 0); ml.rectTransform.offsetMax = new Vector2(0, -8);
-            var mc = K.Inked(K.Label(me, string.IsNullOrEmpty(friendsInfo.code) ? "..." : friendsInfo.code, Theme.Display, 36, Theme.Yellow, TextAnchor.MiddleLeft, true), 3, Theme.Friends);
-            K.Place(mc.rectTransform, 0, .08f, .66f, .68f); mc.rectTransform.offsetMin = new Vector2(12, 0);
-            var cp = K.Rect(me, "Copy"); K.Place(cp, .7f, .2f, 1, .8f); cp.offsetMax = new Vector2(-12, 0);
-            string myCode = friendsInfo.code;
-            K.TextButton(cp, "COPY", Theme.Friends, Theme.Ink, () =>
-            {
-                GUIUtility.systemCopyBuffer = "Add me on Think Fuel! My friend code is " + myCode + ".";
-                Toast("Copied your friend code");
-            }, 18);
-
             // Find someone.
             var fi = K.Panel(Row(list, 120), Theme.Panel, 4, 3, .8f);
             var ft = K.Inked(K.Label(fi, "ADD A FRIEND", Theme.Display, 22, Theme.Ink, TextAnchor.UpperLeft, true), 3, Theme.Friends);
             K.Place(ft.rectTransform, 0, .64f, 1, 1); ft.rectTransform.offsetMin = new Vector2(12, 0); ft.rectTransform.offsetMax = new Vector2(-12, -8);
-            var field = K.Input(fi, "Name, friend code or invite code", 18); var fieldRt = (RectTransform)field.transform.parent;
+            var field = K.Input(fi, "Player name or invite code", 18); var fieldRt = (RectTransform)field.transform.parent;
             K.Place(fieldRt, 0, .1f, .68f, .58f); fieldRt.offsetMin = new Vector2(12, 0);
             field.characterLimit = 24; field.text = findQuery;
             field.onValueChanged.AddListener(v => findQuery = v);

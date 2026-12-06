@@ -141,7 +141,7 @@ namespace ThinkFuel.Core
     public class Bridges : IPuzzle
     {
         public string Name { get { return "Bridges"; } }
-        public string Rules { get { return "Each island's number is how many bridges touch it. Drag from one island to another to build a bridge; drag again for a double, a third time to remove. Bridges never cross, and every island must link up."; } }
+        public string Rules { get { return "Each island's number is how many bridges touch it. Drag from one island to another to build a bridge; drag again for a double. Tap a bridge to remove it (or drag a third time). Bridges never cross, and every island must link up."; } }
         public int Size { get { return n; } }
         readonly int n;
         public Dictionary<int, int> Islands = new Dictionary<int, int>();          // cell -> number

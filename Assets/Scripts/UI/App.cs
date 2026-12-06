@@ -282,32 +282,41 @@ namespace ThinkFuel.UI
 
             HomeBoard(heroRow);
 
-            // The five section tiles: two rows of two, then Challenge a Friend across the bottom.
-            var tiles = K.Rect(area, "Tiles"); K.Place(tiles, 0, .14f, 1, .585f);
+            // Section tiles (Mike, Dec 5 2026): two rows of two, RANDOM GAME across, then PVP and ADD FRIENDS side by side.
+            var tiles = K.Rect(area, "Tiles"); K.Place(tiles, 0, .15f, 1, .585f);
             Tile(tiles, 0, 2 / 3f, .5f, 1, "DAILY CHALLENGES", (holidayToday != null ? holidayToday.SearchTheme + " PUZZLES \u00b7 " : "") + done + "/" + Daily.Count + " DONE TODAY", Theme.Daily, () => Show(DailyList, "daily"));
             Tile(tiles, .5f, 2 / 3f, 1, 1, "CARD GAMES", "GOLF, KLONDIKE, FREECELL", Theme.Cards, () => Show(CardsList, "cards"));
             Tile(tiles, 0, 1 / 3f, .5f, 2 / 3f, "PUZZLE GAMES", "8 PUZZLES · PACKS · LEADERBOARD", Theme.Puzzles, () => Show(PuzzleList, "puzzles"));
             Tile(tiles, .5f, 1 / 3f, 1, 2 / 3f, "WORD GAMES", "SEARCH, CROSSWORD, SCRAMBLE", Theme.Words, () => Show(WordsList, "words"));
-            int waiting = OnlineYourTurnCount();
-            int unread = UnreadTotal(), asks = IncomingCount();
-            waiting = PvpYourTurns();
-            string fsub = !ServerLink.Online ? "FOUR DOWN, PRACTICE"
-                : waiting > 0 ? waiting + " GAME" + (waiting == 1 ? "" : "S") + " WAITING ON YOU"
-                : unread > 0 ? unread + " NEW MESSAGE" + (unread == 1 ? "" : "S")
-                : "FRIENDS OR RANDOM · CHESS, CHECKERS, RACES...";
-            Tile(tiles, 0, 0, 1, 1 / 3f, "PVP", fsub, Theme.Friends, () => GoTab("friends"));
+            Tile(tiles, 0, 0, 1, 1 / 3f, "RANDOM GAME", "A PUZZLE, WORD OR CARD GAME PICKED FOR YOU", Theme.Daily, RandomGame);
 
-            var row = K.Rect(area, "YourTurn"); K.Place(row, 0, 0, 1, .12f);
-            var next = FirstYourTurn();
-            if (next != null)
-            {
-                string nm = string.IsNullOrEmpty(next.opponent_name) ? "Friend" : next.opponent_name;
-                ListRow(row, nm.Substring(0, 1).ToUpperInvariant(), ("YOUR TURN VS. " + nm).ToUpperInvariant(), "Four Down \u00b7 " + Ago(next.updated), "PLAY", Theme.Friends, () => OpenOnlineFour(next));
-            }
-            else if (ServerLink.Online)
-                ListRow(row, "+", "INVITE A FRIEND", "Send a code and play them", "GO", Theme.Friends, () => { friendsTab = "add"; Show(FriendsList, ""); });
-            else
-                ListRow(row, "C", "PRACTICE VS. COMPUTER", "Four Down \u00b7 record " + P.SarahWins + "\u2013" + P.SarahLosses, "PLAY", Theme.Friends, StartFourDown);
+            int waiting = PvpYourTurns();
+            int unread = UnreadTotal(), asks = IncomingCount();
+            string psub = !ServerLink.Online ? "PRACTICE VS. COMPUTER"
+                : waiting > 0 ? waiting + " WAITING ON YOU"
+                : "FRIENDS OR RANDOM";
+            string asub = !ServerLink.Online ? "GO ONLINE TO ADD"
+                : asks > 0 ? asks + " REQUEST" + (asks == 1 ? "" : "S") + " WAITING"
+                : unread > 0 ? unread + " NEW MESSAGE" + (unread == 1 ? "" : "S")
+                : "FIND OR INVITE";
+            var bottom = K.Rect(area, "Social"); K.Place(bottom, 0, 0, 1, .135f);
+            Tile(bottom, 0, 0, .5f, 1, "PVP", psub, Theme.Friends, () => { if (ServerLink.Online) GoTab("friends"); else StartFourDown(); });
+            Tile(bottom, .5f, 0, 1, 1, "ADD FRIENDS", asub, Theme.Friends, () => { friendsTab = asks > 0 ? "pending" : unread > 0 ? "friends" : "add"; Show(FriendsList, ""); });
+        }
+
+        /// <summary>RANDOM GAME on home: a random deal of a card game, or a quick play of a puzzle or word game
+        /// (those use a free quick play, or a video for 3 more, like QUICK PLAY on a game's page).</summary>
+        void RandomGame()
+        {
+            var pool = new List<string>();
+            foreach (var g in CardGames) pool.Add("card:" + g);
+            foreach (var g in Daily.Logic) pool.Add(g);
+            if (WordData.Loaded) foreach (var g in Daily.WordGames) pool.Add(g);
+            string pick = pool[UnityEngine.Random.Range(0, pool.Count)];
+            if (pick.StartsWith("card:")) { string cg = pick.Substring(5); Toast(CardNames[Array.IndexOf(CardGames, cg)]); StartCard(cg, false); return; }
+            string game = pick;
+            Action go = () => { P.FreePuzzlesLeft--; Save(); Toast(TypeNames[game]); StartPuzzle(Packs.Create(game, 1000 + (int)(DateTime.Now.Ticks % 100000), 4), false, 4); };
+            if (P.FreePuzzlesLeft > 0) go(); else Rewarded("3 more puzzles", () => { P.FreePuzzlesLeft += 3; Save(); go(); });
         }
 
         // ---------- home leaderboard ----------
