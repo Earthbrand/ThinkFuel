@@ -71,7 +71,7 @@ namespace ThinkFuel.UI
             Fold(col, "How do I add a friend?", "Tap your picture (top right), then FRIENDS. INVITE A FRIEND at the top sends an invite by text or email; ADD finds someone by their exact player name. They become a friend once they accept.", "+");
             Fold(col, "How do I challenge a friend?", "Open Friends from the account menu and tap your friend: CHALLENGE takes you to PvP with them picked, then choose a game and tap PLAY. Or go straight to the PvP tab.", "+");
             Fold(col, "Can I play people I don't know?", "Yes: in PvP tap RANDOM. The reel lands on a player waiting for an opponent: CHALLENGE joins their game, RESPIN tries again, or open your own game for anyone. You play, but you can't message each other; only friends can message.", "+");
-            Fold(col, "Someone sent me something offensive", "Tap the ! on the message to report it, or report and block them. OrbitNorth moderators review every report.", "+");
+            Fold(col, "Someone sent me something offensive", "Tap the message to report it, or report and block them. OrbitNorth moderators review every report.", "+");
             Fold(col, "How do I save my progress?", "Open the account menu and sign in with Apple. Your progress then saves to the cloud and comes back on a new iPhone.", "+");
             Fold(col, "How do I delete my account?", "Tap your picture (top right), then the second item (Account, or Sign in to save progress), then Delete account. It removes your account, progress, friends, messages, bug reports and leaderboard entries straight away. Messages that were reported or blocked are kept for safety reviews. Your name is held for 6 months in case you come back.", "+");
         }

@@ -1,6 +1,6 @@
 // Think Fuel: messages between friends, with pictures.
 // Pictures arrive hidden ("PHOTO · TAP TO VIEW") and are only downloaded when tapped.
-// Every incoming message has a report button (report, report and block, or delete for me).
+// Tap a message from a friend to report it, report and block, or delete it for you (Dec 14 2026: replaced the red "!" button).
 // Deleting only hides a message on your side; the server keeps a copy for safety reviews.
 using System;
 using System.Collections;
@@ -173,19 +173,15 @@ namespace ThinkFuel.UI
                 tr.offsetMin = new Vector2(pad - 3, 0); tr.offsetMax = new Vector2(-pad + 3, 0); tr.sizeDelta = new Vector2(tr.sizeDelta.x, textH); tr.anchoredPosition = new Vector2(pad - 3, y);
             }
             var msgRef = m;
-            if (!hasPic) K.Button(bubble, () => MessageOptions(msgRef));
+            // Tap a message for its options (Mike, Dec 14 2026: no more red "!" beside it). A friend's: report, report and
+            // block, or delete for me; your own: delete for me. On a picture message the photo keeps its own tap (view or
+            // unlock; the viewer has REPORT) and the rest of the bubble opens the options. Dragging still scrolls the chat.
+            K.Button(bubble, () => MessageOptions(msgRef));
 
-            // Time, and the report button for messages from your friend.
+            // Time.
             var when = K.Label(row, Ago(m.ts), Theme.Body, 12, Theme.Soft, m.mine ? TextAnchor.LowerRight : TextAnchor.LowerLeft);
             var wr = when.rectTransform; wr.anchorMin = new Vector2(0, 0); wr.anchorMax = new Vector2(1, 0); wr.pivot = new Vector2(.5f, 0);
             wr.sizeDelta = new Vector2(-12, 16); wr.anchoredPosition = Vector2.zero;
-            if (!m.mine)
-            {
-                var rep = K.Rect(row, "Report");
-                rep.anchorMin = rep.anchorMax = new Vector2(0, 1); rep.pivot = new Vector2(0, 1);
-                rep.sizeDelta = new Vector2(34, 30); rep.anchoredPosition = new Vector2(bw + 12, -2);
-                K.TextButton(rep, "!", Theme.Pow, Theme.Ink, () => MessageOptions(msgRef), 18);
-            }
         }
 
         void MessageOptions(ChatMessage m)
@@ -255,6 +251,9 @@ namespace ThinkFuel.UI
             string id = chatWith.id;
             var page = await ServerLink.ChatList(id);
             if (page == null || chatWith == null || chatWith.id != id) return;
+            // The server marks them read when it sends them: clear this friend's unread here too, so the red count on
+            // the picture drops straight away however the player leaves the chat.
+            if (friendsInfo != null && friendsInfo.friends != null) foreach (var f in friendsInfo.friends) if (f.id == id) f.unread = 0;
             var msgs = page.messages != null ? new List<ChatMessage>(page.messages) : new List<ChatMessage>();
             string sig = msgs.Count + ":" + (msgs.Count > 0 ? msgs[msgs.Count - 1].id : "") + ":" + page.can_send;
             if (sig == chatSig && chatMsgs != null) return;

@@ -306,6 +306,9 @@ namespace ThinkFuel.UI
         /// From the server's game lists, which hold each player's most recent games of each kind.</summary>
         void PvpRecord(RectTransform list, List<PvpEntry> entries)
         {
+            if (lifeSummary != null) { LifetimeRecord(list); return; }
+            if (ServerLink.Online) LoadLifetime(false);
+            // Until the lifetime record arrives (or on a server without it): counted from the game lists.
             var done = entries.Where(e => e.Over).OrderByDescending(e => e.Updated).ToList();
             int played = done.Count, won = done.Count(e => e.Tag == "WON");
             Section(list, "YOUR RECORD");
@@ -323,6 +326,68 @@ namespace ThinkFuel.UI
                 ListRow(Row(list, 66), e.Badge, e.Title, e.Sub, e.Tag, e.Tag == "WON" ? Theme.Cards : Theme.Friends, e.Open);
             if (!pvpShowAllPlayed && played > First)
                 K.TextButton(Row(list, 50), "Show all " + played, Theme.Panel, Theme.Ink, () => { pvpShowAllPlayed = true; Show(PvpScreen, "friends"); }, 18);
+        }
+
+        // ---------- lifetime record (server: record.lua, pvp_record) ----------
+        PvpSummary lifeSummary;
+        readonly List<PvpPlayed> lifeGames = new List<PvpPlayed>();
+        string lifeCursor = "";
+        bool lifeLoading; float lifeAt = -999;
+        const int LifePage = 30;
+
+        /// <summary>Loads the summary and the first page (more: the next page). Redraws the PvP tab if it's showing.</summary>
+        async void LoadLifetime(bool more)
+        {
+            if (!ServerLink.Online || lifeLoading) return;
+            if (!more && Time.realtimeSinceStartup - lifeAt < 30) return;
+            if (more && string.IsNullOrEmpty(lifeCursor)) return;
+            lifeLoading = true; lifeAt = Time.realtimeSinceStartup;
+            string before = LifeSignature();
+            try
+            {
+                var r = await ServerLink.PvpRecord(more ? lifeCursor : null, LifePage);
+                if (r == null || r.summary == null) return;   // an older server without the record: keep the counted one
+                lifeSummary = r.summary;
+                if (!more) lifeGames.Clear();
+                if (r.games != null) lifeGames.AddRange(r.games);
+                lifeCursor = r.cursor ?? "";
+            }
+            catch (Exception e) { Debug.Log("[pvp] record: " + e.Message); }
+            finally { lifeLoading = false; }
+            if ((more || LifeSignature() != before) && currentScreen == (Action)PvpScreen && dialog == null && menu == null) Show(PvpScreen, "friends");
+        }
+
+        string LifeSignature() { return lifeSummary == null ? "" : lifeSummary.played + "/" + lifeGames.Count + "/" + (lifeGames.Count > 0 ? lifeGames[0].id : ""); }
+
+        void LifetimeRecord(RectTransform list)
+        {
+            var s = lifeSummary;
+            Section(list, "YOUR RECORD");
+            var box = K.Panel(Row(list, 70), Theme.Panel, 4, 3, .8f);
+            string line = s.played == 0 ? "NO GAMES FINISHED YET" : "PLAYED " + s.played + " · WON " + s.won + " · " + Mathf.RoundToInt(100f * s.won / s.played) + "%";
+            var t = K.Inked(K.Label(box, line, Theme.Display, 28, Theme.Yellow, TextAnchor.MiddleLeft, true), 2, Theme.Friends);
+            K.Place(t.rectTransform, 0, .3f, 1, 1); t.rectTransform.offsetMin = new Vector2(12, 0); t.rectTransform.offsetMax = new Vector2(-12, -4);
+            string since = s.since > 0 ? " · since " + DateTimeOffset.FromUnixTimeMilliseconds(s.since).ToLocalTime().ToString("MMM d, yyyy") : "";
+            var sub = K.Label(box, s.played == 0 ? "Finish a PvP game and it shows here" : "Lost " + s.lost + (s.drawn > 0 ? " · drawn " + s.drawn : "") + since, Theme.Body, 15, Theme.Soft, TextAnchor.UpperLeft, true);
+            K.Place(sub.rectTransform, 0, 0, 1, .34f); sub.rectTransform.offsetMin = new Vector2(12, 4); sub.rectTransform.offsetMax = new Vector2(-12, 0);
+            LoadLifetime(false);
+            if (lifeGames.Count == 0) return;
+            Section(list, "GAMES PLAYED");
+            foreach (var x in lifeGames)
+            {
+                var g = x;
+                bool race = g.kind == "race";
+                string what = race ? "RACE · " + (TypeNames.ContainsKey(g.game ?? "") ? TypeNames[g.game] : g.game ?? "") : PvpName(g.kind);
+                string title = (what + (g.kind == "hearts" ? " WITH " : " VS. ") + (g.opponent ?? "Player")).ToUpperInvariant();
+                string result = g.result == "won" ? "Won" : g.result == "lost" ? "Lost" : "Draw";
+                string how = string.IsNullOrEmpty(g.how) || g.how == "finished" ? "" : " · " + g.how;
+                string tag = g.result == "won" ? "WON" : g.result == "lost" ? "LOST" : "DRAW";
+                string badge = race ? "R" : g.kind == "hearts" ? "♥" : PvpName(g.kind).Substring(0, 1);
+                string kind = race ? "race:" + g.game : g.kind;
+                ListRow(Row(list, 66), badge, title, result + how + " · " + Ago(g.finished), tag, g.result == "won" ? Theme.Cards : Theme.Friends, () => OpenPvp(kind, g.id));
+            }
+            if (!string.IsNullOrEmpty(lifeCursor))
+                K.TextButton(Row(list, 50), lifeLoading ? "Loading..." : "Show more", Theme.Panel, Theme.Ink, () => LoadLifetime(true), 18);
         }
     }
 }

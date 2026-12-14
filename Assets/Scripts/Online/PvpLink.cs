@@ -47,11 +47,24 @@ namespace ThinkFuel.Online
     [Serializable] public class AdsClaimReply { public bool ok, wait; public string mode; }
     [Serializable] public class AdsStatusReply { public string mode; }
 
+    // ---- lifetime PvP record (record.lua, Dec 14 2026) ----
+    [Serializable] public class PvpKindRecord { public string kind; public int played, won, lost, drawn; }
+    [Serializable] public class PvpSummary { public int played, won, lost, drawn; public long since; public PvpKindRecord[] kinds; }
+    /// <summary>One finished game in the player's history. result: "won" | "lost" | "drawn"; game: the race's puzzle.</summary>
+    [Serializable] public class PvpPlayed { public string kind, game, id, result, opponent, how; public long finished; }
+    [Serializable] public class PvpRecordReply { public PvpSummary summary; public PvpPlayed[] games; public string cursor; }
+
     public static partial class ServerLink
     {
         // ---- ads (ads.lua): spend the credit a reward video earned; "test" mode agrees straight away ----
         public static Task<AdsClaimReply> AdsClaim(string kind) { return Rpc<AdsClaimReply>("ads_claim", "{\"kind\":" + Q(kind ?? "") + "}"); }
         public static Task<AdsStatusReply> AdsStatus() { return Rpc<AdsStatusReply>("ads_status", "{}"); }
+
+        // ---- lifetime record: summary plus one page of finished games, newest first (cursor "" = no more) ----
+        public static Task<PvpRecordReply> PvpRecord(string cursor, int limit)
+        {
+            return Rpc<PvpRecordReply>("pvp_record", "{\"limit\":" + limit + (string.IsNullOrEmpty(cursor) ? "" : ",\"cursor\":" + Q(cursor)) + "}");
+        }
 
         // ---- turnbased.lua board games: game = "checkers" | "chess" | "backgammon" | "dots" ----
         public static Task<T> BoardCreate<T>(string game, string opponentId) where T : class

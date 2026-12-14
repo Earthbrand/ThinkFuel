@@ -263,7 +263,7 @@ namespace ThinkFuel.Editor
             try
             {
                 sessionField.SetValue(null, fake);
-                foreach (var busy in new[] { "refreshing", "pvpLoading", "activeLoading", "openLoading", "friendsLoading", "badgePolling" })
+                foreach (var busy in new[] { "refreshing", "pvpLoading", "activeLoading", "openLoading", "friendsLoading", "badgePolling", "lifeLoading" })
                     t.GetField(busy, F).SetValue(app, true);
                 long now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
                 Func<string, bool, int, ThinkFuel.Online.BoardSummary> g = (id, mine, winner) => new ThinkFuel.Online.BoardSummary
@@ -294,12 +294,73 @@ namespace ThinkFuel.Editor
                     t.GetMethod("UpdateActiveTile", F).Invoke(app, null);
                     return sub.text == "NO ACTIVE GAMES · START ONE" ? null : "empty tile says \"" + sub.text + "\"";
                 });
+                // The lifetime record from the server (pvp_record), with a next page waiting.
+                t.GetField("lifeSummary", F).SetValue(app, new ThinkFuel.Online.PvpSummary { played = 12, won = 7, lost = 4, drawn = 1, since = now - 86400000L * 3,
+                    kinds = new[] { new ThinkFuel.Online.PvpKindRecord { kind = "chess", played = 12, won = 7, lost = 4, drawn = 1 } } });
+                var life = (List<ThinkFuel.Online.PvpPlayed>)t.GetField("lifeGames", F).GetValue(app);
+                life.Clear();
+                life.Add(new ThinkFuel.Online.PvpPlayed { kind = "chess", game = "chess", id = "x1", result = "won", opponent = "Bob", how = "checkmate", finished = now - 60000 });
+                life.Add(new ThinkFuel.Online.PvpPlayed { kind = "race", game = "zip", id = "x2", result = "lost", opponent = "Ann", how = "finished", finished = now - 3600000 });
+                life.Add(new ThinkFuel.Online.PvpPlayed { kind = "hearts", game = "hearts", id = "x3", result = "drawn", opponent = "Bob, Rex, Max", how = "score 40", finished = now - 86400000 });
+                t.GetField("lifeCursor", F).SetValue(app, "next");
+                screen("PvpScreen");
+                Check("lifetime record shown", () =>
+                {
+                    var texts = ((RectTransform)t.GetField("content", F).GetValue(app)).GetComponentsInChildren<UnityEngine.UI.Text>(true).Select(x => x.text).ToList();
+                    if (!texts.Contains("PLAYED 12 · WON 7 · 58%")) return "no lifetime summary line";
+                    if (!texts.Contains("RACE · ZIP LINE VS. ANN") && !texts.Any(x => x.StartsWith("RACE ·") && x.EndsWith("VS. ANN"))) return "no race row";
+                    if (!texts.Any(x => x == "SHOW MORE" || x == "LOADING...")) return "no Show more button";   // the checks hold lifeLoading on
+                    return null;
+                });
+                t.GetField("lifeSummary", F).SetValue(app, null); life.Clear(); t.GetField("lifeCursor", F).SetValue(app, "");
+
+                // Friend chat: tapping a message opens its options; no red "!" button beside it (Dec 14 2026).
+                t.GetField("chatWith", F).SetValue(app, new ThinkFuel.Online.Person { id = "p1", name = "Sam", level = 4 });
+                t.GetField("chatMsgs", F).SetValue(app, new List<ThinkFuel.Online.ChatMessage> {
+                    new ThinkFuel.Online.ChatMessage { id = "m1", mine = false, text = "Your move!", ts = now - 120000 },
+                    new ThinkFuel.Online.ChatMessage { id = "m2", mine = true, text = "On it", ts = now - 60000 },
+                    new ThinkFuel.Online.ChatMessage { id = "m3", mine = false, text = "Look", image_id = "img1", ts = now } });
+                screen("ChatScreen");
+                Check("chat: tap a message for options", () =>
+                {
+                    var c = (RectTransform)t.GetField("content", F).GetValue(app);
+                    if (c.GetComponentsInChildren<UnityEngine.UI.Text>(true).Any(x => x.text == "!")) return "the ! button is still there";
+                    var bubbles = c.GetComponentsInChildren<RectTransform>(true).Where(r => r.name == "Bubble").ToList();
+                    if (bubbles.Count != 3) return bubbles.Count + " bubbles, expected 3";
+                    if (bubbles.Any(b => b.GetComponent<UnityEngine.UI.Button>() == null)) return "a message bubble can't be tapped";
+                    var photo = bubbles[2].GetComponentsInChildren<RectTransform>(true).FirstOrDefault(r => r.name == "Photo");
+                    if (photo == null || photo.GetComponent<UnityEngine.UI.Button>() == null) return "the picture has lost its own tap";
+                    bubbles[0].GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
+                    var dlg = (GameObject)t.GetField("dialog", F).GetValue(app);
+                    if (dlg == null || !dlg.GetComponentsInChildren<UnityEngine.UI.Text>(true).Any(x => x.text == "REPORT AND BLOCK")) return "tapping a friend's message didn't open REPORT OR BLOCK";
+                    return null;
+                });
+                t.GetField("chatMsgs", F).SetValue(app, null); t.GetField("chatWith", F).SetValue(app, null);
+
+                // The red count on the player picture: unread messages show, and it pops when the count goes up.
+                Check("badge on the player picture", () =>
+                {
+                    var slot = (RectTransform)t.GetField("avatarSlot", F).GetValue(app);
+                    if (slot == null) return "no player picture";
+                    var draw = t.GetMethod("DrawBadge", F);
+                    t.GetField("badgeShown", F).SetValue(app, -1);
+                    draw.Invoke(app, new object[] { 2 });
+                    var b = slot.Find("Badge");
+                    if (b == null) return "no badge with 2 unread";
+                    if (!b.GetComponentsInChildren<UnityEngine.UI.Text>(true).Any(x => x.text == "2")) return "badge doesn't say 2";
+                    if (b.GetComponent<BadgePop>() != null) return "popped on the first count";
+                    draw.Invoke(app, new object[] { 3 });
+                    b = slot.Find("Badge");
+                    if (b == null || b.GetComponent<BadgePop>() == null) return "didn't pop when a new message came in";
+                    draw.Invoke(app, new object[] { 0 });
+                    return slot.Find("Badge") == null ? null : "badge still there with nothing waiting";
+                });
             }
             catch (Exception e) { Fail("active games (online)", Unwrap(e)); }
             finally
             {
                 sessionField.SetValue(null, old);
-                foreach (var busy in new[] { "refreshing", "pvpLoading", "activeLoading", "openLoading", "friendsLoading", "badgePolling" })
+                foreach (var busy in new[] { "refreshing", "pvpLoading", "activeLoading", "openLoading", "friendsLoading", "badgePolling", "lifeLoading" })
                     t.GetField(busy, F).SetValue(app, false);
                 t.GetMethod("CloseDialog", F).Invoke(app, null);
             }
