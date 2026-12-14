@@ -262,6 +262,7 @@ namespace ThinkFuel.UI
             var t = Label(inner, label.ToUpperInvariant(), Theme.Display, size, Readable(fill, textColor), TextAnchor.MiddleCenter, true);
             Place(t.rectTransform, 0, 0, 1, 1, 4);
             var hit = rt.gameObject.AddComponent<Image>(); hit.color = new Color(0, 0, 0, 0);
+            if (label == "\u2039") { var go = onClick; onClick = () => { ThinkFuel.UI.Sfx.Play("ui_back"); go(); }; }   // back buttons (the studio's ui_back)
             return Button(rt, onClick);
         }
 

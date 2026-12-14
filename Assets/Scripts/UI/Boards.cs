@@ -179,7 +179,7 @@ namespace ThinkFuel.UI
         void TapCell(int i)
         {
             if (playing == null) return;
-            playing.Tap(i); wrong.Clear(); Sfx.Play("place"); DrawBoard();
+            playing.Tap(i); wrong.Clear(); Sfx.Play("piece_place"); DrawBoard();
             if (playing.IsSolved()) Solved();
         }
 
@@ -196,7 +196,7 @@ namespace ThinkFuel.UI
             if (packGame != null) { P.RecordPack(packGame, pack, packIndex, result); Save(); SubmitPack(packGame, pack, packIndex, result); }
             if (playingDaily) { P.RecordDaily(playingIndex, Daily.TypesFor(DateTime.Today)[playingIndex], result, false); SubmitDaily(playingIndex, secs, five != null ? five.Turns : 0); }
             if (five != null) Toast("Solved in " + five.Turns + " guess" + (five.Turns == 1 ? "" : "es") + (five.Turns <= five.Tries ? ": under par!" : ""));
-            Sfx.Play("solve");
+            Sfx.Play("puzzle_solve");
             bool up = AddFuel(playingDaily ? FuelDaily : FuelPuzzle);
             string[] words = { "SOLVED!", "POW!", "ZAP!", "KABOOM!" };
             bool all = playingDaily && DailyDoneCount() == Daily.Count; bool daily = playingDaily;
@@ -739,7 +739,7 @@ namespace ThinkFuel.UI
         {
             if (onlineGame != null) { OnlineTap(c); return; }
             if (four == null || four.Winner != 0 || four.Turn != 1 || four.Board[c] != 0) return;
-            lastDrop = four.Move(c); Sfx.Play("place"); DrawFour();
+            lastDrop = four.Move(c); Sfx.Play("piece_place"); DrawFour();
             if (four.Winner != 0) { FourOver(); return; }
             var game = four;
             StartCoroutine(After(.9f, () =>

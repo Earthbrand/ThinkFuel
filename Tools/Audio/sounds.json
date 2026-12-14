@@ -1,0 +1,31 @@
+{
+  "game": "Think Fuel",
+  "studio": "OrbitNorth Software",
+  "intro": "Every sound in Think Fuel, grouped the studio way. Tap a pad to hear it; the line under each name says when the game plays it. Card flicks cycle through their three variations, the way the game picks one at random. Think Fuel has no music yet.",
+  "licence": "All synthesized from code for this game; owned by OrbitNorth Software. See AUDIO-LICENSES.md.",
+  "rebuild": "Sounds: Tools/Audio/Make-Sounds.ps1. This board: C:\\Server\\shared\\audio\\soundboard\\Make-SoundBoard.ps1 with Tools/Audio/sounds.json.",
+  "theme": { "bg": "#0b0b10", "panel": "#1c191d", "pad": "#2a2530", "ink": "#efe3c8", "dim": "#aaa4b9", "accent": "#ffcc00", "edge": "#c8102e", "font": "Oswald" },
+  "music": [],
+  "groups": [
+    { "name": "Actions", "sounds": [
+      { "file": "key_press", "label": "Letter key", "plays": "A letter key in the word games" },
+      { "file": "piece_place", "label": "Place", "plays": "Placing a piece, a number or a move on a puzzle or board game" },
+      { "file": "card_move", "label": "Card flick", "variations": 3, "plays": "A card moves in Golf, Klondike, FreeCell or TriPeaks" },
+      { "file": "word_found", "label": "Word found", "plays": "A word found or accepted in the word games" },
+      { "file": "ship_sunk", "label": "Ship sunk", "plays": "Your shot sinks a ship in Broadside" }
+    ]},
+    { "name": "Progress", "sounds": [
+      { "file": "puzzle_solve", "label": "Puzzle solved", "plays": "A puzzle or word game is solved, or a puzzle race is finished" },
+      { "file": "level_up", "label": "Level up", "plays": "The player reaches a new level" }
+    ]},
+    { "name": "Menus", "sounds": [
+      { "file": "ui_tap", "label": "Tap", "plays": "Any button" },
+      { "file": "ui_back", "label": "Back", "plays": "The back arrow on any screen" },
+      { "file": "ui_open", "label": "Open", "plays": "The account menu or a dialog opens" },
+      { "file": "ui_error", "label": "Error", "plays": "A move that isn't allowed, or something that went wrong" },
+      { "file": "ui_reward", "label": "Reward", "plays": "A reward is paid: after a video, or from the inbox" },
+      { "file": "ui_unlock", "label": "Unlock", "plays": "A friend's picture is unlocked" },
+      { "file": "message_in", "label": "Message", "plays": "A message or update arrives" }
+    ]}
+  ]
+}

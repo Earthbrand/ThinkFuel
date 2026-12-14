@@ -35,7 +35,7 @@ namespace ThinkFuel.UI
         {
             var r = racing; racing = null;
             P.Credits++; Save();
-            Sfx.Play("solve");
+            Sfx.Play("puzzle_solve");
             AddFuel(FuelPuzzle);
             var done = await ServerLink.RaceSubmit(r.id, Math.Max(1, secs), raceHints);
             if (done == null) { Toast(ServerLink.LastError ?? "Couldn't send your time"); GoTab("friends"); return; }

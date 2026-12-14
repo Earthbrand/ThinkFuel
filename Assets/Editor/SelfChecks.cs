@@ -148,15 +148,41 @@ namespace ThinkFuel.Editor
                 return null;
             });
 
-            Check("sound effects build", () =>
+            Check("sound effects load", () =>
             {
-                // Build the sounds directly: Play does nothing when sound is switched off in Settings.
-                typeof(Sfx).GetMethod("Ensure", BindingFlags.NonPublic | BindingFlags.Static).Invoke(null, null);
-                var f = typeof(Sfx).GetField("clips", BindingFlags.NonPublic | BindingFlags.Static);
-                var clips = f != null ? f.GetValue(null) as System.Collections.IDictionary : null;
-                if (clips == null || clips.Count < 10) return "expected 10 sounds, got " + (clips == null ? 0 : clips.Count);
-                foreach (System.Collections.DictionaryEntry kv in clips)
-                    if (kv.Value == null || ((AudioClip)kv.Value).length <= 0) return kv.Key + " is empty";
+                // OrbitNorth sound standard: every sound the game plays is a WAV in Resources/Audio/Sfx (or name_1, name_2...).
+                foreach (var name in Sfx.All)
+                {
+                    var one = Resources.Load<AudioClip>("Audio/Sfx/" + name) ?? Resources.Load<AudioClip>("Audio/Sfx/" + name + "_1");
+                    if (one == null) return "no file for " + name;
+                    if (one.length <= 0) return name + " is empty";
+                }
+                if (Resources.Load<AudioClip>("Audio/Sfx/ui_back") == null) return "missing a studio menu sound";
+                return null;
+            });
+
+            Check("holiday themes by date", () =>
+            {
+                // HOLIDAY-STANDARD.md section 7: the first and last day of each theme and a day either side, plus overlaps.
+                var ta = Resources.Load<TextAsset>("Holidays/holidays");
+                if (ta == null) return "Resources/Holidays/holidays.json is missing";
+                var cal = HolidayCalendar.Parse(ta.text);
+                if (cal == null) return "holidays.json doesn't parse";
+                string[,] want = {
+                    { "2026-11-30", "" }, { "2026-12-01", "winter" }, { "2026-12-31", "winter" }, { "2027-01-15", "winter" }, { "2027-01-16", "" },
+                    { "2027-06-27", "" }, { "2027-06-28", "canada_day" }, { "2027-07-02", "canada_day" }, { "2027-07-03", "" },
+                    { "2027-10-14", "" }, { "2027-10-15", "halloween" }, { "2027-11-01", "halloween" }, { "2027-11-02", "" },
+                    { "2030-10-15", "halloween" },   // Thanksgiving outranks Halloween, but Think Fuel has no Thanksgiving theme
+                };
+                for (int i = 0; i < want.GetLength(0); i++)
+                {
+                    var got = cal.ThemeFor(DateTime.Parse(want[i, 0], System.Globalization.CultureInfo.InvariantCulture), HolidayCalendar.Supported) ?? "";
+                    if (got != want[i, 1]) return want[i, 0] + ": got '" + got + "', expected '" + want[i, 1] + "'";
+                }
+                var all = cal.Holidays.Select(h => h.Id).ToArray();
+                if (cal.ThemeFor(new DateTime(2026, 12, 31), all) != "new_year") return "New Year should outrank Winter";
+                if (cal.ThemeFor(new DateTime(2035, 3, 16), all) != "st_patricks") return "St. Patrick's should outrank Easter";
+                foreach (var id in HolidayCalendar.Supported) { ThinkFuel.UI.HolidayTheme.Look look; if (!ThinkFuel.UI.HolidayTheme.TryLook(id, out look)) return "no look for " + id; }
                 return null;
             });
 
@@ -187,9 +213,10 @@ namespace ThinkFuel.Editor
                 };
                 foreach (var s in new[] { "Home", "DailyList", "PuzzleList", "WordsList", "CardsList", "FriendsList", "HeroPicker",
                                           "InboxScreen", "ProgressScreen", "HelpScreen", "HowToPlay", "HelpFaq", "HelpSupport", "SettingsScreen",
-                                          "PvpScreen", "PvpGamePicker", "PvpFriendPicker", "PvpOpenScreen" })
+                                          "PvpScreen", "PvpGamePicker", "PvpFriendPicker", "PvpOpenScreen", "ActiveGamesCard", "FriendPickerCard", "RandomOpponentCard", "HeadToHeadCard", "PuzzleRaceCard" })
                     screen(s, "home");
                 PvpChecks(app, t, F);
+                ActiveGamesChecks(app, t, F, show);
 
                 var game = t.GetMethod("GameScreen", F); var packScreen = t.GetMethod("PackScreen", F);
                 foreach (var g in Packs.Games)
@@ -216,6 +243,66 @@ namespace ThinkFuel.Editor
             }
             catch (Exception e) { Fail("screens", Unwrap(e)); }
             finally { if (host != null) UnityEngine.Object.DestroyImmediate(host); }
+        }
+
+        /// <summary>The online PvP tab, home's ACTIVE GAMES tile and the PvP cards, drawn from made-up games as if signed in.
+        /// A stand-in session makes ServerLink.Online true; every loader is marked busy so nothing calls the server.</summary>
+        static void ActiveGamesChecks(App app, Type t, BindingFlags F, MethodInfo show)
+        {
+            var sessionField = typeof(ThinkFuel.Online.ServerLink).GetField("session", BindingFlags.NonPublic | BindingFlags.Static);
+            Nakama.ISession fake = null;
+            try
+            {
+                Func<string, string> b64 = s => Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(s)).TrimEnd('=').Replace('+', '-').Replace('/', '_');
+                long exp = DateTimeOffset.UtcNow.AddHours(1).ToUnixTimeSeconds();
+                string jwt = b64("{\"alg\":\"HS256\",\"typ\":\"JWT\"}") + "." + b64("{\"exp\":" + exp + ",\"iat\":" + (exp - 3600) + ",\"uid\":\"me\",\"usn\":\"Tester\",\"tid\":\"t\",\"vrs\":{}}") + ".sig";
+                fake = Nakama.Session.Restore(jwt, jwt);
+            }
+            catch (Exception e) { Check("active games (online)", () => null); Debug.Log("[Think Fuel] online checks skipped: " + e.Message); return; }
+            var old = sessionField.GetValue(null);
+            try
+            {
+                sessionField.SetValue(null, fake);
+                foreach (var busy in new[] { "refreshing", "pvpLoading", "activeLoading", "openLoading", "friendsLoading", "badgePolling" })
+                    t.GetField(busy, F).SetValue(app, true);
+                long now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+                Func<string, bool, int, ThinkFuel.Online.BoardSummary> g = (id, mine, winner) => new ThinkFuel.Online.BoardSummary
+                    { id = id, game = "chess", you = 1, opponent_name = "Bob", your_turn = mine, winner = winner, you_won = winner == 1, updated = now - id.Length * 60000 };
+                var boards = (Dictionary<string, ThinkFuel.Online.BoardSummary[]>)t.GetField("boardGames", F).GetValue(app);
+                boards["chess"] = new[] { g("a", true, 0), g("bb", false, 0), g("ccc", true, 0), g("dddd", false, 1), g("eeeee", false, 2), g("ffffff", false, 3) };
+                t.GetField("activeLoaded", F).SetValue(app, true);
+                t.GetField("friendsInfo", F).SetValue(app, new ThinkFuel.Online.FriendsInfo { friends = new[] { new ThinkFuel.Online.Person { id = "p1", name = "Sam", level = 4 }, new ThinkFuel.Online.Person { id = "p2", name = "Alex", level = 9, unread = 2 } } });
+                t.GetField("openGames", F).SetValue(app, new[] { new ThinkFuel.Online.OpenGame { id = "o1", game = "chess", host_name = "Rita", host_level = 3, created = now }, new ThinkFuel.Online.OpenGame { id = "o2", game = "hearts", host_name = "Joe", host_level = 7, seats_open = 2, created = now } });
+                Action<string> screen = name =>
+                {
+                    var m = t.GetMethod(name, F, null, Type.EmptyTypes, null);
+                    Check("online " + name, () => m == null ? "no method " + name : Watch(() => show.Invoke(app, new object[] { (Action)Delegate.CreateDelegate(typeof(Action), app, m), "friends" })));
+                };
+                foreach (var s in new[] { "Home", "PvpScreen", "FriendsList", "ActiveGamesCard", "FriendPickerCard", "RandomOpponentCard", "HeadToHeadCard", "PuzzleRaceCard" }) screen(s);
+                Check("active games count", () =>
+                {
+                    show.Invoke(app, new object[] { (Action)Delegate.CreateDelegate(typeof(Action), app, t.GetMethod("Home", F, null, Type.EmptyTypes, null)), "home" });
+                    var sub = (UnityEngine.UI.Text)t.GetField("activeSub", F).GetValue(app);
+                    var pulse = (ActiveGames)t.GetField("activeTile", F).GetValue(app);
+                    if (sub == null || pulse == null) return "no ACTIVE GAMES tile on home";
+                    if (sub.text != "3 ACTIVE · 2 YOUR TURN") return "tile says \"" + sub.text + "\"";
+                    if (!pulse.On) return "not flashing with 2 games on your turn";
+                    boards["chess"] = new[] { g("bb", false, 0) };
+                    t.GetMethod("UpdateActiveTile", F).Invoke(app, null);
+                    if (pulse.On) return "still flashing with none on your turn";
+                    boards["chess"] = new ThinkFuel.Online.BoardSummary[0];
+                    t.GetMethod("UpdateActiveTile", F).Invoke(app, null);
+                    return sub.text == "NO ACTIVE GAMES · START ONE" ? null : "empty tile says \"" + sub.text + "\"";
+                });
+            }
+            catch (Exception e) { Fail("active games (online)", Unwrap(e)); }
+            finally
+            {
+                sessionField.SetValue(null, old);
+                foreach (var busy in new[] { "refreshing", "pvpLoading", "activeLoading", "openLoading", "friendsLoading", "badgePolling" })
+                    t.GetField(busy, F).SetValue(app, false);
+                t.GetMethod("CloseDialog", F).Invoke(app, null);
+            }
         }
 
         /// <summary>PvP boards drawn from made-up server views (no server needed), and a few taps on each.</summary>

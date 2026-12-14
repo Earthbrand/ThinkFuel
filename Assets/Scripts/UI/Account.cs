@@ -131,6 +131,7 @@ namespace ThinkFuel.UI
         void Dialog(string title, string message, string[] labels, Action[] actions, Color[] fills)
         {
             CloseDialog();
+            Sfx.Open();
             var shade = Shade("Dialog", .6f); dialog = shade.gameObject;
             K.Button(shade, CloseDialog);
             var box = K.Rect(shade, "Box");
@@ -158,6 +159,6 @@ namespace ThinkFuel.UI
             }
         }
 
-        void CloseDialog() { if (dialog != null) Destroy(dialog); dialog = null; }
+        void CloseDialog() { if (dialog != null) { if (Application.isPlaying) Destroy(dialog); else DestroyImmediate(dialog); } dialog = null; }   // edit mode: the self-checks
     }
 }

@@ -72,7 +72,7 @@ namespace ThinkFuel.UI
             wrong.Remove(x.Cursor);
             x.Type(ch); DrawBoard();
             if (x.IsSolved()) Solved();
-            else if (x.Cells.Where((c, i) => x.IsLetter(i)).All(c => c != '\0')) { Sfx.Play("error"); Toast("Something's not right yet. Try CHECK."); }
+            else if (x.Cells.Where((c, i) => x.IsLetter(i)).All(c => c != '\0')) { Sfx.Play("ui_error"); Toast("Something's not right yet. Try CHECK."); }
         }
     }
 }

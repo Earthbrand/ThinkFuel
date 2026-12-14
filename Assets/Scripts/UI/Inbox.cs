@@ -41,6 +41,7 @@ namespace ThinkFuel.UI
             // Rewards waiting (for example from inviting friends): add them now; their message pops up below.
             var rw = await ServerLink.ClaimRewards();
             if (rw != null && rw.rewards != null)
+                if (rw.rewards.Length > 0) Sfx.Play("ui_reward");
                 foreach (var r in rw.rewards) { P.Credits += r.credits; if (r.vip_days > 0) { P.AddVipDays(r.vip_days); ThinkFuel.Online.Ads.ShowBanner(false); } if (r.fuel > 0) AddFuel(r.fuel); Save(); }
             var ib = await ServerLink.InboxList();
             if (ib == null) return;
@@ -55,7 +56,7 @@ namespace ThinkFuel.UI
         void ShowInboxMessage(InboxMessage m)
         {
             string title = string.IsNullOrEmpty(m.title) ? "FROM ORBITNORTH" : m.title.ToUpperInvariant();
-            Sfx.Play("message");
+            Sfx.Play("message_in");
             Dialog(title, m.text, new[] { "GOT IT" }, new Action[] { () => { CloseDialog(); ReadMessage(m); } },
                 new[] { m.code == 902 || m.code == 903 ? Theme.Pow : m.code == 904 ? Theme.Gold : Theme.Friends });
         }
@@ -70,7 +71,7 @@ namespace ThinkFuel.UI
 
         void ShowBroadcast(Broadcast b)
         {
-            Sfx.Play("message");
+            Sfx.Play("message_in");
             Dialog(string.IsNullOrEmpty(b.title) ? "THINK FUEL NEWS" : b.title.ToUpperInvariant(), b.text, new[] { "GOT IT" },
                 new Action[] { () => { CloseDialog(); MarkBroadcastSeen(b.id); } }, new[] { Theme.Gold });
         }

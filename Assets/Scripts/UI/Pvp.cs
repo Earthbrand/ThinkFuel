@@ -69,6 +69,7 @@ namespace ThinkFuel.UI
         {
             await RefreshOnline();
             await LoadPvpGames();
+            UpdateActiveTile();   // home's ACTIVE GAMES tile, if it's showing
             string sig = PvpSignature();
             if (sig != pvpSig) { pvpSig = sig; if (currentScreen == (Action)PvpScreen && dialog == null) Show(PvpScreen, "friends"); }
         }
@@ -140,61 +141,46 @@ namespace ThinkFuel.UI
         {
             RectTransform body;
             Titled("PvP", "Take on a friend or a random player · take your turn any time", Theme.Friends, out body);
-            var list = ScrollList(body);
             if (!ServerLink.Online)
             {
-                K.Label(Row(list, 34), "OFFLINE: " + (ServerLink.LastError ?? "connecting...").ToUpperInvariant(), Theme.Display, 16, Theme.Soft);
-                K.TextButton(Row(list, 54), "Try connecting again", Theme.News, Theme.Hex("141414"), () => { Toast("Connecting..."); ConnectServer(); });
-                ListRow(Row(list, 66), "C", "PRACTICE VS. COMPUTER", "Four Down · record " + P.SarahWins + "–" + P.SarahLosses, "PLAY", Theme.Friends, StartFourDown);
+                var off = ScrollList(body);
+                K.Label(Row(off, 34), "OFFLINE: " + (ServerLink.LastError ?? "connecting...").ToUpperInvariant(), Theme.Display, 16, Theme.Soft);
+                K.TextButton(Row(off, 54), "Try connecting again", Theme.News, Theme.Hex("141414"), () => { Toast("Connecting..."); ConnectServer(); });
+                ListRow(Row(off, 66), "C", "PRACTICE VS. COMPUTER", "Four Down · record " + P.SarahWins + "–" + P.SarahLosses, "PLAY", Theme.Friends, StartFourDown);
                 return;
             }
 
+            // Mike, Dec 14 2026: ACTIVE GAMES at the top (flashes when it's your turn; opens the card of games), then
+            // OPPONENT (FRIEND / RANDOM cards), GAME (HEAD TO HEAD / PUZZLE RACE cards), PLAY, and your record below.
+            var activeRt = K.Strip(K.Rect(body, "Active"), true, 72, 4);
+            activeRt.offsetMin = new Vector2(4, activeRt.offsetMin.y); activeRt.offsetMax = new Vector2(-12, activeRt.offsetMax.y);
+            ActiveGamesButton(activeRt, 28, .62f);
+            var rest = K.Rect(body, "Rest"); rest.offsetMax = new Vector2(0, -88);
+            var list = ScrollList(rest);
+
             Section(list, "1 · OPPONENT");
-            var seg = Row(list, 54);
-            string[] modes = { "friend", "random" }; string[] labels = { "FRIEND", "RANDOM" };
-            for (int i = 0; i < 2; i++)
-            {
-                string m = modes[i];
-                var cell = K.Rect(seg, m); K.Place(cell, i / 2f, 0, (i + 1) / 2f, 1);
-                cell.offsetMin = new Vector2(i == 0 ? 0 : 5, 0); cell.offsetMax = new Vector2(i == 1 ? 0 : -5, 0);
-                K.TextButton(cell, labels[i], pvpMode == m ? Theme.Friends : Theme.Panel, Theme.Ink, () =>
-                {
-                    pvpMode = m;
-                    if (m == "random") { openGames = null; Show(PvpOpenScreen, "friends"); } else Show(PvpFriendPicker, "friends");
-                }, 20);
-            }
-            if (pvpMode == "friend")
-            {
-                if (pvpGame == "hearts" && heartsInvite.Count > 0)
-                {
-                    var names = HeartsInviteNames();
-                    ListRow(Row(list, 66), "♥", "VS. " + string.Join(", ", names).ToUpperInvariant(), heartsInvite.Count < 3 ? "The computer fills the other " + (3 - heartsInvite.Count) + (heartsInvite.Count == 2 ? " seat" : " seats") : "A full table of friends", "CHANGE", Theme.Friends, () => Show(PvpFriendPicker, "friends"));
-                }
-                else if (pvpFriend != null)
-                    ListRow(Row(list, 66), pvpFriend.name.Substring(0, 1).ToUpperInvariant(), "VS. " + pvpFriend.name.ToUpperInvariant(), "LV " + Math.Max(1, pvpFriend.level) + " · your friend", "CHANGE", Theme.Friends, () => Show(PvpFriendPicker, "friends"));
-                else ListRow(Row(list, 66), "?", "CHOOSE A FRIEND", "Pick who you'll play", "PICK", Theme.Friends, () => Show(PvpFriendPicker, "friends"));
-            }
-            else
-            {
-                int n = openGames == null ? -1 : openGames.Length;
-                ListRow(Row(list, 66), "?", "NEW GAME FOR ANYONE", n < 0 ? "Or join someone waiting" : n == 0 ? "Nobody's waiting: start one and others can join" : n + " game" + (n == 1 ? "" : "s") + " waiting for an opponent · tap to join one", "OPEN", Theme.Friends, () => { openGames = null; Show(PvpOpenScreen, "friends"); });
-                if (openGames == null) LoadOpenGames(false);
-            }
+            var seg = Row(list, 66);
+            var fCell = K.Rect(seg, "friend"); K.Place(fCell, 0, 0, .5f, 1); fCell.offsetMax = new Vector2(-5, 0);
+            string fSub = pvpGame == "hearts" && heartsInvite.Count > 0 ? "VS. " + string.Join(", ", HeartsInviteNames()).ToUpperInvariant()
+                : pvpFriend != null ? "VS. " + pvpFriend.name.ToUpperInvariant()
+                : "PICK FROM YOUR FRIENDS";
+            ChoiceButton(fCell, "FRIEND", fSub, pvpMode == "friend", FriendPickerCard);
+            var rCell = K.Rect(seg, "random"); K.Place(rCell, .5f, 0, 1, 1); rCell.offsetMin = new Vector2(5, 0);
+            ChoiceButton(rCell, "RANDOM", pvpMode == "random" ? "OPEN TO ANYONE" : "SPIN FOR A PLAYER", pvpMode == "random", () => { openGames = null; RandomOpponentCard(); });
 
             Section(list, "2 · GAME");
-            if (pvpGame == null) ListRow(Row(list, 66), "?", "SELECT GAME", "Take-turns games and puzzle races", "PICK", Theme.Friends, () => Show(PvpGamePicker, "friends"));
-            else ListRow(Row(list, 66), IsRace(pvpGame) ? "R" : PvpName(pvpGame).Substring(0, 1), PvpName(pvpGame).ToUpperInvariant(),
-                IsRace(pvpGame) ? "Same puzzle for both · fastest time wins" : PvpBlurbs[pvpGame], "CHANGE", Theme.Friends, () => Show(PvpGamePicker, "friends"));
+            var gseg = Row(list, 66);
+            bool race = pvpGame != null && IsRace(pvpGame), turns = pvpGame != null && !race;
+            var hCell = K.Rect(gseg, "h2h"); K.Place(hCell, 0, 0, .5f, 1); hCell.offsetMax = new Vector2(-5, 0);
+            ChoiceButton(hCell, "HEAD TO HEAD", turns ? PvpName(pvpGame).ToUpperInvariant() : "TAKE TURNS", turns, HeadToHeadCard);
+            var pCell = K.Rect(gseg, "race"); K.Place(pCell, .5f, 0, 1, 1); pCell.offsetMin = new Vector2(5, 0);
+            ChoiceButton(pCell, "PUZZLE RACE", race ? (TypeNames.ContainsKey(RaceKey(pvpGame)) ? TypeNames[RaceKey(pvpGame)] : RaceKey(pvpGame)).ToUpperInvariant() : "FASTEST TIME WINS", race, PuzzleRaceCard);
 
             var playRow = Row(list, 76);
             var pr = K.Rect(playRow, "Play"); K.Place(pr, .18f, 0, .82f, 1);
             K.TextButton(pr, "PLAY", Theme.Pow, Theme.Ink, PvpPlay, 34);
 
-            var entries = PvpEntries();
-            var active = entries.Where(e => !e.Over).OrderByDescending(e => e.YourTurn).ThenByDescending(e => e.Updated).ToList();
-            var done = entries.Where(e => e.Over).OrderByDescending(e => e.Updated).Take(5).ToList();
-            if (active.Count > 0) { Section(list, "YOUR GAMES"); foreach (var e in active) ListRow(Row(list, 66), e.Badge, e.Title, e.Sub, e.Tag, e.YourTurn ? Theme.Pow : Theme.Friends, e.Open); }
-            if (done.Count > 0) { Section(list, "RECENT"); foreach (var e in done) ListRow(Row(list, 66), e.Badge, e.Title, e.Sub, e.Tag, Theme.Friends, e.Open); }
+            PvpRecord(list, PvpEntries());
             Section(list, "PRACTICE");
             ListRow(Row(list, 66), "C", "PRACTICE VS. COMPUTER", "Four Down · record " + P.SarahWins + "–" + P.SarahLosses, "PLAY", Theme.Friends, StartFourDown);
             RefreshPvp();
@@ -351,15 +337,15 @@ namespace ThinkFuel.UI
         async void PvpPlay()
         {
             if (pvpBusy) return;
-            if (pvpGame == null) { Toast("Select a game first"); Show(PvpGamePicker, "friends"); return; }
+            if (pvpGame == null) { Toast("Pick a game first"); HeadToHeadCard(); return; }
             bool random = pvpMode == "random";
             string opp = null;
             if (!random)
             {
                 if (pvpGame == "hearts") { if (heartsInvite.Count == 0 && pvpFriend != null) heartsInvite.Add(pvpFriend.id); }
-                else if (pvpFriend == null) { Toast("Choose a friend first"); Show(PvpFriendPicker, "friends"); return; }
+                else if (pvpFriend == null) { Toast("Choose a friend first"); FriendPickerCard(); return; }
                 else opp = pvpFriend.id;
-                if (pvpGame == "hearts" && heartsInvite.Count == 0) { Toast("Choose a friend first"); Show(PvpFriendPicker, "friends"); return; }
+                if (pvpGame == "hearts" && heartsInvite.Count == 0) { Toast("Choose a friend first"); FriendPickerCard(); return; }
             }
             pvpBusy = true;
             Debug.Log("[pvp] play " + pvpGame + " vs " + (random ? "anyone" : opp ?? "hearts friends"));

@@ -308,7 +308,7 @@ namespace ThinkFuel.UI
             if (!g.your_turn) { Toast("Not your turn yet"); return; }
             if (g.legal == null || !g.legal.Contains(card))
             {
-                Sfx.Play("error");
+                Sfx.Play("ui_error");
                 Toast(g.tricks_first() ? "The 2 of clubs leads the first trick" : g.trick != null && g.trick.Length > 0 ? "Follow suit if you can" : "Hearts can't be led until one has been played");
                 return;
             }
@@ -317,7 +317,7 @@ namespace ThinkFuel.UI
 
         async void PlayHeartsCard(int card)
         {
-            Sfx.Play("card");
+            Sfx.Play("card_move");
             heartsBusy = true;
             try
             {

@@ -156,6 +156,7 @@ namespace ThinkFuel.UI
             avatarSlot.anchorMin = avatarSlot.anchorMax = new Vector2(1, .5f); avatarSlot.pivot = new Vector2(1, .5f);
             avatarSlot.sizeDelta = new Vector2(46, 46); avatarSlot.anchoredPosition = new Vector2(-12, 0);
             K.Button(avatarSlot, ToggleMenu);
+            HolidayHeader(bar);   // holiday colours and snow or leaves (HolidayLook.cs)
             UpdateHud();
         }
 
@@ -282,7 +283,7 @@ namespace ThinkFuel.UI
 
             HomeBoard(heroRow);
 
-            // Section tiles (Mike, Dec 5 2026): two rows of two, RANDOM GAME across, then PVP and ADD FRIENDS side by side.
+            // Section tiles (Mike, Dec 5 2026): two rows of two, RANDOM GAME across, then PVP and ACTIVE GAMES side by side.
             var tiles = K.Rect(area, "Tiles"); K.Place(tiles, 0, .15f, 1, .585f);
             Tile(tiles, 0, 2 / 3f, .5f, 1, "DAILY CHALLENGES", (holidayToday != null ? holidayToday.SearchTheme + " PUZZLES \u00b7 " : "") + done + "/" + Daily.Count + " DONE TODAY", Theme.Daily, () => Show(DailyList, "daily"));
             Tile(tiles, .5f, 2 / 3f, 1, 1, "CARD GAMES", "GOLF, KLONDIKE, FREECELL", Theme.Cards, () => Show(CardsList, "cards"));
@@ -290,18 +291,13 @@ namespace ThinkFuel.UI
             Tile(tiles, .5f, 1 / 3f, 1, 2 / 3f, "WORD GAMES", "SEARCH, CROSSWORD, SCRAMBLE", Theme.Words, () => Show(WordsList, "words"));
             Tile(tiles, 0, 0, 1, 1 / 3f, "RANDOM GAME", "A PUZZLE, WORD OR CARD GAME PICKED FOR YOU", Theme.Daily, RandomGame);
 
-            int waiting = PvpYourTurns();
-            int unread = UnreadTotal(), asks = IncomingCount();
-            string psub = !ServerLink.Online ? "PRACTICE VS. COMPUTER"
-                : waiting > 0 ? waiting + " WAITING ON YOU"
-                : "FRIENDS OR RANDOM";
-            string asub = !ServerLink.Online ? "GO ONLINE TO ADD"
-                : asks > 0 ? asks + " REQUEST" + (asks == 1 ? "" : "S") + " WAITING"
-                : unread > 0 ? unread + " NEW MESSAGE" + (unread == 1 ? "" : "S")
-                : "FIND OR INVITE";
+            // Mike, Dec 14 2026: ADD FRIENDS (the old invite row) is gone from home; inviting lives on the Friends page.
+            // ACTIVE GAMES takes its place and flashes while games wait on the player (ActiveGames.cs).
+            string psub = !ServerLink.Online ? "PRACTICE VS. COMPUTER" : "NEW GAME · FRIENDS OR RANDOM";
             var bottom = K.Rect(area, "Social"); K.Place(bottom, 0, 0, 1, .135f);
             Tile(bottom, 0, 0, .5f, 1, "PVP", psub, Theme.Friends, () => { if (ServerLink.Online) GoTab("friends"); else StartFourDown(); });
-            Tile(bottom, .5f, 0, 1, 1, "ADD FRIENDS", asub, Theme.Friends, () => { friendsTab = asks > 0 ? "pending" : unread > 0 ? "friends" : "add"; Show(FriendsList, ""); });
+            ActiveGamesTile(bottom, .5f, 0, 1, 1);
+            HolidayHome(area);
         }
 
         /// <summary>RANDOM GAME on home: a random deal of a card game, or a quick play of a puzzle or word game
@@ -422,6 +418,7 @@ namespace ThinkFuel.UI
         void CloseMenu() { if (menu != null) Destroy(menu); menu = null; }
         void OpenMenu()
         {
+            Sfx.Open();
             var shield = K.Rect(overlay, "MenuShield"); menu = shield.gameObject;
             var tapOut = shield.gameObject.AddComponent<Image>(); tapOut.color = new Color(0, 0, 0, .35f);
             K.Button(shield, CloseMenu);

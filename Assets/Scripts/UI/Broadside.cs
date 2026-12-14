@@ -141,15 +141,15 @@ namespace ThinkFuel.UI
             if (bsSel < 0) { Toast("Tap a ship to pick it up"); return; }
             if (s == bsSel) { bsSel = -1; DrawBroadside(); return; }
             var cells = (int[])bsCells.Clone(); cells[bsSel] = cell;
-            if (!FleetFits(cells, bsDown)) { Sfx.Play("error"); Toast("It doesn't fit there"); return; }
-            bsCells = cells; Sfx.Play("place"); DrawBroadside();
+            if (!FleetFits(cells, bsDown)) { Sfx.Play("ui_error"); Toast("It doesn't fit there"); return; }
+            bsCells = cells; Sfx.Play("piece_place"); DrawBroadside();
         }
 
         void TurnShip()
         {
             if (bsSel < 0) { Toast("Tap a ship first, then TURN"); return; }
             var down = (bool[])bsDown.Clone(); down[bsSel] = !down[bsSel];
-            if (!FleetFits(bsCells, down)) { Sfx.Play("error"); Toast("No room to turn it there"); return; }
+            if (!FleetFits(bsCells, down)) { Sfx.Play("ui_error"); Toast("No room to turn it there"); return; }
             bsDown = down; DrawBroadside();
         }
 
@@ -158,7 +158,7 @@ namespace ThinkFuel.UI
             var g = await ServerLink.BroadsidePlace(bsGame.id, bsCells, bsDown);
             if (g == null) { Toast(ServerLink.LastError ?? "Couldn't place your fleet"); return; }
             bsGame = g; bsJson = JsonUtility.ToJson(g); bsSel = -1;
-            Sfx.Play("place");
+            Sfx.Play("piece_place");
             Toast(g.phase == "play" ? (g.your_turn ? "Both fleets ready. Fire!" : "Fleets ready. Their shot first.") : "Fleet in place. Waiting for theirs.");
             DrawBroadside();
         }
@@ -172,7 +172,7 @@ namespace ThinkFuel.UI
             if (g == null) { Toast(ServerLink.LastError ?? "Couldn't fire"); return; }
             bsGame = g; bsJson = JsonUtility.ToJson(g);
             int res = g.your_shots[cell];
-            if (res == 3) { Sfx.Play("pow"); var sunk = g.last != null ? g.last.ship : "ship"; DrawBroadside(); Burst(g.Over ? "VICTORY!" : "SUNK!", () => { }); Toast("You sank their " + sunk + "!"); return; }
+            if (res == 3) { Sfx.Play("ship_sunk"); var sunk = g.last != null ? g.last.ship : "ship"; DrawBroadside(); Burst(g.Over ? "VICTORY!" : "SUNK!", () => { }); Toast("You sank their " + sunk + "!"); return; }
             Sfx.Play(res == 2 ? "pow" : "card");
             Toast(res == 2 ? "HIT!" : "Miss");
             DrawBroadside();

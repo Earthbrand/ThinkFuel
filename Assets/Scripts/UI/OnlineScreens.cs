@@ -24,7 +24,7 @@ namespace ThinkFuel.UI
             bool ok = await ServerLink.Connect(PlayerName());
             if (ok && await CheckForUpdate()) return;   // too old: only the UPDATE NEEDED dialog
             StartAds();
-            if (ok) { await CheckName(); var __ = ServerLink.SetLevel(P.Level); await SyncPacks(); await RefreshOnline(); await CheckInbox(); }
+            if (ok) { await CheckName(); var __ = ServerLink.SetLevel(P.Level); await SyncPacks(); await RefreshOnline(); await CheckInbox(); RefreshHolidays(); }
             else if (ServerLink.LastError != null && ServerLink.LastError.ToLowerInvariant().Contains("banned")) Suspended();
         }
 
@@ -54,8 +54,10 @@ namespace ThinkFuel.UI
 
         void OnApplicationFocus(bool focused)
         {
+            if (focused && header != null) { var was = holidayDrawn; HolidayTheme.Recheck(); if (HolidayTheme.Current != was) BuildHeader(); }   // a theme started or ended
             if (focused && mustUpdate != null && dialog == null) ShowMustUpdate();   // they came back without updating
             if (focused && ServerLink.Online) { var _ = RefreshOnline(); }
+            if (focused && ServerLink.Online && currentScreen == (Action)Home) RefreshActiveGames(true);   // ACTIVE GAMES count (ActiveGames.cs)
         }
 
         int OnlineYourTurnCount() { return onlineGames.Count(g => !g.Over && g.your_turn); }
@@ -180,7 +182,7 @@ namespace ThinkFuel.UI
             if (!g.your_turn) { Toast("Waiting on " + (g.opponent_name ?? "your friend")); return; }
             if (four.Board[col] != 0) return;
             // Show the move straight away, then confirm it with the server.
-            lastDrop = four.Move(col); four.Turn = 2; Sfx.Play("place"); DrawFour();
+            lastDrop = four.Move(col); four.Turn = 2; Sfx.Play("piece_place"); DrawFour();
             var res = await ServerLink.Move(g.id, col);
             if (onlineGame == null || onlineGame.id != g.id) return;
             if (res == null) { Toast(ServerLink.LastError ?? "Move didn't go through"); ApplyOnline(g, false); return; }

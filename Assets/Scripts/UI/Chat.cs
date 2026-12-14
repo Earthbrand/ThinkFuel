@@ -329,7 +329,7 @@ namespace ThinkFuel.UI
         void MarkUnlocked(string id)
         {
             var ids = new List<string>(PlayerPrefs.GetString(UnlockedKey, "").Split(new[] { '|' }, StringSplitOptions.RemoveEmptyEntries));
-            if (!ids.Contains(id)) ids.Add(id);
+            if (!ids.Contains(id)) { ids.Add(id); Sfx.Play("ui_unlock"); }
             if (ids.Count > 200) ids.RemoveRange(0, ids.Count - 200);
             PlayerPrefs.SetString(UnlockedKey, string.Join("|", ids)); PlayerPrefs.Save();
         }

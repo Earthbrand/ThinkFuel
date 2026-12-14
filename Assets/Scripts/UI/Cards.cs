@@ -68,8 +68,8 @@ namespace ThinkFuel.UI
 
         void CardMoved(bool ok, string why)
         {
-            if (!ok) { Sfx.Play("error"); Toast(why); return; }
-            Sfx.Play("card");
+            if (!ok) { Sfx.Play("ui_error"); Toast(why); return; }
+            Sfx.Play("card_move");
             if (klondike != null) DrawKlondike(); else if (freecell != null) DrawFreeCell();
             if (tripeaks != null) DrawTriPeaks();
             bool won = (klondike != null && klondike.IsWon) || (freecell != null && freecell.IsWon) || (tripeaks != null && tripeaks.IsWon);
@@ -227,7 +227,7 @@ namespace ThinkFuel.UI
             bool moved;
             if (at.y < .01f + h + .015f) moved = col >= 3 && k.Move(from, which, index, Pile.Foundation, 0);   // top row: foundations
             else moved = k.Move(from, which, index, Pile.Column, col);
-            if (!moved) { Sfx.Play("error"); return false; }
+            if (!moved) { Sfx.Play("ui_error"); return false; }
             CardMoved(true, null);
             return true;
         }
@@ -242,7 +242,7 @@ namespace ThinkFuel.UI
             else moved = f.Move(from, which, index, Pile.Column, col);
             if (!moved)
             {
-                Sfx.Play("error");
+                Sfx.Play("ui_error");
                 if (from == Pile.Column && f.Columns[which].Count - index > f.MaxRun(col)) Toast("Not enough free cells to move that many cards");
                 return false;
             }

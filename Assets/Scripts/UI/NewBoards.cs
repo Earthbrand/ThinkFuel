@@ -145,7 +145,7 @@ namespace ThinkFuel.UI
                 if (tap >= 0 && bridgeTo == tap)
                 {
                     long hit = BridgeAt(b, tap);
-                    if (hit >= 0) { b.Built.Remove(hit); wrong.Clear(); DrawBoard(); Sfx.Play("place"); }
+                    if (hit >= 0) { b.Built.Remove(hit); wrong.Clear(); DrawBoard(); Sfx.Play("piece_place"); }
                 }
                 return;
             }

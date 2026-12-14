@@ -46,7 +46,7 @@ namespace ThinkFuel.UI
                         txt.raycastTarget = false;
                         if (s.Revealed.Contains(k + ":" + j)) txt.color = s.Done[k] ? Theme.Ink : Theme.Hex("1f6f2a");
                     }
-                    if (!s.Done[k]) K.Button(sq, () => { s.TapSlot(kk, jj); Sfx.Play("key"); DrawBoard(); });
+                    if (!s.Done[k]) K.Button(sq, () => { s.TapSlot(kk, jj); Sfx.Play("key_press"); DrawBoard(); });
                 }
                 // The scrambled letters (hidden once the word is done).
                 if (s.Done[k]) continue;
@@ -123,7 +123,7 @@ namespace ThinkFuel.UI
                 var lt = CellText(tile, w, Theme.Hex("141414"), 17); lt.raycastTarget = false;
                 lt.horizontalOverflow = HorizontalWrapMode.Wrap; lt.resizeTextMinSize = 6;
                 K.Place(lt.rectTransform, .05f, .08f, .95f, .92f);
-                K.Button(tile, () => { g.Tap(w); Sfx.Play("key"); DrawBoard(); });
+                K.Button(tile, () => { g.Tap(w); Sfx.Play("key_press"); DrawBoard(); });
             }
             float by = 4 * (rowH + gap) + .01f;
             var ml = K.Label(Box("Mistakes", 0, by, 1, by + .05f),

@@ -31,6 +31,7 @@ namespace ThinkFuel.UI
             {
                 badgePolledAt = Time.realtimeSinceStartup;
                 var _ = PollWaiting();
+                if (currentScreen == (System.Action)Home && playing == null && dialog == null) RefreshActiveGames(false);   // ACTIVE GAMES on home
             }
         }
 

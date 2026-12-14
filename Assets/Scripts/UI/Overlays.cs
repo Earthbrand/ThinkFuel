@@ -79,6 +79,7 @@ namespace ThinkFuel.UI
         /// VIP gets rewards without a video, except picture unlocks (alwaysVideo).</summary>
         void Rewarded(string reward, Action grant, bool alwaysVideo = false)
         {
+            { var g = grant; grant = () => { g(); Sfx.IfQuiet("ui_reward"); }; }   // the studio's reward sound (an unlock plays its own)
             if (P.IsVip && !alwaysVideo) { grant(); return; }
             if (Ads.RewardReady && !Beta)
             {

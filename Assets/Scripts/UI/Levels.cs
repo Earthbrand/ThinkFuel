@@ -34,7 +34,7 @@ namespace ThinkFuel.UI
         /// <summary>Rewards for reaching a level, with a pop-up saying what came with it.</summary>
         void LevelReward(int lv)
         {
-            Sfx.Play("level");
+            Sfx.Play("level_up");
             int credits = lv % 5 == 0 ? 5 : 2;
             P.Credits += credits; P.FreeHints += 1;
             string unlocked = "";

@@ -34,7 +34,7 @@ namespace ThinkFuel.UI
             string today = DateTime.Today.ToString("yyyyMMdd");
             if (PlayerPrefs.GetString(key, "") == today) return false;
             PlayerPrefs.SetString(key, today); PlayerPrefs.Save();
-            Sfx.Play("message");
+            Sfx.Play("message_in");
             Dialog("UPDATE AVAILABLE", UpdateText(v, "A new version of Think Fuel is ready, with fixes and new puzzles."),
                 new[] { "LATER", "UPDATE" },
                 new Action[] { CloseDialog, () => { CloseDialog(); OpenUpdate(v); } },

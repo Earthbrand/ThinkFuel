@@ -1,5 +1,6 @@
 // Think Fuel: Friends (in the account menu since Dec 2 2026; games moved to the PvP tab). Three views:
-//   FRIENDS  every friend; tap one for CHALLENGE (opens PvP with them picked) or MESSAGE.
+//   FRIENDS  INVITE A FRIEND at the top (text, email or copy a code; moved here from home Dec 14 2026), then every
+//            friend; tap one for CHALLENGE (opens PvP with them picked) or MESSAGE.
 //   PENDING  requests to you (accept/decline), your requests, invite codes nobody has used yet, blocked players.
 //   ADD      find a player by name (old friend codes and invite codes still work), invite someone new.
 //            (Mike, Dec 5 2026: names are unique, so the friend code panel is gone.)
@@ -129,8 +130,10 @@ namespace ThinkFuel.UI
         // ---------- FRIENDS ----------
         void FriendsView(RectTransform list)
         {
+            // Inviting lives here now (Mike, Dec 14 2026: it came off the home screen).
+            ListRow(Row(list, 66), "+", "INVITE A FRIEND", "Send a code by text or email and play them", "INVITE", Theme.Pow, InviteDialog);
             var friends = friendsInfo.friends ?? new Person[0];
-            if (friends.Length == 0) { Note(list, "No friends yet. Tap ADD to find someone or send an invite.", 50); return; }
+            if (friends.Length == 0) { Note(list, "No friends yet. Tap INVITE above, or ADD to find a player by name.", 50); return; }
             Section(list, "YOUR FRIENDS");
             foreach (var f in friends.OrderByDescending(x => x.unread).ThenBy(x => x.name))
             {
@@ -335,6 +338,15 @@ namespace ThinkFuel.UI
         }
 
         /// <summary>Makes a fresh invite code and sends it by text or email (the phone's own apps), or copies it.</summary>
+        /// <summary>INVITE on the Friends page: the same text, email or copy choices as INVITE SOMEONE NEW under ADD.</summary>
+        void InviteDialog()
+        {
+            Dialog("INVITE A FRIEND", "Send them a code. When they join you get +5 Check credits, and +10 more if they're still playing a week later.",
+                new[] { "TEXT", "EMAIL", "COPY CODE", "CLOSE" },
+                new Action[] { () => { CloseDialog(); SendInvite("TEXT"); }, () => { CloseDialog(); SendInvite("EMAIL"); }, () => { CloseDialog(); SendInvite("COPY"); }, CloseDialog },
+                new[] { Theme.Friends, Theme.Friends, Theme.Panel, Theme.Panel });
+        }
+
         async void SendInvite(string how)
         {
             var inv = await ServerLink.CreateFriendInvite();

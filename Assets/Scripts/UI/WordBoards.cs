@@ -69,7 +69,7 @@ namespace ThinkFuel.UI
         {
             var s = playing as WordSearch; if (s == null || wordSel < 0) return;
             var w = s.Select(wordSel, wordEnd); wordSel = wordEnd = -1;
-            if (w != null && !s.IsSolved()) Sfx.Play("good");
+            if (w != null && !s.IsSolved()) Sfx.Play("word_found");
             DrawBoard();
             if (w != null && s.IsSolved()) Solved();
         }
@@ -107,7 +107,7 @@ namespace ThinkFuel.UI
                     if (typing && !f.IsSolved())
                     {
                         // Tap a square of the typing row: clears its letter and puts the cursor there.
-                        int cc = c; edge.raycastTarget = true; K.Button(cell, () => { f.TapSlot(cc); Sfx.Play("key"); DrawBoard(); });
+                        int cc = c; edge.raycastTarget = true; K.Button(cell, () => { f.TapSlot(cc); Sfx.Play("key_press"); DrawBoard(); });
                     }
                 }
             // On-screen keyboard.
@@ -136,15 +136,15 @@ namespace ThinkFuel.UI
             var bg = inner.gameObject.AddComponent<Image>(); bg.color = fill;
             var shade = K.Img(inner, "Shade", new Color(0, 0, 0, .25f)); shade.raycastTarget = false; K.Place(shade.rectTransform, 0, 0, 1, .12f);
             var t = CellText(inner, label, Theme.Ink, size); t.raycastTarget = false;
-            var b = inner.gameObject.AddComponent<Button>(); b.targetGraphic = bg; b.onClick.AddListener(() => { Sfx.Play("key"); onTap(); });
+            var b = inner.gameObject.AddComponent<Button>(); b.targetGraphic = bg; b.onClick.AddListener(() => { Sfx.Play("key_press"); onTap(); });
         }
 
         void FiveEnter()
         {
             var f = playing as FiveLetters; if (f == null) return;
             var err = f.Enter();
-            if (err != null) { Sfx.Play("error"); Toast(err); return; }
-            if (!f.IsSolved()) Sfx.Play("place");
+            if (err != null) { Sfx.Play("ui_error"); Toast(err); return; }
+            if (!f.IsSolved()) Sfx.Play("piece_place");
             DrawBoard();
             if (f.IsSolved()) Solved();
 
@@ -201,7 +201,7 @@ namespace ThinkFuel.UI
             var face = K.Raw(rt, "Face", hexTex, fill); face.raycastTarget = true;
             var t = CellText(rt, c.ToString(), ink, 34); t.raycastTarget = false;
             var b = rt.gameObject.AddComponent<Button>(); b.targetGraphic = face; b.transition = Selectable.Transition.ColorTint;
-            b.onClick.AddListener(() => { Sfx.Play("key"); var hv = playing as WordHive; if (hv != null) { hv.Type(c); DrawBoard(); } });
+            b.onClick.AddListener(() => { Sfx.Play("key_press"); var hv = playing as WordHive; if (hv != null) { hv.Type(c); DrawBoard(); } });
         }
 
         void HiveEnter()
@@ -209,8 +209,8 @@ namespace ThinkFuel.UI
             var h = playing as WordHive; if (h == null) return;
             var typed = h.Typing;
             var err = h.Enter();
-            if (err != null) { Sfx.Play("error"); Toast(err); }
-            else { if (!h.IsSolved()) Sfx.Play("good"); Toast(h.IsPangram(typed) ? "ALL SEVEN! +" + h.Points(typed) : "+" + h.Points(typed)); }
+            if (err != null) { Sfx.Play("ui_error"); Toast(err); }
+            else { if (!h.IsSolved()) Sfx.Play("word_found"); Toast(h.IsPangram(typed) ? "ALL SEVEN! +" + h.Points(typed) : "+" + h.Points(typed)); }
             DrawBoard();
             if (h.IsSolved()) Solved();
         }

@@ -72,8 +72,8 @@ namespace ThinkFuel.UI
                 default: v = await ServerLink.BoardMove<DotsGame>(kind, id, fields); break;
             }
             if (bgId != id) return;
-            if (v == null) { Sfx.Play("error"); Toast(ServerLink.LastError ?? "Couldn't make that move"); ClearPicks(); DrawBoardGame(); return; }
-            Sfx.Play("place");
+            if (v == null) { Sfx.Play("ui_error"); Toast(ServerLink.LastError ?? "Couldn't make that move"); ClearPicks(); DrawBoardGame(); return; }
+            Sfx.Play("piece_place");
             SetBoardView(v);
             if (v.Over) BoardOver(v);
         }
@@ -143,7 +143,7 @@ namespace ThinkFuel.UI
             if (j == bgJson) { if (manual) Toast("Nothing new yet"); return; }
             bool wasTheirs = !bgView.your_turn;
             SetBoardView(v);
-            if (wasTheirs && v.your_turn) { Sfx.Play("card"); Toast("Your turn!"); }
+            if (wasTheirs && v.your_turn) { Sfx.Play("card_move"); Toast("Your turn!"); }
             if (v.Over) BoardOver(v);
         }
 
@@ -307,7 +307,7 @@ namespace ThinkFuel.UI
                     ckPath.Add(i);
                     var done = cands.FirstOrDefault(p => p.Length == ckPath.Count);
                     if (done != null) { BoardMove("\"path\":[" + string.Join(",", done) + "]"); return; }
-                    Sfx.Play("place"); DrawBoardGame(); return;
+                    Sfx.Play("piece_place"); DrawBoardGame(); return;
                 }
                 if (ckPath.Count > 1) { Toast("Keep jumping: tap a green square"); return; }
             }
@@ -544,7 +544,7 @@ namespace ThinkFuel.UI
             if (gmSel >= 0)
             {
                 string mv = gmSel + "-" + n;
-                if (nexts.Contains(mv)) { gmChosen.Add(mv); gmSel = -1; Sfx.Play("place"); DrawBoardGame(); return; }
+                if (nexts.Contains(mv)) { gmChosen.Add(mv); gmSel = -1; Sfx.Play("piece_place"); DrawBoardGame(); return; }
             }
             if (nexts.Any(m => int.Parse(m.Split('-')[0]) == n))
             {

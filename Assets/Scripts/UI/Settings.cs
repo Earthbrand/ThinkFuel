@@ -1,4 +1,4 @@
-// Settings: opened from the account menu. Sound effects on/off, volume, and whether the puzzle clock shows.
+// Settings: opened from the account menu. The studio's two sound sliders (Music, Sound effects), and whether the puzzle clock shows.
 // These are settings for this phone, kept in PlayerPrefs (they don't sync with the account).
 using System;
 using UnityEngine;
@@ -20,8 +20,12 @@ namespace ThinkFuel.UI
             var col = HelpPage("SETTINGS", () => GoTab(settingsFrom));
 
             HelpHeading(col, "SOUND");
-            SettingRow(col, "Sound effects", new[] { "ON", "OFF" }, Sfx.On ? 0 : 1, k => { Sfx.On = k == 0; if (Sfx.On) Sfx.Play("good"); });
-            SettingRow(col, "Volume", new[] { "LOW", "MED", "HIGH" }, Sfx.Level, k => { Sfx.Level = k; Sfx.Play("good"); });
+            // OrbitNorth sound standard: Music (default 70%) and Sound effects (default 80%), saved on this phone.
+            SliderRow(col, "Music", Sfx.MusicVolume, v => Sfx.MusicVolume = v);
+            SliderRow(col, "Sound effects", Sfx.Volume, v => { Sfx.Volume = v; Sfx.Play("ui_tap"); });
+
+            HelpHeading(col, "LOOK");
+            SettingRow(col, "Holiday themes", new[] { "ON", "OFF" }, HolidayTheme.Enabled ? 0 : 1, k => { HolidayTheme.Enabled = k == 0; BuildHeader(); });
 
             HelpHeading(col, "PLAYING");
             SettingRow(col, "Puzzle clock", new[] { "SHOW", "HIDE" }, ShowTimer ? 0 : 1, k => ShowTimer = k == 0);
@@ -42,6 +46,32 @@ namespace ThinkFuel.UI
         }
 
         /// <summary>A labelled row of choice buttons; the chosen one is yellow.</summary>
+        /// <summary>A labelled 0-100% slider; set is called as it moves.</summary>
+        void SliderRow(RectTransform col, string label, float value, Action<float> set)
+        {
+            var row = K.Rect(col, "Setting");
+            row.gameObject.AddComponent<LayoutElement>().minHeight = 58;
+            var panel = K.Panel(row, Theme.Panel, 3, 2, .5f);
+            var t = K.Label(panel, label.ToUpperInvariant(), Theme.Display, 19, Theme.Ink, TextAnchor.MiddleLeft, true);
+            K.Place(t.rectTransform, 0, 0, .42f, 1); t.rectTransform.offsetMin = new Vector2(14, 0); t.raycastTarget = false;
+            var pct = K.Label(panel, Mathf.RoundToInt(value * 100) + "%", Theme.Display, 18, Theme.Yellow, TextAnchor.MiddleRight, true);
+            K.Place(pct.rectTransform, .84f, 0, 1, 1); pct.rectTransform.offsetMax = new Vector2(-14, 0); pct.raycastTarget = false;
+
+            var area = K.Rect(panel, "Slider"); K.Place(area, .43f, .3f, .82f, .7f);
+            var track = area.gameObject.AddComponent<Image>(); track.color = Theme.Hex("141414");
+            var fillArea = K.Rect(area, "Fill Area"); K.Place(fillArea, 0, 0, 1, 1);
+            var fill = K.Rect(fillArea, "Fill"); fill.gameObject.AddComponent<Image>().color = Theme.Yellow; fill.sizeDelta = Vector2.zero;
+            var handleArea = K.Rect(area, "Handle Area"); K.Place(handleArea, 0, 0, 1, 1); handleArea.offsetMin = new Vector2(11, 0); handleArea.offsetMax = new Vector2(-11, 0);
+            var handle = K.Rect(handleArea, "Handle");
+            handle.anchorMin = new Vector2(0, 0); handle.anchorMax = new Vector2(0, 1); handle.sizeDelta = new Vector2(34, 14);   // a round knob a little taller than the track
+            var knob = K.Raw(handle, "Knob", Theme.Circle, Theme.Ink);
+
+            var s = area.gameObject.AddComponent<Slider>();
+            s.fillRect = fill; s.handleRect = handle; s.targetGraphic = knob; s.direction = Slider.Direction.LeftToRight;
+            s.minValue = 0; s.maxValue = 1; s.value = value;
+            s.onValueChanged.AddListener(v => { pct.text = Mathf.RoundToInt(v * 100) + "%"; set(v); });
+        }
+
         void SettingRow(RectTransform col, string label, string[] choices, int chosen, Action<int> pick)
         {
             var row = K.Rect(col, "Setting");

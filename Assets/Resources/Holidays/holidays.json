@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "updated": "2026-12-11",
+  "note": "OrbitNorth holiday calendar. Rules: HOLIDAY-STANDARD.md. Dates are month-day, inclusive, in the player's local time. A range whose end is before its start runs over New Year. Moving holidays use the dates table for that year; if a year is missing, use the rule. Changes go through Mike to the Settlers project.",
+  "holidays": [
+    { "id": "new_year",     "name": "New Year",           "required": false, "priority": 90, "start": "12-31", "end": "01-02" },
+    { "id": "thanksgiving", "name": "Thanksgiving (Canada)", "required": false, "priority": 70,
+      "rule": "2nd Monday of October; from the Friday before to the Tuesday after",
+      "dates": { "2027": ["10-08", "10-12"], "2028": ["10-06", "10-10"], "2029": ["10-05", "10-09"], "2030": ["10-11", "10-15"],
+                 "2031": ["10-10", "10-14"], "2032": ["10-08", "10-12"], "2033": ["10-07", "10-11"], "2034": ["10-06", "10-10"],
+                 "2035": ["10-05", "10-09"], "2036": ["10-10", "10-14"] } },
+    { "id": "st_patricks",  "name": "St. Patrick's Day",  "required": false, "priority": 60, "start": "03-14", "end": "03-18" },
+    { "id": "valentines",   "name": "Valentine's Day",    "required": false, "priority": 60, "start": "02-07", "end": "02-15" },
+    { "id": "canada_day",   "name": "Canada Day",         "required": true,  "priority": 60, "start": "06-28", "end": "07-02" },
+    { "id": "easter",       "name": "Easter / spring",    "required": false, "priority": 50,
+      "rule": "Easter Sunday (Western); from 9 days before (the Friday a week before Good Friday) to Easter Monday",
+      "dates": { "2027": ["03-19", "03-29"], "2028": ["04-07", "04-17"], "2029": ["03-23", "04-02"], "2030": ["04-12", "04-22"],
+                 "2031": ["04-04", "04-14"], "2032": ["03-19", "03-29"], "2033": ["04-08", "04-18"], "2034": ["03-31", "04-10"],
+                 "2035": ["03-16", "03-26"], "2036": ["04-04", "04-14"] } },
+    { "id": "halloween",    "name": "Halloween",          "required": true,  "priority": 40, "start": "10-15", "end": "11-01" },
+    { "id": "winter",       "name": "Winter holidays",    "required": true,  "priority": 10, "start": "12-01", "end": "01-15" }
+  ],
+  "off": []
+}
