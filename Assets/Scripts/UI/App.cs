@@ -47,17 +47,24 @@ namespace ThinkFuel.UI
             var cam = Camera.main;
             if (cam != null) { cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = OrbitNorth.Studio.OrbitNorthIntro.Navy; }
             // The OrbitNorth studio intro plays first (shared files from C:\Server\studio\intro, never edited here).
+            // Then, at first launch, Apple's tracking question (Online/Tracking.cs; Mike, Dec 15 2026), before the menu
+            // and before ads start. The intro's white (or navy) holds behind the prompt until the player answers.
             StartCoroutine(OrbitNorth.Studio.OrbitNorthIntro.Play(played =>
             {
-                BuildShell();
-                ConnectServer();
-                if (P.HeroChosen) Show(Home, "home"); else Show(HeroPicker, "");
-                if (played) StartCoroutine(FadeFromWhite());
+                bool answered = false;
+                if (played) StartCoroutine(FadeFromWhite(() => answered));
+                StartCoroutine(ThinkFuel.Online.Tracking.Ask(() =>
+                {
+                    answered = true;
+                    BuildShell();
+                    ConnectServer();
+                    if (P.HeroChosen) Show(Home, "home"); else Show(HeroPicker, "");
+                }));
             }));
         }
 
-        /// <summary>A full intro ends on white: fade the first screen in from white.</summary>
-        System.Collections.IEnumerator FadeFromWhite()
+        /// <summary>A full intro ends on white: fade the first screen in from white (once ready says it's built).</summary>
+        System.Collections.IEnumerator FadeFromWhite(Func<bool> ready = null)
         {
             var go = new GameObject("FadeFromWhite", typeof(Canvas), typeof(CanvasGroup));
             go.transform.SetParent(transform, false);
@@ -67,6 +74,7 @@ namespace ThinkFuel.UI
             img.transform.SetParent(go.transform, false);
             var r = (RectTransform)img.transform; r.anchorMin = Vector2.zero; r.anchorMax = Vector2.one; r.offsetMin = r.offsetMax = Vector2.zero;
             var im = img.GetComponent<Image>(); im.color = Color.white; im.raycastTarget = false;
+            while (ready != null && !ready()) yield return null;
             float d = OrbitNorth.Studio.OrbitNorthIntro.WhiteFadeSeconds, t = 0f;
             while (t < d) { t += Time.unscaledDeltaTime; group.alpha = 1f - Mathf.Clamp01(t / d); yield return null; }
             Destroy(go);
@@ -183,9 +191,18 @@ namespace ThinkFuel.UI
             else { var face = K.Raw(maskRt, "Face", Theme.Hero(gender)); face.uvRect = Theme.Face(gender); }
         }
 
-        /// <summary>Beta builds (TestFlight): a BETA banner instead of the ad slot, Remove Ads hidden, ad screens marked
-        /// as previews. Turn off for the App Store release, once real ads and purchases are in.</summary>
+        /// <summary>Beta builds (TestFlight): a BETA banner instead of the ad slot, ad screens marked as previews, the ad
+        /// test suite in Settings. A release build (scripting define THINKFUEL_RELEASE, set in the cloud build target or by
+        /// its THINKFUEL_RELEASE=1 variable: see CloudBuild.cs) turns all of that off and shows real ads.</summary>
+#if THINKFUEL_RELEASE
+        public const bool Beta = false;
+#else
         public const bool Beta = true;
+#endif
+
+        /// <summary>True once in-app purchases exist (none yet: game.json in_app_purchases is empty). Until then
+        /// REMOVE ADS stays out of the menu, in beta and release alike.</summary>
+        public const bool StoreReady = false;
 
         void BuildBanner(RectTransform rt)
         {
@@ -451,7 +468,7 @@ namespace ThinkFuel.UI
                 OpenSettings,
                 OpenHelp
             };
-            if (Beta)
+            if (!StoreReady)
             {
                 // No store yet: leave Remove Ads out of the menu.
                 items = items.Where(x => x != "REMOVE ADS").ToArray();

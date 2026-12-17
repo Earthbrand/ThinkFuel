@@ -18,6 +18,7 @@ namespace ThinkFuel.Editor
             // The workflow passes GitHub's run number so every upload gets a new build number.
             var buildNumber = Environment.GetEnvironmentVariable("BUILD_NUMBER");
             if (!string.IsNullOrEmpty(buildNumber)) PlayerSettings.iOS.buildNumber = buildNumber;
+            CloudBuild.SetReleaseDefine(Environment.GetEnvironmentVariable("THINKFUEL_RELEASE") == "1");
             // Must match the App Store Connect record (registered 2026-11-28). Can't change after the first upload.
             PlayerSettings.SetApplicationIdentifier(UnityEditor.Build.NamedBuildTarget.iOS, BundleId);
             PlayerSettings.productName = "Think Fuel";

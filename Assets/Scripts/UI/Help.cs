@@ -17,6 +17,8 @@ namespace ThinkFuel.UI
         const string SupportEmail = "thinkfuel@orbitnorthsoftware.ca";
         const string PrivacyUrl = "https://thinkfuel.app/privacy/";   // from the websites project (REQUESTS-FROM-WEB.md)
         static void OpenPrivacy() { Application.OpenURL(PrivacyUrl); }
+        const string TermsUrl = "https://thinkfuel.app/terms/";       // live since Dec 4 2026 (REQUESTS-FROM-WEB.md)
+        static void OpenTerms() { Application.OpenURL(TermsUrl); }
 
         /// <summary>Help's first page: four buttons, each opening its own page.</summary>
         void HelpScreen()
@@ -27,6 +29,7 @@ namespace ThinkFuel.UI
             HelpButton(col, "GET SUPPORT", Theme.Pow, () => Show(HelpSupport, null), 64);
             HelpButton(col, "CONTACT ORBITNORTH", Theme.Panel, ContactOrbitNorth, 64);
             HelpLink(col, "Privacy policy", OpenPrivacy);
+            HelpLink(col, "Terms of use", OpenTerms);
             HelpText(col, "Think Fuel " + AppVersion() + " · OrbitNorth Software · Made in Canada", Theme.Soft);
         }
 

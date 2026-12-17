@@ -5,6 +5,7 @@
 //  1. Stamps each build with Build Automation's build number (App Store Connect refuses a number it has seen).
 //  2. Writes the server key into Resources/server_key.txt from the NAKAMA_SERVER_KEY environment variable
 //     set in the build target, because that file is kept out of git. Without it the app plays offline only.
+//  3. Makes it an App Store release build when the target sets THINKFUEL_RELEASE=1 (see SetReleaseDefine).
 // The encryption answer for TestFlight is handled in PostBuild.cs.
 using System;
 using System.IO;
@@ -28,6 +29,7 @@ namespace ThinkFuel.Editor
             PlayerSettings.SetApplicationIdentifier(UnityEditor.Build.NamedBuildTarget.iOS, BuildScript.BundleId);
             PlayerSettings.productName = "Think Fuel";
             WriteServerKey();
+            SetReleaseDefine(Environment.GetEnvironmentVariable("THINKFUEL_RELEASE") == "1");
             AppIcon.EnsureIcon();
             IntroCheck.RequireClips();
             ProjectSetup.EnsureNoUnitySplash();
@@ -44,6 +46,20 @@ namespace ThinkFuel.Editor
             PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
             PlayerSettings.allowedAutorotateToLandscapeLeft = false;
             PlayerSettings.allowedAutorotateToLandscapeRight = false;
+        }
+
+        /// <summary>App Store builds: a separate "release" build target with THINKFUEL_RELEASE=1 in its environment
+        /// variables (or THINKFUEL_RELEASE in its Scripting Define Symbols). The define turns App.Beta off: no BETA strip,
+        /// no ad test suite, real ads. Without it (the TestFlight beta target) the build stays a beta. If the variable
+        /// isn't set this leaves the symbols alone, so a define set in the target's settings still counts.</summary>
+        public static void SetReleaseDefine(bool release)
+        {
+            const string D = "THINKFUEL_RELEASE";
+            var target = UnityEditor.Build.NamedBuildTarget.iOS;
+            var list = new System.Collections.Generic.List<string>(PlayerSettings.GetScriptingDefineSymbols(target)
+                .Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries));
+            if (release && !list.Contains(D)) { list.Add(D); PlayerSettings.SetScriptingDefineSymbols(target, string.Join(";", list)); }
+            Debug.Log("[Think Fuel] " + (list.Contains(D) ? "RELEASE build (App.Beta off)." : "Beta build (App.Beta on)."));
         }
 
         /// <summary>Writes Resources/server_key.txt from NAKAMA_SERVER_KEY, if it's set. Never logs the key.</summary>

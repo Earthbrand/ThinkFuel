@@ -34,10 +34,11 @@ namespace ThinkFuel.UI
             HelpHeading(col, "MORE");
             HelpButton(col, "HELP", Theme.Panel, OpenHelp, 54);
             HelpButton(col, "PRIVACY POLICY", Theme.Panel, OpenPrivacy, 54);
+            HelpButton(col, "TERMS OF USE", Theme.Panel, OpenTerms, 54);
             HelpText(col, "Think Fuel " + AppVersion() + " · OrbitNorth Software · Made in Canada", Theme.Soft);
             if (Beta)   // for testers
             {
-                HelpText(col, "Ads: " + ThinkFuel.Online.Ads.State + " · rewards " + adsMode + " mode", Theme.Soft);
+                HelpText(col, "Ads: " + ThinkFuel.Online.Ads.State + " · rewards " + adsMode + " mode · tracking " + ThinkFuel.Online.Tracking.StatusName, Theme.Soft);
                 HelpButton(col, "AD TEST SUITE", Theme.Panel, () =>
                 {
                     if (!ThinkFuel.Online.Ads.OpenTestSuite()) Toast(Application.isEditor ? "The ad test suite runs on a phone" : "Ads haven't started yet. Try again in a moment.");
